@@ -1,0 +1,253 @@
+---
+title: ""
+output: pdf_document
+header-includes:
+  - \setlength{\parskip}{0.2em}
+  - \setlength{\parindent}{0pt}
+params:
+  report_title: NULL
+  patient_id: "PATIENT"
+  umap_df: NULL
+  variants_df: NULL
+  clone_plot_path: NULL
+  clone_summary: NULL
+  clone_assignments: NULL
+  cnv_plot_path: NULL
+  tx_history: NULL
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+
+report_title <- params$report_title
+patient_id <- params$patient_id
+umap_df <- params$umap_df
+variants_df <- params$variants_df
+clone_plot_path <- params$clone_plot_path
+clone_summary <- params$clone_summary
+clone_assignments <- params$clone_assignments
+cnv_plot_path <- params$cnv_plot_path
+tx_history <- params$tx_history
+
+cn_fig_width <- 10
+cn_fig_height <- 2.2
+clone_plot_fig_width <- 6
+clone_plot_fig_height <- 2.8
+```
+
+```{r report_title, results='asis'}
+if (!is.null(report_title) && nzchar(report_title)) {
+  cat(sprintf("\n\\vspace{-0.8em}\n{\\Large\\bfseries %s}\n\\vspace{0.4em}\n", report_title))
+}
+```
+
+# UMAPs
+
+```{r umap_panel, fig.width=3.6, fig.height=1.3, out.width='100%', fig.align='center'}
+if (is.null(umap_df) || nrow(umap_df) == 0) {
+  cat("UMAP data not available for this sample.\n")
+} else {
+  library(ggplot2)
+  library(patchwork)
+
+  umap_theme <- ggplot2::theme_bw() +
+    ggplot2::theme(
+      panel.grid        = ggplot2::element_blank(),
+      axis.text         = ggplot2::element_blank(),
+      axis.ticks        = ggplot2::element_blank(),
+      axis.title        = ggplot2::element_blank(),
+      legend.position   = "right",
+      legend.key.size   = grid::unit(0.25, "lines"),
+      legend.text       = ggplot2::element_text(size = 4),
+      legend.title      = ggplot2::element_text(size = 5),
+      legend.margin     = ggplot2::margin(0, 0, 0, 0),
+      legend.box.margin = ggplot2::margin(0, 0, 0, 0),
+      legend.box.spacing = grid::unit(0.05, "lines"),
+      plot.margin       = grid::unit(c(0, 0, 0, 0), "mm"),
+      plot.title        = ggplot2::element_text(hjust = 0.5, size = 5)
+    )
+
+  tumor_plot <-
+    ggplot2::ggplot(umap_df, ggplot2::aes(UMAP1, UMAP2, color = rt)) +
+    ggplot2::geom_point(alpha = 0.6, size = 0.05) +
+    ggplot2::scale_color_manual(values = c(reference = "#1b9e77", tumor = "#d95f02"), drop = FALSE) +
+    ggplot2::guides(color = ggplot2::guide_legend(override.aes = list(size = 1))) +
+    ggplot2::coord_equal() +
+    ggplot2::labs(title = "Tumor vs Reference") +
+    umap_theme
+
+  vdj_plot <-
+    ggplot2::ggplot(umap_df, ggplot2::aes(UMAP1, UMAP2, color = VDJ)) +
+    ggplot2::geom_point(alpha = 0.6, size = 0.05) +
+    ggplot2::scale_color_manual(
+      values = c("Top VDJ" = "#e41a1c",
+                 "Other VDJ" = "grey50",
+                 "No VDJ" = "gray80"),
+      drop = FALSE
+    ) +
+    ggplot2::guides(color = ggplot2::guide_legend(override.aes = list(size = 1))) +
+    ggplot2::coord_equal() +
+    ggplot2::labs(title = "VDJ - Top clonotype") +
+    umap_theme
+
+  finite <- umap_df$CD38_z[is.finite(umap_df$CD38_z)]
+  if (length(finite) > 0) {
+    qs <- quantile(finite, probs = c(0.02, 0.98), na.rm = TRUE, names = FALSE)
+    plot_vals <- pmin(pmax(umap_df$CD38_z, qs[1]), qs[2])
+
+    cd38_plot <-
+      ggplot2::ggplot(umap_df, ggplot2::aes(UMAP1, UMAP2, color = plot_vals)) +
+      ggplot2::geom_point(alpha = 0.6, size = 0.05) +
+      ggplot2::coord_equal() +
+      ggplot2::scale_color_gradient2(
+        low  = "#2c7bb6",
+        mid  = "#ffffbf",
+        high = "#d73027",
+        midpoint = 0,
+        na.value = "grey85",
+        name = "CD38 z-score"
+      ) +
+      ggplot2::guides(color = ggplot2::guide_colorbar(barheight = 1.5, barwidth = 0.2)) +
+      ggplot2::labs(title = "CD38 z-score") +
+      umap_theme
+  } else {
+    cd38_plot <-
+      ggplot2::ggplot(data.frame(x = 0.5, y = 0.5), ggplot2::aes(x, y)) +
+      ggplot2::geom_text(label = "CD38 not available", size = 3) +
+      ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+      ggplot2::labs(title = "CD38 z-score") +
+      umap_theme
+  }
+
+  combined_umaps <- tumor_plot + vdj_plot + cd38_plot + patchwork::plot_layout(nrow = 1)
+  print(combined_umaps)
+}
+```
+
+# Somatic mutations & LOH
+
+```{r variants_tables, fig.width=4, fig.height=4, results='asis'}
+if (is.null(variants_df) || nrow(variants_df) == 0) {
+  cat("No variant data available for this sample.\n")
+} else {
+  variants_df$Category <- as.character(variants_df$Category)
+  som <- variants_df[toupper(variants_df$Category) == "SOMATIC" | variants_df$Category == "Somatic", , drop = FALSE]
+  loh <- variants_df[toupper(variants_df$Category) == "LOH" | variants_df$Category == "LOH", , drop = FALSE]
+
+  som_tbl <- SCynergy:::.report_prepare_variant_table(som, n = 15)
+  loh_tbl <- SCynergy:::.report_prepare_variant_table(loh, n = 15)
+
+  if (!is.null(som_tbl)) {
+    cat("## Somatic variants\n\n")
+    print(knitr::kable(som_tbl))
+  }
+
+  if (!is.null(loh_tbl)) {
+    cat("\n\n## LOH variants\n\n")
+    print(knitr::kable(loh_tbl))
+  }
+}
+```
+
+# Copy number alterations
+
+```{r cnv_plot, fig.width=cn_fig_width, fig.height=cn_fig_height, out.width='100%', fig.align='center'}
+if (!is.null(cnv_plot_path) && file.exists(cnv_plot_path)) {
+  knitr::include_graphics(cnv_plot_path)
+} else {
+  cat("CNV plot not available for this sample.\n")
+}
+```
+
+# Clone visualization
+
+```{r clone_visualization, fig.width=clone_plot_fig_width, fig.height=clone_plot_fig_height, out.width='100%', fig.align='center'}
+if (!is.null(clone_plot_path) && file.exists(clone_plot_path)) {
+  knitr::include_graphics(clone_plot_path)
+} else {
+  cat("Clone visualization not available for this sample.\n")
+}
+```
+
+# Clones & clone composition
+
+```{r clone_tables, results='asis'}
+if (is.null(clone_summary) || nrow(clone_summary) == 0) {
+  cat("Clone composition was unavailable for this sample.\n")
+} else {
+  formatted_summary <- clone_summary
+  if ("percent" %in% colnames(formatted_summary)) {
+    formatted_summary$percent <- sprintf("%.1f%%", formatted_summary$percent)
+  }
+  cols_keep <- intersect(c("clone_id", "n_cells", "percent"), colnames(formatted_summary))
+  formatted_summary <- formatted_summary[, cols_keep, drop = FALSE]
+
+  cat("**Clone composition**\n\n")
+  print(knitr::kable(formatted_summary,
+                     col.names = c("Clone", "Cells", "Percent"),
+                     align = "lrr"))
+}
+```
+
+# Treatment history
+
+```{r tx_history, results='asis'}
+if (!is.null(tx_history) && nrow(tx_history) > 0) {
+  cat("# Treatment history\n\n")
+  tx_display <- tx_history
+  print(knitr::kable(tx_display))
+}
+```
+
+```{r clone_assignment_plot, fig.width=clone_plot_fig_width, fig.height=clone_plot_fig_height, out.width='100%', fig.align='center'}
+if (is.null(clone_assignments) || is.null(umap_df) || nrow(umap_df) == 0) {
+  cat("Clone assignment plot unavailable for this sample.\n")
+} else {
+  library(ggplot2)
+  library(dplyr)
+
+  clone_assignments <- as.data.frame(clone_assignments, stringsAsFactors = FALSE)
+  if (!all(c("cell_id", "clone_id") %in% colnames(clone_assignments))) {
+    cat("Clone assignment plot unavailable for this sample.\n")
+  } else {
+    umap_clone_df <- umap_df |>
+      dplyr::left_join(clone_assignments, by = c("cell" = "cell_id")) |>
+      dplyr::mutate(clone = ifelse(is.na(clone_id), "Unassigned", clone_id))
+
+    clone_levels <- unique(sort(unique(umap_clone_df$clone)))
+    umap_clone_df$clone <- factor(umap_clone_df$clone, levels = clone_levels)
+    base_levels <- setdiff(clone_levels, "Unassigned")
+    base_colors <- if (length(base_levels)) {
+      grDevices::hcl(
+        h = seq(15, 375, length.out = length(base_levels) + 1)[seq_len(length(base_levels))],
+        l = 65,
+        c = 100
+      )
+    } else {
+      character(0)
+    }
+    color_map <- setNames(rep("#cfcfcf", length(clone_levels)), clone_levels)
+    if ("Unassigned" %in% clone_levels) color_map["Unassigned"] <- "#999999"
+    if (length(base_levels)) color_map[base_levels] <- base_colors
+
+    umap_clone_plot <-
+      ggplot2::ggplot(umap_clone_df, ggplot2::aes(UMAP1, UMAP2, color = clone)) +
+      ggplot2::geom_point(alpha = 0.6, size = 0.1) +
+      ggplot2::coord_equal() +
+      ggplot2::scale_color_manual(values = color_map, drop = FALSE) +
+      ggplot2::labs(title = "UMAP colored by clone") +
+      ggplot2::theme_bw(base_size = 7) +
+      ggplot2::theme(
+        legend.position = "bottom",
+        legend.key.height = unit(0.2, "cm"),
+        legend.key.width = unit(0.4, "cm"),
+        plot.title = ggplot2::element_text(hjust = 0.5, size = 7),
+        axis.text = ggplot2::element_blank(),
+        axis.ticks = ggplot2::element_blank(),
+        axis.title = ggplot2::element_blank()
+      )
+
+    print(umap_clone_plot)
+  }
+}
+```

@@ -1,0 +1,35 @@
+# R session and history
+.Rhistory
+.RData
+.Ruserdata
+
+# R project files
+.Rproj.user/
+*.Rproj
+
+# R build/check outputs
+.Rcheck/
+SCynergy.Rcheck/
+..Rcheck/
+*.tar.gz
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Data/outputs
+testing/
+ADO/
+cell_classification/
+missed_variant_diagnostics_output/
+tmp/
+vignettes/figures/
+*.h5
+*.h5ad
+*.rds
+*.rda
+*.csv
+*.tsv
+*.png
+*.pdf
+*.log

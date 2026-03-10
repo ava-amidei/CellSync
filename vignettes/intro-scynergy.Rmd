@@ -1,0 +1,215 @@
+---
+title: "Introduction to SCynergy"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to SCynergy}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+set.seed(1)
+```
+
+## Setup
+
+This vignette walks through a complete workflow for a single sample using **SCynergy**. We start from raw Mission Bio H5 data, build a `SingleCellExperiment`, annotate variants, classify somatic/LOH events, compute CNV profiles, and end with a concrete result.
+
+If you later switch to `run_mm_pipeline()` or cohort helpers, note that default outputs are written outside the repo under `~/scynergy_results` unless you pass `out_dir`.
+
+```{r setup-libs}
+library(SCynergy)
+library(dplyr)
+```
+
+We will use the included dummy dataset:
+
+```{r setup-data}
+h5_path <- system.file("extdata", "TAP-0000.h5", package = "SCynergy")
+stopifnot(file.exists(h5_path))
+```
+
+## Data checklist
+
+Required:
+- Mission Bio `.h5` with DNA variants (SNV) layers.
+
+Optional (enables additional steps):
+- CNV layer in the `.h5` (for copy-number profiles).
+- Protein and VDJ layers (for protein normalization and clonotypes).
+
+## Overview
+
+A common task in single-cell genomics is to go from **raw H5 data** to interpretable results such as **somatic variants**, **LOH calls**, and **clone structure**. SCynergy provides a single, coherent toolkit for this entire path.
+
+In this vignette, we will:
+
+1.  Import the H5 file into an SCE.
+2.  Add basic variant annotations.
+3.  Classify somatic and LOH variants.
+4.  Compute CNV profiles and arm-level CN.
+5.  (Optionally) infer clones and run co-mutation analysis.
+6.  End with a plot + summary table that confirm the workflow ran correctly
+
+## Outputs at a glance
+
+When you run pipeline helpers with `out_dir`, outputs are written under subfolders such as:
+
+```
+qc/
+CNV/
+somatic/
+clones/
+```
+
+Clone inference writes step-level CSVs and a circle plot when enabled.
+
+## Step 1: Import raw data
+
+We begin by loading the H5 file into a `SingleCellExperiment` using `create_sce_from_h5()`. This creates assays like `VAF`, `DP`, and `NGT`, and adds variant metadata in `rowData()`.
+
+```{r import-sce}
+sce <- create_sce_from_h5(
+  h5_path = h5_path,
+  include_protein = FALSE,
+  compute_empty = FALSE,
+  run_qc = FALSE
+)
+
+sce
+```
+
+## Protein normalization (optional)
+
+If your H5 contains protein/ADT layers and you want to use them downstream (cell typing, clustering, QC), load them at import (`include_protein = TRUE`) and normalize using `process_protein()`.
+
+Below is a visual comparison of raw counts, CLR, and DSB normalization (TAP-0000 example; markers x cells, clustering across cells only). Raw counts are shown for context only.
+
+```{r protein-heatmaps, echo=FALSE, fig.cap="Protein heatmaps (TAP-0000). Top bar shows the available label column (cluster_label in this dataset).", out.width="100%"}
+knitr::include_graphics(c(
+  "figures/protein_counts_raw_heatmap_0000.png",
+  "figures/protein_counts_clr_heatmap_0000.png",
+  "figures/protein_counts_dsb_heatmap_0000.png"
+))
+```
+
+Practical guidance:
+- Never recommend raw counts for analysis (background contamination and ambient noise dominate).
+- CLR is useful when you don’t know whether the H5 includes empty barcodes; it normalizes within each cell without requiring empties.
+- DSB is usually preferred when you do have empty cells; it explicitly models ambient/background signal.
+- DSB quality depends on the empty/background set; very few empties can make DSB unstable.
+- If cell types are not assigned yet, the annotation bar will reflect whatever label is available (e.g., `cluster_label`); interpret it as a grouping aid, not a biological cell type.
+- Normalized protein values are often centered near 0 (especially CLR), so diverging color scales are appropriate; raw counts are non‑negative and will not show a balanced red/blue range.
+- Do not compare absolute color intensities across assays; each assay has its own scale and distribution.
+
+## Step 2: Basic variant annotation
+
+`annotate_variants_basic()` adds gene name, function, and protein change (for protein coding variants) annotations directly to `rowData(sce)`. This step is useful because downstream filters and labels often use gene symbols or amino-acid changes.
+
+```{r annotate-basic}
+sce <- annotate_variants_basic(sce)
+
+SummarizedExperiment::rowData(sce) |>
+  as.data.frame() |>
+  dplyr::select(gene_name, aa_short, region) |>
+  head()
+```
+
+## Step 3: Somatic and LOH classification
+
+Now we run `classify_variants_and_collect()` to label somatic variants and LOH signals. This function **returns an updated SCE** with:
+
+-   `rowData(sce)$variant_type` (Somatic/Germline)
+-   `metadata(sce)$variant_type_matrix` (per-sample labels, including LOH)
+
+This avoids relying on external CSVs later.
+By default, only exonic non-synonymous variants are retained
+(`protein_coding_only = TRUE`, `exclude_synonymous = TRUE`).
+Somatic calls in amplified regions are also filtered by default:
+if tumor CN at the variant-overlap CNV bin is > 3 and fewer than 5 cells
+have `VAF >= 20`, the call is demoted from somatic to germline. You can tune
+this behavior with `amp_artifact_filter`, `amp_artifact_cn_threshold`,
+`amp_artifact_vaf_threshold`, and `amp_artifact_min_cells`.
+
+For this toy example, we create a simple demo class column so the function has
+both `tumor` and `reference` cells available.
+
+```{r somatic-calls}
+SummarizedExperiment::colData(sce)$cell_classification <- rep(
+  c("tumor", "reference"),
+  length.out = ncol(sce)
+)
+
+som_res <- classify_variants_and_collect(
+  sce,
+  sample_col = "Sample"
+)
+
+sce <- som_res$sce
+```
+
+Summarize how many somatic calls were made per sample:
+
+```{r somatic-summary}
+som_res$plot.df |>
+  dplyr::filter(Type == "Somatic") |>
+  dplyr::count(Sample, name = "n_somatic")
+```
+
+## Step 4: Copy number profiles
+
+To compute copy number profiles, use `calculate_SC_CN_PaperMethod_Centered()`. This stores per-bin CN values in `altExp(sce, "CNV")` and (by default) arm-level CN in `altExp(sce, "CNV_arm")`. GC correction runs by default and may significantly increase analysis time; disable with `perform_gc_correction = FALSE`.
+
+```{r cnv-calc, eval=FALSE}
+sce <- calculate_SC_CN_PaperMethod_Centered(
+  sce,
+  counts_assay = "read_counts",
+  sample_col = "Sample",
+  ref_col_norm = "cell_classification",
+  ref_val_norm = "reference"
+)
+```
+
+Notes:
+- This step requires a CNV altExp and a `cell_classification` column in `colData(sce)`. If you have not inferred cell types yet, skip this step or provide an alternative reference definition.
+
+## Step 5 (optional): Clone inference
+
+`infer_clones()` uses the ADO-aware model to group tumor cells into clones. Because it depends on CNV and somatic calls, it is typically run after Steps 3–4.
+
+```{r clone-infer, eval=FALSE}
+clone_res <- infer_clones(
+  sce,
+  out_dir = file.path(path.expand("~"), "scynergy_results", "clones_demo")
+)
+```
+
+When enabled, clone inference writes step-level CSV outputs and the circle plot summary to the output directory.
+
+## The Result
+
+A practical way to confirm the workflow is to visualize the somatic enrichment plot. This plot contrasts tumor and reference mutation proportions and highlights somatic calls.
+
+```{r somatic-plot}
+plot_res <- make_variant_enrichment_plot(som_res$plot.df)
+plot_res$plot
+```
+
+This final plot, along with the somatic summary table, demonstrates that the raw H5 data were successfully imported, annotated, and classified into biologic signals of interest.
+
+## Next steps
+
+From here, you can:
+
+-   export plots with `ggplot2::ggsave()`
+-   run the full pipeline with `run_mm_pipeline()`
+-   explore clone genotypes with `infer_clones()` outputs
+
+For larger datasets, consider running the heavier steps (CNV + clones) in a pipeline script rather than interactively.
+
+## Session info
+
+```{r session-info}
+sessionInfo()
+```

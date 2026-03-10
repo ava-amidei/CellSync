@@ -1,0 +1,15 @@
+^analysis_out$
+^\.\.Rcheck$
+^cell_classification$
+^testing$
+^testing_0000\.h5$
+^Rplots\.pdf$
+^protein_umap_facets\.png$
+^umap_panel\.png$
+^docs$
+^co-mutation analysis \(cohort\)\.R$
+^inst/scripts/original scripts \(not package format\)$
+^ADO$
+^missed_variant_diagnostics_output$
+^vignettes/figures$
+^tmp$
