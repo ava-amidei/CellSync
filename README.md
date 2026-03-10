@@ -12,7 +12,7 @@ After pushing to GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("<owner>/<repo>")
+remotes::install_github("ava-amidei/SCYNERGY")
 ```
 
 Local install (from the package root):
