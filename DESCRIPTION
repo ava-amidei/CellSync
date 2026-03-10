@@ -5,7 +5,7 @@ Version: 0.0.1
 Authors@R: person("Ava", "Amidei", role = c("aut", "cre"), email = "ala175@miami.edu")
 Author: Ava Amidei
 Maintainer: Ava Amidei <ala175@miami.edu>
-Description: Utility functions and pipelines for single-cell genomics analysis of Mission Bio data.
+Description: Analysis pipeline for single-cell genomics analysis of Mission Bio data.
 License: MIT + file LICENSE
 Depends: R (>= 4.1.0)
 Imports:
