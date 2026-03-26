@@ -1,6 +1,7 @@
-# SCynergy
+# SCynergy    !(https://github.com/ava-amidei/SCYNERGY/blob/main/SCYNERGY%20Integrative%20Single-Cell%20Analysis(1).png)
 
 Single-Cell Genomics Analysis Utilities for Mission Bio data.
+
 
 SCynergy provides end-to-end utilities for single-cell genomics workflows,
 including QC, variant annotation, protein/VDJ processing, CNV analysis,
