@@ -33,3 +33,4 @@
 ^inst/scripts/rerun_all_clones_2026-09-07\.R$
 ^\.Rhistory$
 ^vignettes/\.Rhistory$
+^LICENSE\.md$
