@@ -48,7 +48,8 @@ Imports:
     tibble,
     tidyr,
     uwot,
-    utils
+    utils,
+    withr
 Suggests:
     BSgenome.Hsapiens.UCSC.hg38,
     DelayedArray,

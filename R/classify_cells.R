@@ -991,7 +991,7 @@ compute_umap_from_vaf <- function(sce, cells, cfg, sample_id = NULL, verbose = T
   nn_target <- suppressWarnings(as.integer(cfg$umap_n_neighbors %||% 15L))
   if (!is.finite(nn_target) || nn_target < 2L) nn_target <- 15L
   nn <- min(nn_target, max(2L, nrow(mat) - 1L))
-  set.seed(cfg$seed %||% 123L)
+  .local_pkg_seed(cfg$seed %||% 123L)
   coords <- tryCatch(
     uwot::umap(
       mat,
@@ -1133,7 +1133,7 @@ cluster_from_coords <- function(coords, cfg) {
     nstart <- suppressWarnings(as.integer(cfg$kmeans_nstart %||% 50L))
     if (!is.finite(nstart) || nstart < 1L) nstart <- 10L
     if (!is.null(cfg$seed)) {
-      set.seed(suppressWarnings(as.integer(cfg$seed)))
+      .local_pkg_seed(cfg$seed)
     }
   }
 
@@ -2286,7 +2286,7 @@ vaf_pca_embedding <- function(sce, cells, cfg = default_cell_classification_conf
     }
   }
 
-  if (!is.null(cfg$seed)) set.seed(as.integer(cfg$seed))
+  if (!is.null(cfg$seed)) .local_pkg_seed(cfg$seed)
 
   nn <- cfg$umap_n_neighbors %||% 15L
   min_dist <- cfg$umap_min_dist %||% 0.20
@@ -2401,7 +2401,7 @@ cluster_and_label <- function(
     stop("cluster_ids must be a list of vectors by sample.", call. = FALSE)
   }
   use_precomputed_umap <- !is.null(umap_coords)
-  set.seed(cfg$seed %||% 123L)
+  .local_pkg_seed(cfg$seed %||% 123L)
   vaf_name <- .resolve_assay_name(sce, cfg$vaf_assay %||% c("VAF", "vaf"))
 
   per_cell <- feat
@@ -3600,7 +3600,7 @@ visualize_cell_types <- function(
   }
 
   feat <- build_features_and_seeds(sce, cfg)
-  set.seed(cfg$seed %||% 123L)
+  .local_pkg_seed(cfg$seed %||% 123L)
 
   umap_df <- data.frame(
     cell = feat$cell,

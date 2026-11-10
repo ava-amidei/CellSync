@@ -1255,7 +1255,7 @@ plot_protein_umap_panel <- function(
   M <- M[markers, , drop = FALSE]
 
   # optional: downsample cells for speed
-  set.seed(seed)
+  .local_pkg_seed(seed)
   cells_all <- colnames(adt)
   if (length(cells_all) > max_cells) {
     keep_cells <- sample(cells_all, max_cells)
@@ -1276,7 +1276,7 @@ plot_protein_umap_panel <- function(
   }
 
   nn <- min(as.integer(n_neighbors), max(2L, nrow(X) - 1L))
-  set.seed(seed)
+  .local_pkg_seed(seed)
   .vmsg(verbose, "Computing UMAP (n_neighbors=", nn, ", min_dist=", min_dist, ") ...")
   um <- uwot::umap(
     X,

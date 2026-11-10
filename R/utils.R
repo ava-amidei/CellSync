@@ -43,25 +43,56 @@
   getOption("cellsync.results_dir", file.path(tempdir(), "cellsync_results"))
 }
 
+# Internal: seed the RNG for the duration of the current CellSync call.
+#
+# Functions in a package should not leave the user's random number stream in a
+# different state from the one they found: a bare seed call inside a function
+# silently resets the sequence the user gets for everything they do afterwards.
+# This helper seeds the generator and schedules the user's original state to be
+# restored when the outermost CellSync function on the call stack returns.
+#
+# Restoring at the outermost CellSync frame, rather than at the function that
+# asked for the seed, is deliberate. Several steps are seeded by one helper and
+# then consumed by the next (for example a UMAP is seeded, and the clustering
+# that follows draws from the stream the UMAP left behind). Scoping the seed to
+# the whole call keeps those results identical to earlier versions of the
+# package while still handing the user's RNG back untouched.
+.local_pkg_seed <- function(seed) {
+  seed <- suppressWarnings(as.integer(seed))[1]
+  if (is.na(seed)) return(invisible(FALSE))
+  ns <- topenv(environment())
+  frames <- sys.frames()
+  target <- parent.frame()
+  for (i in seq_along(frames)) {
+    fn_env <- environment(sys.function(i))
+    if (!is.null(fn_env) && identical(topenv(fn_env), ns)) {
+      target <- frames[[i]]
+      break
+    }
+  }
+  genv <- globalenv()
+  had_seed <- exists(".Random.seed", envir = genv, inherits = FALSE)
+  old_state <- if (had_seed) get(".Random.seed", envir = genv, inherits = FALSE) else NULL
+  withr::defer({
+    if (had_seed) {
+      assign(".Random.seed", old_state, envir = genv)
+    } else if (exists(".Random.seed", envir = genv, inherits = FALSE)) {
+      rm(".Random.seed", envir = genv)
+    }
+  }, envir = target)
+  # The generator state a fresh seed produces, installed as the current state.
+  seeded_state <- withr::with_seed(seed, get(".Random.seed", envir = genv, inherits = FALSE))
+  assign(".Random.seed", seeded_state, envir = genv)
+  invisible(TRUE)
+}
+
 # Internal: draw a sorted sample without disturbing the caller's RNG stream.
 #
-# set.seed() inside a function silently resets the sequence the user gets for
-# everything they do afterwards, which makes downstream results depend on
-# whether an unrelated import happened first. Save and restore .Random.seed so
-# the draw is reproducible without that side effect. Sorted because HDF5
-# hyperslab reads require increasing indices.
+# The draw is reproducible for a given seed and leaves .Random.seed exactly as
+# it was (including absent, if it had never been initialised). Sorted because
+# HDF5 hyperslab reads require increasing indices.
 .sample_preserving_rng <- function(x, size, seed) {
-  has_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
-  old_seed <- if (has_seed) get(".Random.seed", envir = globalenv()) else NULL
-  on.exit({
-    if (has_seed) {
-      assign(".Random.seed", old_seed, envir = globalenv())
-    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
-      rm(".Random.seed", envir = globalenv())
-    }
-  }, add = TRUE)
-  set.seed(seed)
-  sort(sample(x, size = size))
+  withr::with_seed(seed, sort(sample(x, size = size)))
 }
 
 # Internal: read one H5 layer either densely or as a lazy HDF5Array.
