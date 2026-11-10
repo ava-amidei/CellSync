@@ -18,19 +18,19 @@ make_test_sce <- function(clonotypes, sample_id = "S1") {
 
 run_cluster_label <- function(clonotypes, ambiguous_max_frac = NULL) {
   sce <- make_test_sce(clonotypes)
-  cfg <- SCynergy::default_cell_classification_config()
+  cfg <- CellSync::default_cell_classification_config()
   cfg$seed_method <- "vdj"
   cfg$cluster_majority_min <- 0.5
   cfg$cluster_min_seed_n <- 3L
   if (!is.null(ambiguous_max_frac)) cfg$ambiguous_max_frac <- ambiguous_max_frac
 
-  feat <- SCynergy::build_features_and_seeds(sce, cfg)
+  feat <- CellSync::build_features_and_seeds(sce, cfg)
   cells <- feat$cell
   umap <- matrix(c(seq_along(cells), rep(0, length(cells))), ncol = 2)
   rownames(umap) <- cells
   clusters <- rep(1L, length(cells))
 
-  SCynergy::cluster_and_label(
+  CellSync::cluster_and_label(
     sce = sce,
     feat = feat,
     cfg = cfg,

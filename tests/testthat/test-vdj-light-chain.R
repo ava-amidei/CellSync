@@ -29,7 +29,7 @@ make_vdj_light_test_sce <- function() {
 test_that("add_vdj_to_coldata supports light_chain_only and vdj_chain = light", {
   sce <- make_vdj_light_test_sce()
 
-  res_alias <- SCynergy::add_vdj_to_coldata(sce, light_chain_only = TRUE, verbose = FALSE)
+  res_alias <- CellSync::add_vdj_to_coldata(sce, light_chain_only = TRUE, verbose = FALSE)
   cd_alias <- as.data.frame(SummarizedExperiment::colData(res_alias$sce))
   expect_true(all(c(
     "PrimaryClonotype", "clonotype_freq",
@@ -41,14 +41,14 @@ test_that("add_vdj_to_coldata supports light_chain_only and vdj_chain = light", 
   expect_equal(as.numeric(cd_alias$selected_clonotype_freq), as.numeric(cd_alias$light_clonotype_freq))
   expect_true(all(as.character(cd_alias$selected_vdj_chain) == "light"))
 
-  res_chain <- SCynergy::add_vdj_to_coldata(sce, vdj_chain = "light", verbose = FALSE)
+  res_chain <- CellSync::add_vdj_to_coldata(sce, vdj_chain = "light", verbose = FALSE)
   cd_chain <- as.data.frame(SummarizedExperiment::colData(res_chain$sce))
   expect_equal(as.character(cd_chain$selected_primary_clonotype), as.character(cd_chain$PrimaryLightClonotype))
   expect_equal(as.numeric(cd_chain$selected_clonotype_freq), as.numeric(cd_chain$light_clonotype_freq))
   expect_true(all(as.character(cd_chain$selected_vdj_chain) == "light"))
 
   expect_error(
-    SCynergy::add_vdj_to_coldata(sce, vdj_chain = "heavy", light_chain_only = TRUE, verbose = FALSE),
+    CellSync::add_vdj_to_coldata(sce, vdj_chain = "heavy", light_chain_only = TRUE, verbose = FALSE),
     "cannot be combined"
   )
 })
@@ -61,7 +61,7 @@ test_that("cohort_add_vdj forwards light_chain_only", {
 
   saveRDS(make_vdj_light_test_sce(), file.path(qc_dir, "S1.qc.rds"))
 
-  res <- SCynergy::cohort_add_vdj(
+  res <- CellSync::cohort_add_vdj(
     qc_dir = qc_dir,
     out_dir = out_dir,
     overwrite = TRUE,

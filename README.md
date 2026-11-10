@@ -1,18 +1,16 @@
-# SCynergy
+# CellSync
 
 Single-Cell Genomics Analysis Utilities for Mission Bio data.
 
-SCynergy provides end-to-end utilities for single-cell genomics workflows,
+CellSync provides end-to-end utilities for single-cell genomics workflows,
 including QC, variant annotation, protein/VDJ processing, CNV analysis,
 somatic/LOH classification, clone inference, and visualization helpers.
 
 ## Installation
 
-After pushing to GitHub:
-
 ```r
 # install.packages("remotes")
-remotes::install_github("ava-amidei/SCYNERGY")
+remotes::install_github("ava-amidei/CellSync")
 ```
 
 Local install (from the package root):
@@ -31,7 +29,7 @@ devtools::load_all()
 ## Quick start
 
 ```r
-library(SCynergy)
+library(CellSync)
 
 # Run the full pipeline
 res <- run_mm_pipeline(
@@ -63,9 +61,9 @@ When running the pipeline with `out_dir`, outputs are written under subfolders
 (e.g., `qc/`, `CNV/`, `somatic/`, `clones/`). Clone inference writes step-level
 CSV outputs and a circle plot when enabled.
 
-Default results location:
-- If `out_dir` is not provided, `run_mm_pipeline()` writes to `~/scynergy_results/mm_pipeline_outputs`.
-- Cohort helpers default to `~/scynergy_results` with step-specific subfolders (e.g., `01_import/`, `02_qc/`).
+Default results location (a temporary folder unless you set `options(cellsync.results_dir = "path")`):
+- If `out_dir` is not provided, `run_mm_pipeline()` writes to `mm_pipeline_outputs/` there.
+- Cohort helpers default to step-specific subfolders there (e.g., `01_import/`, `02_qc/`).
 
 ## License
 

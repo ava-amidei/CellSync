@@ -9,7 +9,7 @@
 
 # R build/check outputs
 .Rcheck/
-SCynergy.Rcheck/
+CellSync.Rcheck/
 ..Rcheck/
 *.tar.gz
 
@@ -33,3 +33,24 @@ vignettes/figures/
 *.png
 *.pdf
 *.log
+
+# Analysis files kept beside the package
+moved_from_R/
+.claude/
+.claude_runs/
+AUDIT_*.md
+CHANGES_*.md
+CLASSIFICATION_SWITCHES.md
+DIAGNOSIS_*.md
+TUMOR_ONLY_CALLING.md
+Generate_Oncoplot.R
+missed_missionbio_variant_diagnostics.R
+co-mutation analysis (cohort).R
+docs/
+Data/
+Figures/
+SHINY APP/
+github_wiki/
+clone_review_*/
+zero_clone_diagnostics_*/
+inst/scripts/rerun_all_clones_2026-09-07.R

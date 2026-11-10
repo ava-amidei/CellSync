@@ -431,7 +431,9 @@ add_gc_content_to_cnv <- function(sce,
 #' @param center_log2ratio logical(1); center log2 ratios using reference cells.
 #' @param store_arm_level logical(1); store arm-level CN in `arm_altExp_name`.
 #' @param arm_altExp_name character(1); altExp name for arm-level CN.
-#' @param arm_boundaries data.frame or NULL; custom arm boundaries.
+#' @param arm_boundaries data.frame or NULL; custom arm boundaries. When NULL,
+#'   the built-in hg38 table is used and the object's recorded genome build must
+#'   be hg38.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return SingleCellExperiment with updated CNV altExp assays.
 #' @details Adds assays `doubly_normalized`, `relative_ploidy`, `log2ratio`, and
@@ -439,6 +441,15 @@ add_gc_content_to_cnv <- function(sce,
 #'   TRUE and CNV rowData contains CHROM/START/END, adds `altExp(sce, arm_altExp_name)`
 #'   with arm-level `copy_number`. Updates `metadata(sce)$CNV_processing` with
 #'   reference selection and parameter info.
+#'
+#'   Arm assignment uses hardcoded hg38 boundaries, so when `store_arm_level` is
+#'   TRUE and `arm_boundaries` is NULL this errors if
+#'   `metadata(sce)$genome_build` records a build other than hg38 - hg19 bin
+#'   coordinates would otherwise be placed on the wrong arms. Bin-level CN does
+#'   not depend on the genome build, so `store_arm_level = FALSE` and
+#'   user-supplied `arm_boundaries` both bypass the check. Lift coordinates over
+#'   with `standardize_sce_variants_to_hg38()`, which lifts the CNV altExp
+#'   alongside the variants.
 #' @examples
 #' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
 #'     requireNamespace("SummarizedExperiment", quietly = TRUE) &&
@@ -514,6 +525,18 @@ calculate_SC_CN_PaperMethod_Centered <- function(sce,
   .validate_character_scalar(arm_altExp_name, "arm_altExp_name")
   .validate_logical_scalar(verbose, "verbose")
   verbose <- .get_verbose(verbose)
+
+  # Arm-level CN is assigned using hardcoded hg38 arm boundaries, so hg19 bin
+  # coordinates would be placed on the wrong arms. Only guard when those
+  # built-in boundaries are actually going to be used: bin-level CN is derived
+  # from per-amplicon counts and does not depend on the genome build, and a user
+  # supplying their own `arm_boundaries` has taken responsibility for the match.
+  if (isTRUE(store_arm_level) && is.null(arm_boundaries)) {
+    .assert_genome_build(
+      sce, "hg38", "calculate_SC_CN_PaperMethod_Centered",
+      "the built-in arm boundary table (.cnv_arm_boundaries_hg38)"
+    )
+  }
 
   if (!inherits(sce, "SingleCellExperiment")) stop("Input 'sce' must be a SingleCellExperiment.")
   if (!cnv_altExp_name %in% SingleCellExperiment::altExpNames(sce)) stop(sprintf("AltExp '%s' not found.", cnv_altExp_name))

@@ -19,6 +19,9 @@ plot_sc_segmented_cnv_profile(
   undo_SD = 2,
   x_chr = 1:22,
   include_chrX = TRUE,
+  write_plots = TRUE,
+  store_calls = TRUE,
+  calls_assay_name = "segmented_cnv_call",
   verbose = TRUE
 )
 }
@@ -54,10 +57,19 @@ columns (case-insensitive). colData must include `sample_col` and
 
 \item{include_chrX}{logical(1); include chrX in plots.}
 
+\item{write_plots}{logical(1); write PNG plots to `out_dir`.}
+
+\item{store_calls}{logical(1); store segment-derived loss/neutral/gain calls
+in the CNV altExp.}
+
+\item{calls_assay_name}{character(1); assay name used when storing calls.}
+
 \item{verbose}{logical(1); whether to emit progress messages.}
 }
 \value{
-Invisible list with `paths` (named by sample) and `skipped` reasons.
+Invisible list with `paths` (named by sample), `skipped` reasons, and
+  `sce`. When `store_calls` is TRUE, `sce` contains a bin-by-cell character
+  assay named by `calls_assay_name` in `altExp(sce, cnv_altExp_name)`.
 }
 \description{
 Create a two-panel CNV plot per sample: pseudo-bulk log2ratio with segments,

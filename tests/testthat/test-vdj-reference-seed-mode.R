@@ -29,20 +29,20 @@ test_that("build_features_and_seeds supports configurable VDJ reference seed mod
   clonotypes <- c("TOP", "TOP", "A", "B", NA_character_, NA_character_)
   sce <- make_reference_mode_sce(clonotypes)
 
-  cfg_no <- SCynergy::default_cell_classification_config()
+  cfg_no <- CellSync::default_cell_classification_config()
   cfg_no$seed_method <- "vdj"
   cfg_no$vdj_reference_seed_mode <- "no_clonotype"
-  feat_no <- SCynergy::build_features_and_seeds(sce, cfg_no)
+  feat_no <- CellSync::build_features_and_seeds(sce, cfg_no)
 
-  cfg_other <- SCynergy::default_cell_classification_config()
+  cfg_other <- CellSync::default_cell_classification_config()
   cfg_other$seed_method <- "vdj"
   cfg_other$vdj_reference_seed_mode <- "other_clonotype"
-  feat_other <- SCynergy::build_features_and_seeds(sce, cfg_other)
+  feat_other <- CellSync::build_features_and_seeds(sce, cfg_other)
 
-  cfg_all <- SCynergy::default_cell_classification_config()
+  cfg_all <- CellSync::default_cell_classification_config()
   cfg_all$seed_method <- "vdj"
   cfg_all$vdj_reference_seed_mode <- "other_or_no_clonotype"
-  feat_all <- SCynergy::build_features_and_seeds(sce, cfg_all)
+  feat_all <- CellSync::build_features_and_seeds(sce, cfg_all)
 
   expect_equal(feat_no$cell[feat_no$tumor_seed], c("cell_1", "cell_2"))
   expect_equal(feat_no$cell[feat_no$ref_seed], c("cell_5", "cell_6"))
@@ -63,7 +63,7 @@ test_that("automatic assignment changes when VDJ reference seed mode changes", {
   clusters <- c(rep(1L, 5), rep(2L, 5))
   names(clusters) <- cells
 
-  cfg_no <- SCynergy::default_cell_classification_config()
+  cfg_no <- CellSync::default_cell_classification_config()
   cfg_no$seed_method <- "vdj"
   cfg_no$vdj_reference_seed_mode <- "no_clonotype"
   cfg_no$cluster_majority_min <- 0.5
@@ -72,7 +72,7 @@ test_that("automatic assignment changes when VDJ reference seed mode changes", {
   cfg_other <- cfg_no
   cfg_other$vdj_reference_seed_mode <- "other_clonotype"
 
-  res_no <- SCynergy::assign_cell_types(
+  res_no <- CellSync::assign_cell_types(
     sce = sce,
     umap_coords = umap,
     clusters = clusters,
@@ -82,7 +82,7 @@ test_that("automatic assignment changes when VDJ reference seed mode changes", {
     save_panel = FALSE,
     verbose = FALSE
   )
-  res_other <- SCynergy::assign_cell_types(
+  res_other <- CellSync::assign_cell_types(
     sce = sce,
     umap_coords = umap,
     clusters = clusters,
@@ -102,12 +102,12 @@ test_that("automatic assignment changes when VDJ reference seed mode changes", {
 
 test_that("invalid VDJ reference seed mode errors clearly", {
   sce <- make_reference_mode_sce(c("TOP", NA_character_))
-  cfg <- SCynergy::default_cell_classification_config()
+  cfg <- CellSync::default_cell_classification_config()
   cfg$seed_method <- "vdj"
   cfg$vdj_reference_seed_mode <- "bad_mode"
 
   expect_error(
-    SCynergy::build_features_and_seeds(sce, cfg),
+    CellSync::build_features_and_seeds(sce, cfg),
     "vdj_reference_seed_mode must be"
   )
 })
@@ -135,7 +135,7 @@ test_that("rescue_recluster_assign honors VDJ reference seed mode", {
       final_label = rep("ambiguous", length(cells)),
       stringsAsFactors = FALSE
     ),
-    config = SCynergy::default_cell_classification_config()
+    config = CellSync::default_cell_classification_config()
   )
 
   rescue_vis <- list(
@@ -158,13 +158,13 @@ test_that("rescue_recluster_assign honors VDJ reference seed mode", {
       umap_df = umap
     ),
     rescued_samples = "S1",
-    config = SCynergy::default_cell_classification_config()
+    config = CellSync::default_cell_classification_config()
   )
 
   cfg_no <- list(vdj_reference_seed_mode = "no_clonotype")
   cfg_other <- list(vdj_reference_seed_mode = "other_clonotype")
 
-  res_no <- SCynergy::rescue_recluster_assign(
+  res_no <- CellSync::rescue_recluster_assign(
     clustered = clustered,
     rescue_vis = rescue_vis,
     cfg = cfg_no,
@@ -172,7 +172,7 @@ test_that("rescue_recluster_assign honors VDJ reference seed mode", {
     save_panel = FALSE,
     verbose = FALSE
   )
-  res_other <- SCynergy::rescue_recluster_assign(
+  res_other <- CellSync::rescue_recluster_assign(
     clustered = clustered,
     rescue_vis = rescue_vis,
     cfg = cfg_other,

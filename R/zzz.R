@@ -1,15 +1,15 @@
-#' @title SCynergy package imports
+#' @title CellSync package imports
 #'
 #' @description
 #' Internal import declarations and global variable registrations.
 #'
 #' @importFrom methods as is slotNames
-#' @importFrom stats IQR aggregate dbinom loess.control mad median na.omit p.adjust setNames wilcox.test
+#' @importFrom stats IQR aggregate coef dbinom loess.control mad median na.omit p.adjust setNames wilcox.test
 #' @importFrom utils head modifyList read.csv write.csv write.table
 #' @importFrom S4Vectors DataFrame metadata mcols `metadata<-`
 #' @importFrom SummarizedExperiment SummarizedExperiment assay assayNames colData rowData `assay<-` `colData<-` `rowData<-`
 #' @importFrom SingleCellExperiment SingleCellExperiment altExp altExpNames reducedDim reducedDimNames `altExp<-`
-#' @importFrom graphics axis layout mtext par rect segments symbols text title
+#' @importFrom graphics axis box grconvertX grconvertY layout mtext par rect segments strwidth symbols text title
 #' @importFrom GenomicRanges GRanges
 #' @importFrom IRanges IRanges start end `end<-`
 #' @importFrom ggplot2 ggplot aes aes_string geom_point geom_abline geom_histogram geom_violin geom_boxplot
@@ -59,6 +59,10 @@ if (getRversion() >= "2.15.1") {
     "cell_classification", "clone", "clone_id_final", "is_true_clone", "genotype", "Label", "marker", "expression_plot",
     "malignant_proportion", "non_malignant_proportion", "p_value", "p_adj",
     "percent", "provided_rank", "vars", "BSgenome.Hsapiens.UCSC.hg38",
-    "IGH1", "IGH2", "IGL1", "IGL2", "PrimaryClonotype", "PrimaryHeavyClonotype", "PrimaryLightClonotype", "Cell"
+    "IGH1", "IGH2", "IGL1", "IGL2", "PrimaryClonotype", "PrimaryHeavyClonotype", "PrimaryLightClonotype", "Cell",
+    ".cohort_rank", ".row_lab", ".sid", ".src", "bin_center_scaled", "bin_width_scaled", "cell_id",
+    "cell_median_DP", "cell_median_GQ", "cell_median_VAF", "CellCount", "ChipLabel", "count_scaled",
+    "depth", "fit", "lwr", "ngt_label", "percent_scaled", "Pos", "SNVType", "threshold_scaled",
+    "upr", "vaf", "variant_mutated_rate", "variant_ngt"
   ))
 }

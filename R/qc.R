@@ -157,7 +157,15 @@ qc_compute <- function(
     stop("NGT assay must have the same dimensions as DP/GQ.")
   }
 
-  finite_vaf <- as.numeric(VAF[is.finite(VAF)])
+  # Logical matrix indexing is not supported by all DelayedMatrix backends.
+  # A bounded probe is enough to identify the 0-1 versus 0-100 AF convention.
+  if (inherits(VAF, "DelayedMatrix")) {
+    probe <- as.matrix(VAF[seq_len(min(1000L, nrow(VAF))),
+                           seq_len(min(64L, ncol(VAF))), drop = FALSE])
+    finite_vaf <- as.numeric(probe[is.finite(probe)])
+  } else {
+    finite_vaf <- as.numeric(VAF[is.finite(VAF)])
+  }
   vaf_scale <- 100
   if (length(finite_vaf)) {
     vaf_q99 <- suppressWarnings(as.numeric(stats::quantile(finite_vaf, probs = 0.99, na.rm = TRUE, names = FALSE)))
@@ -181,14 +189,14 @@ qc_compute <- function(
   if (!is.null(NGT)) {
     callable_m <- callable_m & (NGT != 3)
   }
-  callable_m[is.na(callable_m)] <- FALSE
+  callable_m <- .na_false(callable_m)
 
   n_variants <- nrow(callable_m)
   n_cells <- ncol(callable_m)
 
-  cell_call_rate <- colSums(callable_m) / n_variants
-  cell_median_DP <- matrixStats::colMedians(DP, na.rm = TRUE)
-  cell_median_GQ <- matrixStats::colMedians(GQ, na.rm = TRUE)
+  cell_call_rate <- .col_sums(callable_m) / n_variants
+  cell_median_DP <- .col_medians(DP, na.rm = TRUE)
+  cell_median_GQ <- .col_medians(GQ, na.rm = TRUE)
   # Median VAF among positive values per cell (fallback 0 if no positive VAF).
   cell_median_VAF <- vapply(seq_len(n_cells), function(j) {
     vals <- VAF[, j]
@@ -203,15 +211,14 @@ qc_compute <- function(
   cell_mutated_rate <- NULL
   mutated_callable <- NULL
   if (!is.null(NGT)) {
-    mutated_m <- (NGT == 1 | NGT == 2)
-    mutated_m[is.na(mutated_m)] <- FALSE
+    mutated_m <- .na_false(NGT == 1 | NGT == 2)
     mutated_callable <- mutated_m & callable_m
 
-    n_callable <- colSums(callable_m)
+    n_callable <- .col_sums(callable_m)
     cell_mutated_rate <- rep(NA_real_, n_cells)
     valid <- n_callable > 0
     if (any(valid)) {
-      cell_mutated_rate[valid] <- colSums(mutated_callable[, valid, drop = FALSE]) / n_callable[valid]
+      cell_mutated_rate[valid] <- .col_sums(mutated_callable[, valid, drop = FALSE]) / n_callable[valid]
     }
   }
 
@@ -220,7 +227,7 @@ qc_compute <- function(
     prot <- SingleCellExperiment::altExp(sce, "Protein")
     if ("Protein" %in% SummarizedExperiment::assayNames(prot)) {
       prot_counts <- SummarizedExperiment::assay(prot, "Protein")
-      protein_libsize <- colSums(prot_counts, na.rm = TRUE)
+      protein_libsize <- .col_sums(prot_counts, na.rm = TRUE)
       if (length(protein_libsize) == n_cells) {
         names(protein_libsize) <- colnames(sce)
       } else if (!is.null(colnames(prot_counts)) && !is.null(colnames(sce))) {
@@ -228,7 +235,7 @@ qc_compute <- function(
         names(aligned) <- colnames(sce)
         common <- intersect(colnames(sce), colnames(prot_counts))
         if (length(common) > 0) {
-          aligned[common] <- colSums(prot_counts[, common, drop = FALSE], na.rm = TRUE)
+          aligned[common] <- .col_sums(prot_counts[, common, drop = FALSE], na.rm = TRUE)
           protein_libsize <- aligned
         }
       }
@@ -240,7 +247,7 @@ qc_compute <- function(
     cnv <- SingleCellExperiment::altExp(sce, "CNV")
     if ("read_counts" %in% SummarizedExperiment::assayNames(cnv)) {
       cnv_counts <- SummarizedExperiment::assay(cnv, "read_counts")
-      cnv_libsize <- colSums(cnv_counts, na.rm = TRUE)
+      cnv_libsize <- .col_sums(cnv_counts, na.rm = TRUE)
       if (length(cnv_libsize) == n_cells) {
         names(cnv_libsize) <- colnames(sce)
       } else if (!is.null(colnames(cnv_counts)) && !is.null(colnames(sce))) {
@@ -248,7 +255,7 @@ qc_compute <- function(
         names(aligned) <- colnames(sce)
         common <- intersect(colnames(sce), colnames(cnv_counts))
         if (length(common) > 0) {
-          aligned[common] <- colSums(cnv_counts[, common, drop = FALSE], na.rm = TRUE)
+          aligned[common] <- .col_sums(cnv_counts[, common, drop = FALSE], na.rm = TRUE)
           cnv_libsize <- aligned
         }
       }
@@ -263,29 +270,32 @@ qc_compute <- function(
   if (!is.null(protein_libsize)) SummarizedExperiment::colData(sce)$protein_libsize <- protein_libsize
   if (!is.null(cnv_libsize)) SummarizedExperiment::colData(sce)$cnv_libsize <- cnv_libsize
 
-  SummarizedExperiment::rowData(sce)$variant_call_rate <- rowSums(callable_m) / n_cells
+  SummarizedExperiment::rowData(sce)$variant_call_rate <- .row_sums(callable_m) / n_cells
 
   if (!is.null(NGT) && !is.null(mutated_callable)) {
-    n_callable_var <- rowSums(callable_m)
+    n_callable_var <- .row_sums(callable_m)
     variant_mutated_rate <- rep(NA_real_, n_variants)
     valid <- n_callable_var > 0
     if (any(valid)) {
-      variant_mutated_rate[valid] <- rowSums(mutated_callable[valid, , drop = FALSE]) / n_callable_var[valid]
+      variant_mutated_rate[valid] <- .row_sums(mutated_callable[valid, , drop = FALSE]) / n_callable_var[valid]
     }
     SummarizedExperiment::rowData(sce)$variant_mutated_rate <- variant_mutated_rate
 
-    AF_mask <- matrix(FALSE, nrow = n_variants, ncol = n_cells)
     af_low <- if (identical(vaf_scale, 100)) 25 else 0.25
     af_high <- if (identical(vaf_scale, 100)) 75 else 0.75
-    idx0 <- which(NGT == 0)
-    idx1 <- which(NGT == 1)
-    idx2 <- which(NGT == 2)
-    if (length(idx0) > 0) AF_mask[idx0] <- VAF[idx0] < af_low
-    if (length(idx1) > 0) AF_mask[idx1] <- VAF[idx1] >= af_low & VAF[idx1] <= af_high
-    if (length(idx2) > 0) AF_mask[idx2] <- VAF[idx2] > af_high
-    AF_mask[is.na(AF_mask)] <- FALSE
+    # Genotype-consistent VAF, expressed as one elementwise combination rather
+    # than dense linear-index assignment: the three NGT conditions are mutually
+    # exclusive, so the OR reproduces the per-genotype masks exactly. NGT == 3
+    # and NA fall through to FALSE as before. This form needs no dense
+    # allocation and works on a DelayedMatrix, where which() and linear
+    # indexing are unavailable.
+    AF_mask <- .na_false(
+      (NGT == 0 & VAF < af_low) |
+        (NGT == 1 & VAF >= af_low & VAF <= af_high) |
+        (NGT == 2 & VAF > af_high)
+    )
 
-    SummarizedExperiment::rowData(sce)$variant_AF_consistency_rate <- rowMeans(AF_mask & callable_m)
+    SummarizedExperiment::rowData(sce)$variant_AF_consistency_rate <- .row_means(AF_mask & callable_m)
 
     variant_call_rate <- SummarizedExperiment::rowData(sce)$variant_call_rate
     variant_qc_quadrant <- rep(NA_character_, n_variants)
@@ -395,8 +405,9 @@ qc_compute <- function(
 #'   vaf <- matrix(50, nrow = 2, ncol = 3)
 #'   dp <- matrix(20, nrow = 2, ncol = 3)
 #'   gq <- matrix(40, nrow = 2, ncol = 3)
+#'   ngt <- matrix(c(1, 0, 1, 1, 0, 0), nrow = 2)
 #'   sce <- SingleCellExperiment::SingleCellExperiment(
-#'     assays = list(VAF = vaf, DP = dp, GQ = gq)
+#'     assays = list(VAF = vaf, DP = dp, GQ = gq, NGT = ngt)
 #'   )
 #'   qc_plots(sce)
 #' }
@@ -451,6 +462,92 @@ qc_plots <- function(
     )
   }
 
+  qc_panel_theme <- ggplot2::theme_classic(base_size = 9) +
+    ggplot2::theme(
+      plot.title = ggplot2::element_text(face = "bold", size = 10, margin = ggplot2::margin(b = 6)),
+      axis.title = ggplot2::element_text(size = 9),
+      axis.text = ggplot2::element_text(size = 8),
+      legend.title = ggplot2::element_text(size = 8),
+      legend.text = ggplot2::element_text(size = 7),
+      legend.key.height = grid::unit(0.35, "cm"),
+      legend.key.width = grid::unit(0.45, "cm"),
+      panel.spacing = grid::unit(0.8, "lines"),
+      strip.background = ggplot2::element_rect(fill = "#f5f5f5", color = "#d9d9d9"),
+      strip.text = ggplot2::element_text(face = "bold", size = 8, margin = ggplot2::margin(3, 3, 3, 3)),
+      plot.margin = ggplot2::margin(t = 6, r = 8, b = 6, l = 6)
+    )
+
+  .format_qc_axis_label <- function(x) {
+    x <- suppressWarnings(as.numeric(x))
+    out <- rep(NA_character_, length(x))
+    keep <- is.finite(x)
+    if (any(keep)) {
+      out[keep] <- format(signif(x[keep], 3), trim = TRUE, scientific = FALSE)
+    }
+    out
+  }
+
+  .build_display_axis <- function(values,
+                                  include = NULL,
+                                  zero_base = FALSE,
+                                  n_breaks = 4L,
+                                  label_fn = .format_qc_axis_label) {
+    vals <- suppressWarnings(as.numeric(values))
+    vals <- vals[is.finite(vals)]
+    inc <- suppressWarnings(as.numeric(include))
+    inc <- inc[is.finite(inc)]
+    all_vals <- c(vals, inc)
+
+    if (length(all_vals) == 0L) {
+      lower <- 0
+      upper <- 1
+    } else {
+      lower <- if (isTRUE(zero_base)) 0 else min(all_vals)
+      upper <- max(all_vals)
+      if (!is.finite(lower)) lower <- 0
+      if (!is.finite(upper)) upper <- if (isTRUE(zero_base)) 1 else lower + 1
+      if (upper <= lower) {
+        pad <- max(1, abs(upper) * if (isTRUE(zero_base)) 0.1 else 0.05)
+        if (!isTRUE(zero_base)) {
+          lower <- lower - pad / 2
+        }
+        upper <- upper + pad
+      }
+    }
+
+    span <- upper - lower
+    if (!is.finite(span) || span <= 0) span <- 1
+
+    scale_fn <- function(x) {
+      out <- suppressWarnings(as.numeric(x))
+      (out - lower) / span
+    }
+
+    scale_width_fn <- function(w) {
+      out <- suppressWarnings(as.numeric(w))
+      out / span
+    }
+
+    break_vals <- pretty(c(lower, upper), n = n_breaks)
+    break_vals <- break_vals[is.finite(break_vals) & break_vals >= lower & break_vals <= upper]
+    if (length(break_vals) == 0L) {
+      break_vals <- c(lower, upper)
+    }
+    if (length(unique(break_vals)) == 1L) {
+      break_vals <- unique(c(lower, upper))
+    }
+
+    list(
+      lower = lower,
+      upper = upper,
+      span = span,
+      scale = scale_fn,
+      scale_width = scale_width_fn,
+      breaks = scale_fn(break_vals),
+      labels = label_fn(break_vals)
+    )
+  }
+
   # Plot 1: UMAP overlay
   umap_coords <- .get_umap_coords(sce)
   p_umap <- NULL
@@ -465,7 +562,7 @@ qc_plots <- function(
       ggplot2::geom_point(size = 0.5, alpha = 0.85) +
       ggplot2::scale_color_manual(values = c("FALSE" = "#2b6cb0", "TRUE" = "#4d4d4d"), na.value = "#4d4d4d") +
       ggplot2::coord_fixed() +
-      ggplot2::theme_classic() +
+      qc_panel_theme +
       ggplot2::labs(title = "UMAP: low quality overlay", color = "low_quality")
   }
 
@@ -487,7 +584,7 @@ qc_plots <- function(
   df_ecdf <- df_ecdf[is.finite(df_ecdf$value), , drop = FALSE]
 
   # bin per metric for stacked % bars
-  n_bins <- 40L
+  n_bins <- 20L
   df_bins_list <- split(df_ecdf, df_ecdf$metric)
   df_bins <- do.call(rbind, lapply(df_bins_list, function(d) {
     rng <- range(d$value, finite = TRUE)
@@ -523,26 +620,83 @@ qc_plots <- function(
     )
   )
   df_thresh <- df_thresh[is.finite(df_thresh$threshold), , drop = FALSE]
+  metric_titles <- c(
+    cell_call_rate = "Cell call rate",
+    cell_median_DP = "Median DP",
+    cell_median_GQ = "Median GQ",
+    cell_median_VAF = "Median VAF"
+  )
+  p_ecdf <- NULL
+  if (!is.null(df_bins) && nrow(df_bins) > 0) {
+    metric_plots <- lapply(names(metrics), function(metric_name) {
+      d_metric <- df_bins[df_bins$metric == metric_name, , drop = FALSE]
+      t_metric <- df_thresh[df_thresh$metric == metric_name, , drop = FALSE]
+      if (nrow(d_metric) == 0) {
+        return(NULL)
+      }
 
-  p_ecdf <- ggplot2::ggplot(df_bins, ggplot2::aes(x = bin_center, y = percent, fill = low_quality)) +
-    ggplot2::geom_col(
-      ggplot2::aes(width = bin_width),
-      color = "white",
-      alpha = 0.9
-    ) +
-    ggplot2::geom_vline(
-      data = df_thresh,
-      ggplot2::aes(xintercept = threshold),
-      linetype = "dashed",
-      color = "#666666",
-      linewidth = 0.6,
-      inherit.aes = FALSE
-    ) +
-    ggplot2::facet_wrap(~ metric, scales = "free", nrow = 1) +
-    ggplot2::scale_y_continuous(labels = function(x) paste0(round(x), "%")) +
-    ggplot2::scale_fill_manual(values = c("FALSE" = "#9ecae1", "TRUE" = "#4d4d4d", "NA" = "#4d4d4d"), na.value = "#4d4d4d") +
-    ggplot2::theme_classic() +
-    ggplot2::labs(title = "Cell QC metrics (% cells per bin)", x = NULL, y = "% cells per bin", fill = "low_quality")
+      x_axis <- .build_display_axis(
+        d_metric$bin_center,
+        include = t_metric$threshold,
+        zero_base = FALSE,
+        n_breaks = 4L,
+        label_fn = .format_qc_axis_label
+      )
+      y_axis <- .build_display_axis(
+        d_metric$percent,
+        zero_base = TRUE,
+        n_breaks = 4L,
+        label_fn = function(x) paste0(round(x), "%")
+      )
+      d_metric$bin_center_scaled <- x_axis$scale(d_metric$bin_center)
+      d_metric$bin_width_scaled <- x_axis$scale_width(d_metric$bin_width)
+      d_metric$percent_scaled <- y_axis$scale(d_metric$percent)
+      if (nrow(t_metric) > 0) {
+        t_metric$threshold_scaled <- x_axis$scale(t_metric$threshold)
+      }
+
+      ggplot2::ggplot(d_metric, ggplot2::aes(x = bin_center_scaled, y = percent_scaled, fill = low_quality)) +
+        ggplot2::geom_col(
+          ggplot2::aes(width = bin_width_scaled),
+          color = "white",
+          alpha = 0.9
+        ) +
+        ggplot2::geom_vline(
+          data = t_metric,
+          ggplot2::aes(xintercept = threshold_scaled),
+          linetype = "dashed",
+          color = "#666666",
+          linewidth = 0.6,
+          inherit.aes = FALSE
+        ) +
+        ggplot2::scale_x_continuous(breaks = x_axis$breaks, labels = x_axis$labels, expand = ggplot2::expansion(mult = c(0.02, 0.02))) +
+        ggplot2::scale_y_continuous(breaks = y_axis$breaks, labels = y_axis$labels, expand = ggplot2::expansion(mult = c(0, 0.04))) +
+        ggplot2::scale_fill_manual(values = c("FALSE" = "#9ecae1", "TRUE" = "#4d4d4d", "NA" = "#4d4d4d"), na.value = "#4d4d4d") +
+        ggplot2::coord_fixed() +
+        qc_panel_theme +
+        ggplot2::labs(
+          title = metric_titles[[metric_name]] %||% metric_name,
+          x = NULL,
+          y = "% cells per bin",
+          fill = "low_quality"
+        )
+    })
+    metric_plots <- Filter(Negate(is.null), metric_plots)
+
+    if (length(metric_plots) == 1L) {
+      p_ecdf <- metric_plots[[1]]
+    } else if (length(metric_plots) > 1L && requireNamespace("patchwork", quietly = TRUE)) {
+      p_ecdf <- patchwork::wrap_plots(metric_plots, ncol = 2, byrow = TRUE) +
+        patchwork::plot_annotation(title = "Cell QC metrics (% cells per bin)") +
+        patchwork::plot_layout(guides = "collect") &
+        ggplot2::theme(
+          legend.position = "bottom",
+          plot.title = ggplot2::element_text(face = "bold", size = 10, margin = ggplot2::margin(b = 6))
+        )
+    } else if (length(metric_plots) > 1L) {
+      p_ecdf <- metric_plots[[1]]
+    }
+  }
 
   # Plot 3: Cell scatter (mutated burden vs call rate)
   cell_mutated_rate <- if ("cell_mutated_rate" %in% colnames(SummarizedExperiment::colData(sce))) {
@@ -561,7 +715,8 @@ qc_plots <- function(
     ggplot2::geom_point(size = 0.7, alpha = 0.85) +
     ggplot2::geom_vline(xintercept = thresholds$cell_call_rate, linetype = "dashed", color = "#666666") +
     ggplot2::scale_color_manual(values = c("FALSE" = "#2b6cb0", "TRUE" = "#4d4d4d"), na.value = "#4d4d4d") +
-    ggplot2::theme_classic() +
+    ggplot2::coord_fixed() +
+    qc_panel_theme +
     ggplot2::labs(title = "Cell QC: mutated burden vs call rate", x = "cell_call_rate", y = "cell_mutated_rate", color = "low_quality")
 
   # Plot 3b: Cell scatter (median DP vs call rate)
@@ -577,7 +732,8 @@ qc_plots <- function(
     ggplot2::geom_point(size = 0.7, alpha = 0.85) +
     ggplot2::scale_color_manual(values = c("FALSE" = "#2b6cb0", "TRUE" = "#4d4d4d"), na.value = "#4d4d4d") +
     ggplot2::scale_x_log10() +
-    ggplot2::theme_classic() +
+    ggplot2::coord_fixed() +
+    qc_panel_theme +
     ggplot2::labs(title = "Cell QC: median DP vs call rate", x = "cell_median_DP", y = "cell_call_rate", color = "low_quality")
   if (is.finite(thresholds$cell_median_DP)) {
     p_cell_dp_callrate <- p_cell_dp_callrate +
@@ -599,7 +755,8 @@ qc_plots <- function(
   p_cell_gq_vaf <- ggplot2::ggplot(df_cell_gq_vaf, ggplot2::aes(x = cell_median_GQ, y = cell_median_VAF, color = low_quality)) +
     ggplot2::geom_point(size = 0.7, alpha = 0.85) +
     ggplot2::scale_color_manual(values = c("FALSE" = "#2b6cb0", "TRUE" = "#4d4d4d"), na.value = "#4d4d4d") +
-    ggplot2::theme_classic() +
+    ggplot2::coord_fixed() +
+    qc_panel_theme +
     ggplot2::labs(title = "Cell QC: median GQ vs median VAF", x = "cell_median_GQ", y = "cell_median_VAF", color = "low_quality")
   if (is.finite(thresholds$cell_median_GQ)) {
     p_cell_gq_vaf <- p_cell_gq_vaf +
@@ -638,7 +795,7 @@ qc_plots <- function(
           guide = ggplot2::guide_legend(override.aes = list(size = 4, alpha = 1))
         ) +
         ggplot2::coord_fixed() +
-        ggplot2::theme_classic() +
+        qc_panel_theme +
         ggplot2::labs(
           title = "Variant QC: call rate vs AF consistency",
           x = "variant_call_rate",
@@ -669,7 +826,7 @@ qc_plots <- function(
           guide = ggplot2::guide_legend(override.aes = list(size = 4, alpha = 1))
         ) +
         ggplot2::coord_fixed() +
-        ggplot2::theme_classic() +
+        qc_panel_theme +
         ggplot2::labs(
           title = "Variant QC: call rate vs mutated rate",
           x = "variant_call_rate",
@@ -707,17 +864,58 @@ qc_plots <- function(
       low_quality = SummarizedExperiment::colData(sce)$low_quality
     )
     df_lib$libsize[df_lib$libsize <= 0] <- NA
+    lib_ok <- is.finite(df_lib$libsize) & df_lib$libsize > 0
+    if (any(lib_ok)) {
+      df_lib <- df_lib[lib_ok, , drop = FALSE]
+      df_lib$log_libsize <- log10(df_lib$libsize)
+      rng_log <- range(df_lib$log_libsize, finite = TRUE)
+      if (diff(rng_log) == 0) {
+        breaks_log <- c(rng_log[1] - 0.5, rng_log[2] + 0.5)
+      } else {
+        breaks_log <- seq(rng_log[1], rng_log[2], length.out = 21L)
+      }
+      df_lib$bin <- cut(df_lib$log_libsize, breaks = breaks_log, include.lowest = TRUE)
+      centers_log <- (breaks_log[-1] + breaks_log[-length(breaks_log)]) / 2
+      names(centers_log) <- levels(df_lib$bin)
+      lib_tab <- as.data.frame(table(df_lib$bin, df_lib$low_quality), stringsAsFactors = FALSE)
+      colnames(lib_tab) <- c("bin", "low_quality", "count")
+      lib_tab$bin_center <- centers_log[lib_tab$bin]
+      lib_tab$bin_width <- if (length(breaks_log) > 1L) diff(breaks_log)[1] else 1
 
-    p_lib <- ggplot2::ggplot(df_lib, ggplot2::aes(x = libsize, fill = low_quality)) +
-      ggplot2::geom_histogram(bins = 40, color = "white", alpha = 0.9) +
-      ggplot2::scale_fill_manual(values = c("FALSE" = "#9ecae1", "TRUE" = "#4d4d4d"), na.value = "#4d4d4d") +
-      ggplot2::scale_x_log10() +
-      ggplot2::theme_classic() +
-      ggplot2::labs(title = paste("Library size:", lib_metric), x = lib_metric, y = "count", fill = "low_quality")
+      x_axis_lib <- .build_display_axis(
+        lib_tab$bin_center,
+        include = if (is.finite(lib_q05) && !is.na(lib_q05) && lib_q05 > 0) log10(lib_q05) else NULL,
+        zero_base = FALSE,
+        n_breaks = 4L,
+        label_fn = function(x) .format_qc_axis_label(10^x)
+      )
+      y_axis_lib <- .build_display_axis(
+        lib_tab$count,
+        zero_base = TRUE,
+        n_breaks = 4L,
+        label_fn = function(x) format(round(x), trim = TRUE, scientific = FALSE)
+      )
+      lib_tab$bin_center_scaled <- x_axis_lib$scale(lib_tab$bin_center)
+      lib_tab$bin_width_scaled <- x_axis_lib$scale_width(lib_tab$bin_width)
+      lib_tab$count_scaled <- y_axis_lib$scale(lib_tab$count)
 
-    if (is.finite(lib_q05) && !is.na(lib_q05) && lib_q05 > 0) {
-      p_lib <- p_lib +
-        ggplot2::geom_vline(xintercept = lib_q05, linetype = "dashed", color = "#666666")
+      p_lib <- ggplot2::ggplot(lib_tab, ggplot2::aes(x = bin_center_scaled, y = count_scaled, fill = low_quality)) +
+        ggplot2::geom_col(
+          ggplot2::aes(width = bin_width_scaled),
+          color = "white",
+          alpha = 0.9
+        ) +
+        ggplot2::scale_fill_manual(values = c("FALSE" = "#9ecae1", "TRUE" = "#4d4d4d"), na.value = "#4d4d4d") +
+        ggplot2::scale_x_continuous(breaks = x_axis_lib$breaks, labels = x_axis_lib$labels, expand = ggplot2::expansion(mult = c(0.02, 0.02))) +
+        ggplot2::scale_y_continuous(breaks = y_axis_lib$breaks, labels = y_axis_lib$labels, expand = ggplot2::expansion(mult = c(0, 0.04))) +
+        ggplot2::coord_fixed() +
+        qc_panel_theme +
+        ggplot2::labs(title = paste("Library size:", lib_metric), x = lib_metric, y = "count", fill = "low_quality")
+
+      if (is.finite(lib_q05) && !is.na(lib_q05) && lib_q05 > 0) {
+        p_lib <- p_lib +
+          ggplot2::geom_vline(xintercept = x_axis_lib$scale(log10(lib_q05)), linetype = "dashed", color = "#666666")
+      }
     }
   }
 
@@ -732,11 +930,19 @@ qc_plots <- function(
     p7 <- if (is.null(p_cell_dp_callrate)) patchwork::plot_spacer() else p_cell_dp_callrate
     p8 <- if (is.null(p_cell_gq_vaf)) patchwork::plot_spacer() else p_cell_gq_vaf
 
-    row1 <- (p1 | p7 | p8 | p3) + patchwork::plot_layout(widths = c(1, 1.2, 1.2, 1.3))
-    row2 <- (p2 | p5 | p4 | p6) + patchwork::plot_layout(widths = c(1, 1, 1, 1))
+    row1 <- (p1 | p7 | p8 | p3) + patchwork::plot_layout(widths = c(1, 1, 1, 1))
+    row2 <- p2
+    row3 <- (p5 | p4 | p6) + patchwork::plot_layout(widths = c(1, 1, 1))
 
-    summary <- row1 / row2 +
-      patchwork::plot_layout(heights = c(1, 1))
+    summary <- row1 / row2 / row3 +
+      patchwork::plot_layout(heights = c(1, 1.9, 1.1), guides = "collect") &
+      ggplot2::theme(
+        legend.position = "bottom",
+        legend.box = "horizontal",
+        legend.margin = ggplot2::margin(t = 0, unit = "pt"),
+        legend.box.margin = ggplot2::margin(t = 0, unit = "pt"),
+        plot.margin = ggplot2::margin(t = 2, r = 2, b = 2, l = 2)
+      )
   }
 
   .vmsg(verbose, "QC plots complete.")
@@ -873,7 +1079,7 @@ qc_plot <- function(
   }
   if (!is.null(plots$summary)) {
     paths$summary <- file.path(out_dir, paste0(prefix, "_summary.", format))
-    dims_summary <- .cap_plot_dims(width * 2, height * 2)
+    dims_summary <- .cap_plot_dims(width * 4, height * 3, max_width = 18, max_height = 18)
     ggplot2::ggsave(paths$summary, plots$summary, width = dims_summary$width, height = dims_summary$height, dpi = 300)
   }
 

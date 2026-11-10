@@ -1511,6 +1511,7 @@ cohort_report_all <- function(
 #' Legacy wrapper for `cohort_report_all()`.
 #'
 #' @inheritParams cohort_report_all
+#' @return list with report outputs (see \code{cohort_report_all()}).
 #' @export
 cohort_cohort_report_all <- function(
   results_dir = .default_results_dir(),

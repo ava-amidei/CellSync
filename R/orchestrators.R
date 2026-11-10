@@ -95,7 +95,7 @@ run_mm_pipeline <- function(
   .vmsg(verbose, "Starting mm pipeline...")
 
   if (is.null(out_dir)) {
-    out_dir <- file.path(path.expand("~"), "scynergy_results", "mm_pipeline_outputs")
+    out_dir <- file.path(.default_results_dir(), "mm_pipeline_outputs")
   }
   .validate_character_scalar(out_dir, "out_dir")
   out_dir <- .ensure_out_dir(out_dir)

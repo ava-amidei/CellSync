@@ -53,7 +53,7 @@ run_rescue_assign <- function(vdj_sparsity_correction = FALSE) {
       final_label = rep("ambiguous", length(cell_ids)),
       stringsAsFactors = FALSE
     ),
-    config = SCynergy::default_cell_classification_config()
+    config = CellSync::default_cell_classification_config()
   )
 
   rescue_vis <- list(
@@ -76,10 +76,10 @@ run_rescue_assign <- function(vdj_sparsity_correction = FALSE) {
       umap_df = umap
     ),
     rescued_samples = "S1",
-    config = SCynergy::default_cell_classification_config()
+    config = CellSync::default_cell_classification_config()
   )
 
-  SCynergy::rescue_recluster_assign(
+  CellSync::rescue_recluster_assign(
     clustered = clustered,
     rescue_vis = rescue_vis,
     write_plots = FALSE,

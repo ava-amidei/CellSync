@@ -1,3 +1,601 @@
+# Internal read likelihood shared by posterior calls and joint clone selection.
+# drop_alt -> reference-only reads; drop_ref -> alternate-only reads.
+.clone_read_loglik <- function(k, d, cn, drop_alt, drop_ref, error, rho, bias = 0.5,
+                               amp_threshold = 2.6) {
+  rho <- min(1 - 1e-6, max(1e-6, rho))
+  bb <- function(p) {
+    p <- pmin(1 - 1e-6, pmax(1e-6, p))
+    a <- p * (1 - rho) / rho; b <- (1 - p) * (1 - rho) / rho
+    lchoose(d, k) + lbeta(k + a, d - k + b) - lbeta(a, b)
+  }
+  lse <- function(x) { m <- apply(x, 1, max); m + log(rowSums(exp(x - m))) }
+  g0 <- bb(error); g2 <- bb(1 - error)
+  central <- bb(bias)
+  amp <- which(is.finite(cn) & cn >= amp_threshold)
+  if (length(amp)) {
+    copies <- pmax(3L, round(cn[amp]))
+    for (c in unique(copies)) {
+      ii <- amp[copies == c]
+      # Unknown allelic multiplicity is marginalized, not forced to 50%.
+      ll <- vapply(seq_len(c - 1L), function(a) bb(a / c)[ii], numeric(length(ii)))
+      dim(ll) <- c(length(ii), c - 1L)
+      central[ii] <- lse(ll) - log(c - 1L)
+    }
+  }
+  drop_alt <- pmin(0.49, pmax(1e-6, drop_alt))
+  drop_ref <- pmin(0.49, pmax(1e-6, drop_ref))
+  g1 <- lse(cbind(log1p(-drop_alt - drop_ref) + central,
+                  log(drop_alt) + g0, log(drop_ref) + g2))
+  cbind(G0 = g0, G1 = g1, G2 = g2)
+}
+
+# Read-likelihood components for one variant: pure-reference (g0), balanced
+# heterozygous (central) and pure-alternate (g2) beta-binomial terms. These are
+# the pieces .clone_read_loglik combines with per-variant dropout rates; the
+# joint fit uses them directly so that dropout can be shared by all variants on
+# one amplicon (one template molecule carries every position it covers).
+.clone_read_components <- function(k, d, cn, error, rho, bias = 0.5, amp_threshold = 2.6) {
+  rho <- min(1 - 1e-6, max(1e-6, rho))
+  bb <- function(p) {
+    p <- pmin(1 - 1e-6, pmax(1e-6, p))
+    a <- p * (1 - rho) / rho; b <- (1 - p) * (1 - rho) / rho
+    lchoose(d, k) + lbeta(k + a, d - k + b) - lbeta(a, b)
+  }
+  lse <- function(x) { m <- apply(x, 1, max); m + log(rowSums(exp(x - m))) }
+  central <- bb(bias)
+  amp <- which(is.finite(cn) & cn >= amp_threshold)
+  if (length(amp)) {
+    copies <- pmax(3L, round(cn[amp]))
+    for (c in unique(copies)) {
+      ii <- amp[copies == c]
+      ll <- vapply(seq_len(c - 1L), function(a) bb(a / c)[ii], numeric(length(ii)))
+      dim(ll) <- c(length(ii), c - 1L)
+      central[ii] <- lse(ll) - log(c - 1L)
+    }
+  }
+  cbind(g0 = bb(error), central = central, g2 = bb(1 - error))
+}
+
+# Deterministic soft mixture selection over clone genotypes.
+#
+# log_prob: three matrices (WT, HET, HOM) of per-variant read log likelihoods
+#   with per-variant dropout already mixed into HET (as from .clone_read_loglik).
+# observed: variants x cells, TRUE where the read observation is usable.
+# unit: amplicon of each variant.
+# components (optional): list(g0, central, g2) matrices from
+#   .clone_read_components plus per-variant drop_alt and drop_ref. When given,
+#   variants sharing an amplicon are scored jointly with ONE dropout event per
+#   cell and amplicon, which is exact for shared templates. Without it, shared
+#   amplicons fall back to the previous composite likelihood (total weight one).
+# depth (optional): list(present, lost, informative, enabled) from
+#   .clone_locus_depth_terms. Amplicons with enabled rows gain a HOMDEL state
+#   (biallelic loss of the locus), scored from read depth versus reference cells.
+# fit_rows: variants that define clones. The rest (for example passengers) are
+#   genotyped per clone after the fit and never move cells between clones.
+#
+# Returned genotype codes are 0 WT, 1 HET, 2 HOM and 4 HOMDEL; 3 stays reserved
+# for "missing" everywhere downstream. Values are read log likelihoods, NOT
+# genotype posteriors, and no random-number state is used or changed.
+.clone_joint_fit <- function(log_prob, observed, max_k = 8L, min_cells = 5L,
+                             assignment_min = 0.8, split_penalty = 8,
+                             unit = rownames(observed), fit_rows = NULL,
+                             components = NULL, depth = NULL) {
+  nv <- nrow(observed); nc <- ncol(observed)
+  if (!nv || nc < min_cells) return(NULL)
+  if (length(log_prob) != 3L) stop(".clone_joint_fit: log_prob must hold the WT, HET and HOM matrices")
+  if (is.null(fit_rows)) fit_rows <- rep(TRUE, nv)
+  fit_rows <- as.logical(fit_rows); fit_rows[is.na(fit_rows)] <- FALSE
+  if (length(fit_rows) != nv) stop(".clone_joint_fit: fit_rows must have one value per variant")
+  if (!any(fit_rows)) return(NULL)
+  fit_idx <- which(fit_rows)
+  variant_ids <- rownames(observed)
+  if (is.null(variant_ids)) variant_ids <- as.character(seq_len(nv))
+  if (is.null(unit)) unit <- as.character(seq_len(nv))
+  unit <- as.character(unit)
+  # Alternate alleles of one reference base cannot both be homozygous, nor can a
+  # homozygous alternate coexist with another alternate at that base. Two
+  # heterozygous alternates remain allowed. This constrains the genotype
+  # likelihood rather than imputing missing observations as reference calls.
+  locus_id <- sub("^([^:]+:[^:]+):.*$", "\\1", variant_ids)
+  same_base <- Filter(function(ii) length(ii) > 1L, split(seq_len(nv), locus_id))
+  clean <- function(x) { x[!is.finite(x)] <- 0; x }
+  read_obs <- observed
+  read_obs[is.na(read_obs)] <- FALSE
+  lp_raw <- lapply(log_prob, function(x) { x <- clean(x); x[!read_obs] <- 0; x })
+  use_depth <- !is.null(depth)
+  if (use_depth) {
+    enabled <- as.logical(depth$enabled); enabled[is.na(enabled)] <- FALSE
+    d_present <- clean(depth$present); d_lost <- clean(depth$lost)
+    d_inf <- as.logical(depth$informative) & matrix(enabled, nv, nc)
+    d_present[!d_inf] <- 0; d_lost[!d_inf] <- 0
+    observed <- observed | d_inf
+  } else {
+    enabled <- rep(FALSE, nv)
+  }
+  if (!is.null(components)) {
+    comp <- lapply(components[c("g0", "central", "g2")], clean)
+    drop_alt <- pmin(0.49, pmax(1e-6, as.numeric(components$drop_alt)))
+    drop_ref <- pmin(0.49, pmax(1e-6, as.numeric(components$drop_ref)))
+  }
+
+  # ---- per-unit genotype tables ------------------------------------------
+  # Each defining amplicon becomes one unit with an explicit table of allowed
+  # genotype combinations over its variants and a per-cell log likelihood for
+  # every combination.
+  forbidden <- function(combo, rows) {
+    for (ii in same_base) {
+      jj <- match(intersect(ii, rows), rows)
+      if (length(jj) < 2L) next
+      s <- combo[jj]
+      if (any(s == 3L) && sum(s > 1L) > 1L) return(TRUE)
+    }
+    FALSE
+  }
+  unit_tables <- list()
+  for (u in unique(unit[fit_idx])) {
+    rows <- fit_idx[unit[fit_idx] == u]
+    chunks <- if (length(rows) <= 5L) list(rows) else as.list(rows)
+    w <- if (length(rows) <= 5L) 1 else 1 / length(rows)
+    exact <- !is.null(components) && length(rows) > 1L && length(rows) <= 5L
+    for (rows_c in chunks) {
+      n_r <- length(rows_c)
+      combos <- as.matrix(expand.grid(rep(list(1:3), n_r)))
+      dimnames(combos) <- NULL
+      keep <- !vapply(seq_len(nrow(combos)), function(i) forbidden(combos[i, ], rows_c), logical(1))
+      combos <- combos[keep, , drop = FALSE]
+      ll <- matrix(0, nrow(combos), nc)
+      if (exact) {
+        da <- mean(drop_alt[rows_c]); dr <- mean(drop_ref[rows_c])
+        if (da + dr >= 0.99) { s <- 0.99 / (da + dr); da <- da * s; dr <- dr * s }
+        for (i in seq_len(nrow(combos))) {
+          sa <- sb <- sc <- numeric(nc)
+          for (j in seq_len(n_r)) {
+            v <- rows_c[j]; s <- combos[i, j]; o <- read_obs[v, ]
+            f <- if (s == 1L) comp$g0[v, ] else if (s == 2L) comp$central[v, ] else comp$g2[v, ]
+            a <- if (s == 3L) comp$g2[v, ] else comp$g0[v, ]
+            r <- if (s == 1L) comp$g0[v, ] else comp$g2[v, ]
+            sa <- sa + ifelse(o, f, 0); sb <- sb + ifelse(o, a, 0); sc <- sc + ifelse(o, r, 0)
+          }
+          x1 <- log1p(-da - dr) + sa; x2 <- log(da) + sb; x3 <- log(dr) + sc
+          m <- pmax(x1, x2, x3)
+          ll[i, ] <- m + log(exp(x1 - m) + exp(x2 - m) + exp(x3 - m))
+        }
+      } else {
+        wr <- if (length(rows) > 1L && n_r > 1L) 1 / n_r else 1
+        for (i in seq_len(nrow(combos))) {
+          for (j in seq_len(n_r)) ll[i, ] <- ll[i, ] + wr * lp_raw[[combos[i, j]]][rows_c[j], ]
+        }
+      }
+      if (use_depth && any(enabled[rows_c])) {
+        er <- rows_c[enabled[rows_c]]
+        present_u <- colMeans(d_present[er, , drop = FALSE])
+        lost_u <- colMeans(d_lost[er, , drop = FALSE])
+        ll <- sweep(ll, 2, present_u, "+")
+        combos <- rbind(combos, rep(4L, n_r))
+        ll <- rbind(ll, lost_u)
+      }
+      unit_tables[[length(unit_tables) + 1L]] <- list(rows = rows_c, combos = combos, ll = ll,
+        w = if (exact || n_r == 1L) w else 1, unit = u)
+    }
+  }
+  n_units <- length(unit_tables)
+
+  fit <- function(resp) {
+    k <- ncol(resp); previous <- -Inf
+    pick <- matrix(1L, k, n_units)
+    for (iteration in seq_len(100L)) {
+      for (a in seq_len(k)) for (t in seq_len(n_units)) {
+        sc <- as.numeric(unit_tables[[t]]$ll %*% resp[, a])
+        pick[a, t] <- which.max(sc)
+      }
+      mixing <- pmax(colMeans(resp), 1e-8); mixing <- mixing / sum(mixing)
+      joint <- matrix(log(mixing), nc, k, byrow = TRUE)
+      for (a in seq_len(k)) for (t in seq_len(n_units)) {
+        joint[, a] <- joint[, a] + unit_tables[[t]]$w * unit_tables[[t]]$ll[pick[a, t], ]
+      }
+      mx <- apply(joint, 1, max); ex <- exp(joint - mx)
+      denom <- rowSums(ex); resp <- ex / denom
+      ll <- sum(mx + log(denom))
+      if (is.finite(previous) && abs(ll - previous) < 1e-6) break
+      previous <- ll
+    }
+    hard <- max.col(resp, ties.method = "first"); conf <- apply(resp, 1, max)
+    sizes <- tabulate(hard[conf >= assignment_min], nbins = k)
+    state <- matrix(1L, k, nv)
+    for (t in seq_len(n_units)) state[, unit_tables[[t]]$rows] <- unit_tables[[t]]$combos[pick[, t], , drop = FALSE]
+    fit_keys <- apply(state[, fit_idx, drop = FALSE], 1, paste, collapse = "|")
+    if (any(sizes < min_cells) || anyDuplicated(fit_keys)) return(NULL)
+    bic <- -2 * ll + ((k - 1) + k * length(unique(unit[fit_idx]))) * log(nc)
+    list(k = k, state = state, responsibility = resp,
+      hard_cluster = hard, hard_confidence = conf, confident = conf >= assignment_min,
+      cluster_sizes = sizes, log_likelihood = ll, bic = bic,
+      score = bic + 2 * split_penalty * (k - 1),
+      entropy = -sum(resp * log(pmax(resp, 1e-12))))
+  }
+
+  # Dosage only initializes the read-level fit.
+  mx <- Reduce(pmax, lp_raw)
+  pr <- lapply(lp_raw, function(x) exp(x - mx))
+  dosage <- (pr[[2]] + 2 * pr[[3]]) / Reduce(`+`, pr)
+  if (use_depth) dosage[d_inf & d_lost > d_present + 2] <- -2
+  dosage[!observed] <- NA_real_
+  # A well-supported alternate-only observation at the same base can provide
+  # a starting contrast for an unmeasured alternate. This affects starts only;
+  # missing observations still contribute zero to the fitted likelihood.
+  for (ii in same_base) for (v in ii) {
+    other <- setdiff(ii, v)
+    other_hom <- vapply(other, function(j) read_obs[j, ] &
+      log_prob[[3]][j, ] > pmax(log_prob[[1]][j, ], log_prob[[2]][j, ]), logical(nc))
+    dim(other_hom) <- c(nc, length(other))
+    dosage[v, !read_obs[v, ] & rowSums(other_hom) > 0L] <- 0
+  }
+  for (v in seq_len(nv)) {
+    x <- dosage[v, ]; dosage[v, !is.finite(x)] <- if (any(is.finite(x))) median(x, na.rm = TRUE) else 1
+  }
+  weights <- 1 / as.numeric(table(unit)[unit])
+  features <- t(dosage[fit_idx, , drop = FALSE] * sqrt(weights[fit_idx]))
+  # Cell-level evidence used to seed locus-guided splits.
+  locus_flags <- lapply(fit_idx, function(v) {
+    l1 <- lp_raw[[1]][v, ]; l2 <- lp_raw[[2]][v, ]; l3 <- lp_raw[[3]][v, ]
+    out <- list(mut = pmax(l2, l3) > l1, hom = l3 > pmax(l1, l2))
+    out <- lapply(out, function(f) { f[!read_obs[v, ]] <- NA; f })
+    if (use_depth && enabled[v]) {
+      f <- d_lost[v, ] > d_present[v, ]; f[!d_inf[v, ]] <- NA
+      out$lost <- f
+    }
+    out
+  })
+  guided_starts <- function(prev) {
+    starts <- list()
+    if (is.null(prev)) return(starts)
+    seen <- character(0)
+    for (a in seq_len(prev$k)) {
+      w <- prev$responsibility[, a]
+      member <- prev$hard_cluster == a & prev$confident
+      for (j in seq_along(fit_idx)) for (flag in locus_flags[[j]]) {
+        f <- flag[member]; f <- f[!is.na(f)]
+        # Split only where this component genuinely disagrees at this locus.
+        n_yes <- sum(f); n_no <- length(f) - n_yes
+        if (min(n_yes, n_no) < max(min_cells, 0.05 * length(f))) next
+        sig <- paste(a, paste(which(flag & member), collapse = ","))
+        if (sig %in% seen) next
+        seen <- c(seen, sig)
+        split_w <- ifelse(is.na(flag), 0.5, as.numeric(flag)) * w
+        r <- prev$responsibility
+        r[, a] <- w - split_w
+        r <- cbind(r, split_w)
+        if (sum(split_w) >= min_cells && sum(r[, a]) >= min_cells) starts[[length(starts) + 1L]] <- fit(r)
+      }
+    }
+    starts
+  }
+
+  best <- list(fit(matrix(1, nc, 1)))
+  prev <- best[[1]]
+  max_k <- min(max_k, floor(nc / min_cells), nrow(unique(round(features, 5))))
+  if (max_k > 1L) for (k in 2:max_k) {
+    starts <- list()
+    for (first in unique(c(1L, which.max(rowSums(features)), which.min(rowSums(features))))) {
+      centers <- first
+      while (length(centers) < k) {
+        distances <- vapply(centers, function(i) rowSums(sweep(features, 2, features[i, ], "-")^2), numeric(nc))
+        dim(distances) <- c(nc, length(centers))
+        centers <- c(centers, which.max(apply(distances, 1, min)))
+      }
+      km <- tryCatch(stats::kmeans(features, features[centers, , drop = FALSE], iter.max = 100), error = function(e) NULL)
+      if (!is.null(km)) {
+        r <- matrix(0, nc, k); r[cbind(seq_len(nc), km$cluster)] <- 1
+        starts[[length(starts) + 1L]] <- fit(r)
+      }
+    }
+    # Whole-matrix k-means can mix reciprocal mutant populations when a shared
+    # background dominates its distances. Every component of the best fit with
+    # one fewer component is also split at each locus where its own cells
+    # disagree (mutant or not, homozygous or not, locus lost or present). These
+    # are starts only: the read fit, minimum support and BIC still decide.
+    if (!is.null(prev) && prev$k == k - 1L) starts <- c(starts, guided_starts(prev))
+    starts <- Filter(Negate(is.null), starts)
+    if (length(starts)) {
+      prev <- starts[[which.min(vapply(starts, `[[`, numeric(1), "score"))]]
+      best[[length(best) + 1L]] <- prev
+    } else {
+      prev <- NULL
+    }
+  }
+  best <- Filter(Negate(is.null), best)
+  if (!length(best)) return(NULL)
+  selected <- best[[which.min(vapply(best, `[[`, numeric(1), "score"))]]
+  # Refit every possible pair merge jointly over ALL loci; repeat after a merge.
+  merge_audit <- data.frame(k_before = integer(), group_a = integer(), group_b = integer(), score = numeric())
+  repeat {
+    if (selected$k < 2L) break
+    merged <- list()
+    for (a in seq_len(selected$k - 1L)) for (b in (a + 1L):selected$k) {
+      r <- selected$responsibility; r[, a] <- r[, a] + r[, b]
+      z <- fit(r[, -b, drop = FALSE])
+      if (!is.null(z)) {
+        merged[[length(merged) + 1L]] <- z
+        merge_audit <- rbind(merge_audit, data.frame(k_before = selected$k, group_a = a, group_b = b, score = z$score))
+      }
+    }
+    if (!length(merged)) break
+    z <- merged[[which.min(vapply(merged, `[[`, numeric(1), "score"))]]
+    if (z$score >= selected$score) break
+    best[[length(best) + 1L]] <- z; selected <- z
+  }
+  # Genotype non-defining variants per component, one variant at a time, with
+  # the fitted memberships held fixed.
+  if (!all(fit_rows)) {
+    for (v in which(!fit_rows)) {
+      lv <- rbind(lp_raw[[1]][v, ], lp_raw[[2]][v, ], lp_raw[[3]][v, ])
+      states <- 1:3
+      if (use_depth && enabled[v]) {
+        lv <- sweep(lv, 2, d_present[v, ], "+")
+        lv <- rbind(lv, d_lost[v, ]); states <- c(states, 4L)
+      }
+      for (a in seq_len(selected$k)) {
+        selected$state[a, v] <- states[which.max(as.numeric(lv %*% selected$responsibility[, a]))]
+      }
+    }
+  }
+  selected$genotype <- matrix(c(0L, 1L, 2L, 4L)[selected$state], nrow = selected$k)
+  selected$genotype_keys <- apply(selected$genotype, 1, paste, collapse = "|")
+  selected$fit_table <- do.call(rbind, lapply(best, function(z) data.frame(
+    k = z$k, log_likelihood = z$log_likelihood, bic = z$bic, score = z$score)))
+  selected$merge_audit <- merge_audit
+  selected$multiallelic_loci <- same_base
+  selected$fit_rows <- fit_rows
+  selected$shared_dropout <- !is.null(components)
+  selected$homdel_units <- unique(unit[enabled & fit_rows])
+  selected
+}
+
+# ---- Locus depth model (biallelic locus loss) --------------------------------
+# Reads at a locus scale with the cell's total library depth. Reference cells
+# (two copies) give each variant row's expected depth per unit of library size,
+# its negative-binomial size and an amplicon dropout (zero-inflation) rate.
+# A tumour cell can then be scored as "locus present" (any of 1-4 copies) or
+# "locus lost" (only ambient reads), instead of treating zero reads as missing.
+.clone_depth_params <- function(dp_ref, sf_ref, min_expected = 8, min_cells = 20L) {
+  dp_ref <- as.matrix(dp_ref)
+  sf_ref <- as.numeric(sf_ref)
+  ok_sf <- is.finite(sf_ref) & sf_ref > 0
+  nr <- nrow(dp_ref)
+  out <- data.frame(m = rep(NA_real_, nr), size = NA_real_, pi0 = NA_real_, n_ref = 0L)
+  if (!any(ok_sf)) return(out)
+  for (i in seq_len(nr)) {
+    x <- as.numeric(dp_ref[i, ok_sf]); s <- sf_ref[ok_sf]
+    good <- is.finite(x)
+    if (sum(good) < min_cells) next
+    m <- stats::median(x[good] / s[good])
+    if (!is.finite(m) || m <= 0) next
+    mu <- m * s
+    inf <- good & mu >= min_expected
+    if (sum(inf) < min_cells) next
+    xi <- x[inf]; mui <- mu[inf]
+    nz <- xi > 0
+    size <- 50
+    if (sum(nz) >= 5) {
+      r <- xi[nz] / mui[nz]
+      excess <- stats::var(r) - mean(1 / mui[nz])
+      size <- 1 / max(excess, 0.02)
+    }
+    size <- min(max(size, 0.5), 50)
+    nb0 <- mean(stats::dnbinom(0, size = size, mu = mui))
+    pi0 <- (mean(xi == 0) - nb0) / max(1 - nb0, 1e-6)
+    out$m[i] <- m
+    out$size[i] <- size
+    out$pi0[i] <- min(max(pi0, 0.001), 0.5)
+    out$n_ref[i] <- sum(inf)
+  }
+  out
+}
+
+# Log likelihood of observed depth d under "present" (1-4 copies, equally
+# weighted) and "lost" (eps x the two-copy mean: ambient or index-hopping reads).
+.clone_depth_loglik <- function(d, mu, size, pi0, eps = 0.02, copies = 1:4) {
+  d <- as.numeric(d); mu <- as.numeric(mu)
+  zi <- function(mean) {
+    p <- (1 - pi0) * stats::dnbinom(d, size = size, mu = pmax(mean, 1e-8))
+    p[d == 0] <- p[d == 0] + pi0
+    log(pmax(p, 1e-300))
+  }
+  per_copy <- vapply(copies, function(cc) zi(mu * cc / 2), numeric(length(d)))
+  dim(per_copy) <- c(length(d), length(copies))
+  m <- apply(per_copy, 1, max)
+  present <- m + log(rowMeans(exp(per_copy - m)))
+  cbind(present = present, lost = zi(mu * eps))
+}
+
+# Depth-based terms for the joint fit. Returns, per analysis row and tumour
+# cell, the "present" and "lost" log likelihoods, which cells carry depth
+# information, and which amplicon units show tumour-specific locus loss.
+# Only those units receive the HOMDEL state; elsewhere it is disallowed.
+.clone_locus_depth_terms <- function(dp_rows_tumor, dp_rows_ref, sf_tumor, sf_ref,
+                                     unit, min_expected = 8, min_frac = 0.10,
+                                     min_cells = 20L, eps = 0.02) {
+  dp_rows_tumor <- as.matrix(dp_rows_tumor); dp_rows_ref <- as.matrix(dp_rows_ref)
+  nv <- nrow(dp_rows_tumor); nc <- ncol(dp_rows_tumor)
+  par <- .clone_depth_params(dp_rows_ref, sf_ref, min_expected = min_expected, min_cells = min_cells)
+  present <- matrix(0, nv, nc, dimnames = dimnames(dp_rows_tumor))
+  lost <- matrix(-1e4, nv, nc, dimnames = dimnames(dp_rows_tumor))
+  informative <- matrix(FALSE, nv, nc, dimnames = dimnames(dp_rows_tumor))
+  row_audit <- data.frame(row = seq_len(nv), unit = as.character(unit), m = par$m,
+    size = par$size, pi0 = par$pi0, tumour_zero_frac = NA_real_, reference_zero_frac = NA_real_,
+    n_tumour_informative = 0L, loss_detected = FALSE, stringsAsFactors = FALSE)
+  sf_tumor <- as.numeric(sf_tumor); sf_ref <- as.numeric(sf_ref)
+  for (i in seq_len(nv)) {
+    if (!is.finite(par$m[i])) next
+    mu_t <- par$m[i] * sf_tumor
+    mu_r <- par$m[i] * sf_ref
+    d_t <- as.numeric(dp_rows_tumor[i, ]); d_t[!is.finite(d_t)] <- NA_real_
+    d_r <- as.numeric(dp_rows_ref[i, ])
+    inf_t <- is.finite(mu_t) & mu_t >= min_expected & is.finite(d_t)
+    inf_r <- is.finite(mu_r) & mu_r >= min_expected & is.finite(d_r)
+    row_audit$n_tumour_informative[i] <- sum(inf_t)
+    if (sum(inf_t) < min_cells || sum(inf_r) < min_cells) next
+    f_t <- mean(d_t[inf_t] == 0); f_r <- mean(d_r[inf_r] == 0)
+    row_audit$tumour_zero_frac[i] <- f_t
+    row_audit$reference_zero_frac[i] <- f_r
+    row_audit$loss_detected[i] <- f_t >= min_frac && f_t >= 2 * f_r + 0.05
+    ll <- .clone_depth_loglik(d_t[inf_t], mu_t[inf_t], par$size[i], par$pi0[i], eps = eps)
+    present[i, inf_t] <- ll[, "present"]
+    lost[i, inf_t] <- ll[, "lost"]
+    informative[i, inf_t] <- TRUE
+  }
+  loss_units <- unique(row_audit$unit[row_audit$loss_detected])
+  enabled <- as.character(unit) %in% loss_units
+  # Units without tumour-specific loss keep the three-state model exactly.
+  present[!enabled, ] <- 0
+  informative[!enabled, ] <- FALSE
+  lost[!enabled, ] <- -1e4
+  row_audit$homdel_enabled <- enabled
+  list(present = present, lost = lost, informative = informative,
+       units = loss_units, enabled = enabled, audit = row_audit)
+}
+
+# ---- Doublet components -------------------------------------------------------
+# A fitted component is flagged as a doublet population when (i) its cells carry
+# clearly more total reads than the assigned tumour cells overall, (ii) it is a
+# minority population, and (iii) every defining genotype is what a 50:50 mix of
+# one larger component with either a normal cell (all WT) or another component
+# would produce, while differing from both parents somewhere. A pre-LOH
+# ancestor (HET where descendants are HOM) has ordinary depth and is kept.
+.clone_genotype_blend_ok <- function(gc, ga, gb) {
+  ok <- is.finite(gc) & is.finite(ga) & is.finite(gb)
+  if (!any(ok)) return(FALSE)
+  gc <- gc[ok]; ga <- ga[ok]; gb <- gb[ok]
+  lo <- pmin(ga, gb); hi <- pmax(ga, gb)
+  allowed <- ifelse(lo == hi, gc == lo,
+             ifelse(lo == 0 & hi == 1, gc %in% c(0, 1),
+             ifelse(lo == 0 & hi == 2, gc == 1,
+             ifelse(lo == 1 & hi == 2, gc %in% c(1, 2), FALSE))))
+  all(allowed) && any(gc != ga) && any(gc != gb)
+}
+
+.clone_doublet_components <- function(z, depth, depth_ratio_min = 1.3, max_frac = 0.15) {
+  empty <- list(components = integer(), cells = integer(), audit = data.frame())
+  if (is.null(z) || z$k < 2L) return(empty)
+  depth <- as.numeric(depth)
+  conf <- z$confident; hard <- z$hard_cluster
+  if (!any(conf)) return(empty)
+  med_all <- stats::median(depth[conf], na.rm = TRUE)
+  if (!is.finite(med_all) || med_all <= 0) return(empty)
+  rows <- if (!is.null(z$fit_rows)) which(z$fit_rows) else seq_len(ncol(z$genotype))
+  G <- z$genotype[, rows, drop = FALSE]
+  G[!(G %in% 0:2)] <- NA
+  n_conf <- sum(conf)
+  sizes <- tabulate(hard[conf], nbins = z$k)
+  audit <- list(); flagged <- integer()
+  for (cc in seq_len(z$k)) {
+    cells_c <- which(conf & hard == cc)
+    if (!length(cells_c)) next
+    ratio <- stats::median(depth[cells_c], na.rm = TRUE) / med_all
+    frac <- length(cells_c) / n_conf
+    parents <- NA_character_
+    if (is.finite(ratio) && ratio >= depth_ratio_min && frac <= max_frac) {
+      for (a in setdiff(seq_len(z$k), cc)) {
+        if (sizes[a] <= sizes[cc]) next
+        for (b in c(0L, setdiff(seq_len(z$k), c(cc, a)))) {
+          gb <- if (b == 0L) rep(0, ncol(G)) else G[b, ]
+          if (.clone_genotype_blend_ok(G[cc, ], G[a, ], gb)) {
+            parents <- paste0(a, "+", if (b == 0L) "normal" else b)
+            break
+          }
+        }
+        if (!is.na(parents)) break
+      }
+    }
+    is_doublet <- !is.na(parents)
+    if (is_doublet) flagged <- c(flagged, cc)
+    audit[[length(audit) + 1L]] <- data.frame(component = cc, n_cells = length(cells_c),
+      fraction = frac, depth_ratio = ratio, blend_of = parents, doublet = is_doublet,
+      stringsAsFactors = FALSE)
+  }
+  list(components = flagged, cells = which(conf & hard %in% flagged),
+       audit = if (length(audit)) do.call(rbind, audit) else data.frame())
+}
+
+# ---- Mixed populations inside one clone ---------------------------------------
+# A clone has one genotype per locus. When its cells are bimodal at a locus
+# beyond what allele dropout explains, the clone is a merge of two populations
+# and its single genotype misdescribes both. Reported as MIXED.
+.clone_mixture_flag <- function(ad, dp, callable, g, drop_alt_high = 0.1, drop_ref_high = 0.1,
+                                min_cells = 10L, min_frac = 0.15, min_support = 5L,
+                                alpha = 1e-3, error_rate = 0.02) {
+  res <- list(flag = FALSE, kind = "", n = 0L, frac_ref_only = NA_real_,
+              frac_mutant = NA_real_, frac_alt_only = NA_real_)
+  g <- suppressWarnings(as.integer(g))
+  ad <- as.numeric(ad); dp <- as.numeric(dp)
+  ok <- as.logical(callable) & is.finite(ad) & is.finite(dp) & dp > 0
+  ok[is.na(ok)] <- FALSE
+  n <- sum(ok)
+  res$n <- n
+  if (n < min_cells || !length(g) || is.na(g) || !(g %in% 0:2)) return(res)
+  vaf <- ad[ok] / dp[ok]
+  n_ref <- sum(vaf <= 0.05); n_mut <- sum(vaf >= 0.2)
+  n_alt <- sum(vaf >= 0.95); n_het <- sum(vaf > 0.2 & vaf < 0.8)
+  res$frac_ref_only <- n_ref / n; res$frac_mutant <- n_mut / n; res$frac_alt_only <- n_alt / n
+  excess <- function(x, p) x >= min_support && x / n >= min_frac &&
+    stats::pbinom(x - 1, n, min(max(p, error_rate), 0.99), lower.tail = FALSE) < alpha
+  if (g == 0L && excess(n_mut, error_rate)) {
+    res$flag <- TRUE; res$kind <- "mutant cells inside a WT clone"
+  } else if (g == 1L && excess(n_ref, drop_alt_high) && n_mut >= min_support) {
+    res$flag <- TRUE; res$kind <- "WT cells inside a mutant clone"
+  } else if (g == 1L && excess(n_alt, drop_ref_high) && n_het >= min_support) {
+    res$flag <- TRUE; res$kind <- "HOM and HET cells merged"
+  } else if (g == 2L && excess(n_ref, error_rate)) {
+    res$flag <- TRUE; res$kind <- "WT cells inside a mutant clone"
+  } else if (g == 2L && excess(n_het, error_rate)) {
+    res$flag <- TRUE; res$kind <- "HOM and HET cells merged"
+  }
+  res
+}
+
+# ---- Clone-level copy number and allele-state labels -----------------------
+# Per-cell amplicon copy number is noisy, so the clone state comes from the
+# clone median, accepted only when a distribution-free 95% interval for that
+# median falls inside a single state.
+.clone_cn_state_from_values <- function(vals, min_cells = 10L, breaks = c(0.5, 1.5, 2.6)) {
+  vals <- as.numeric(vals); vals <- vals[is.finite(vals)]
+  n <- length(vals)
+  out <- list(state = "uncertain", conf = NA_real_, n_obs = n, median = NA_real_)
+  if (n < min_cells) return(out)
+  s <- sort(vals)
+  med <- stats::median(s)
+  lo_i <- max(1L, as.integer(stats::qbinom(0.025, n, 0.5)))
+  hi_i <- min(n, n - lo_i + 1L)
+  to_state <- function(x) as.character(cut(x, c(-Inf, breaks, Inf), right = FALSE,
+    labels = c("CN0", "CN1", "CN2", "CN3P")))
+  s_med <- to_state(med)
+  out$median <- med
+  out$conf <- mean(to_state(vals) == s_med)
+  out$state <- if (identical(to_state(s[lo_i]), to_state(s[hi_i]))) s_med else "uncertain"
+  out
+}
+
+# Allele state of one variant in one clone, from its genotype code
+# (0 WT, 1 HET, 2 HOM, 3 missing, 4 locus lost) and clone copy number.
+#   HOM with two copies (resolved)  -> CN LOH  (copy-neutral: mutant allele duplicated)
+#   HOM otherwise (one copy, unresolved, gain)
+#                                   -> LOH     (mutant kept, reference allele lost). A clone
+#                                      cannot be homozygous for a somatic mutation without
+#                                      losing the reference allele, so HOM is always LOH.
+#   WT with one copy            -> DEL     (deletion without the mutation; not LOH)
+#   no locus left               -> HOMDEL
+.clone_variant_label <- function(g, cn_state = "uncertain") {
+  g <- suppressWarnings(as.integer(g))
+  if (!length(g) || is.na(g)) g <- 3L
+  cn_state <- as.character(cn_state)
+  if (!length(cn_state) || is.na(cn_state)) cn_state <- "uncertain"
+  if (g == 4L) return("HOMDEL")
+  if (g == 2L) return(if (cn_state == "CN2") "CN LOH" else "LOH")
+  if (cn_state == "CN0") return(if (g == 1L) "HET" else "HOMDEL")
+  if (g == 0L) return(if (cn_state == "CN1") "DEL" else "WT")
+  if (g == 1L) return("HET")
+  "MISSING"
+}
+
 #' @title Infer clones using a simple clustering heuristic
 #'
 #' @description
@@ -121,19 +719,19 @@ infer_clones_simple <- function(
 
   clones <- sort(unique(frac$clone))
   samples_order <- unique(tumor_samples)
-  F <- matrix(0, nrow = length(clones), ncol = length(samples_order),
+  frac_mat <- matrix(0, nrow = length(clones), ncol = length(samples_order),
               dimnames = list(clones, samples_order))
   for (s in samples_order) {
     tmp <- frac |> dplyr::filter(sample == s)
-    F[tmp$clone, s] <- tmp$frac
+    frac_mat[tmp$clone, s] <- tmp$frac
   }
 
-  tiny <- which(rowMeans(F) < min_clone_frac)
+  tiny <- which(rowMeans(frac_mat) < min_clone_frac)
   if (length(tiny)) {
-    keep <- setdiff(seq_len(nrow(F)), tiny)
-    F <- F[keep, , drop = FALSE]
+    keep <- setdiff(seq_len(nrow(frac_mat)), tiny)
+    frac_mat <- frac_mat[keep, , drop = FALSE]
     G <- G[, keep, drop = FALSE]
-    colnames(G) <- rownames(F) <- paste0("C", seq_len(nrow(F)))
+    colnames(G) <- rownames(frac_mat) <- paste0("C", seq_len(nrow(frac_mat)))
   }
 
   cell2clone <- setNames(rep("Unassigned", ncol(sce)), colnames(sce))
@@ -141,8 +739,8 @@ infer_clones_simple <- function(
   SummarizedExperiment::colData(sce)$clone_id <- cell2clone[colnames(sce)]
 
   clone_summary <- data.frame(
-    clone_id = rownames(F),
-    n_cells = as.integer(table(cell2clone[cell2clone != "Unassigned"])[rownames(F)]),
+    clone_id = rownames(frac_mat),
+    n_cells = as.integer(table(cell2clone[cell2clone != "Unassigned"])[rownames(frac_mat)]),
     stringsAsFactors = FALSE
   )
 
@@ -151,7 +749,7 @@ infer_clones_simple <- function(
     sce = sce,
     clone_info = list(
       cell2clone = cell2clone,
-      clone_fractions = F,
+      clone_fractions = frac_mat,
       clone_genotypes = G,
       clone_summary = clone_summary
     )
@@ -166,7 +764,7 @@ infer_clones_simple <- function(
 #' clustering heuristic.
 #'
 #' @param sce SingleCellExperiment; for ADO method must include assays `VAF`, `DP`,
-#'   and (optionally) `NGT`, plus a CNV altExp with `copy_number` and rowData
+#'   and optionally `NGT`/`GQ`, plus a CNV altExp with `copy_number` and rowData
 #'   CHROM/START/END columns. For simple method, only `VAF`/`DP` are required.
 #' @param method character(1); `"ado"` or `"simple"`.
 #' @param sample_col character vector; candidate colData column names for samples.
@@ -182,18 +780,82 @@ infer_clones_simple <- function(
 #' @param vaf_assay character vector; candidate assay names for VAF.
 #' @param dp_assay character vector; candidate assay names for DP.
 #' @param ngt_assay character vector; candidate assay names for NGT.
+#' @param gq_assay character vector; candidate assay names for genotype quality.
 #' @param cnv_altExp character vector; candidate altExp names for CNV.
 #' @param cnv_assay character vector; candidate CNV assay names (copy number).
 #' @param cnv_chr_col character vector; CNV rowData chromosome column candidates.
 #' @param cnv_start_col character vector; CNV rowData start column candidates.
 #' @param cnv_end_col character vector; CNV rowData end column candidates.
-#' @param d_min integer(1); legacy parameter retained for backward compatibility.
-#' @param analysis_median_dp_min numeric(1); legacy parameter retained for backward compatibility.
-#' @param analysis_callable_min numeric(1); legacy parameter retained for backward compatibility.
-#' @param calibration_callable_min numeric(1); legacy parameter retained for backward compatibility.
-#' @param calibration_alt_present_min numeric(1); legacy parameter retained for backward compatibility.
-#' @param median_af_range numeric vector length 2; legacy parameter retained for backward compatibility.
-#' @param iqr_af_max numeric(1); legacy parameter retained for backward compatibility.
+#' @param d_min integer(1); minimum per-cell depth for a callable genotype.
+#' @param gq_min numeric(1); minimum genotype quality when a GQ assay is available.
+#' @param analysis_median_dp_min numeric(1); minimum median callable depth for an
+#'   analysis variant.
+#' @param analysis_callable_min numeric(1); minimum callable tumor-cell fraction
+#'   for an analysis variant.
+#' @param calibration_callable_min numeric(1); minimum callable reference-cell
+#'   fraction for an ADO calibration variant.
+#' @param calibration_alt_present_min numeric(1); minimum fraction of callable
+#'   reference cells with AF above the low-extreme cutoff.
+#' @param calibration_het_min numeric(1); minimum heterozygous fraction among
+#'   callable reference cells for an ADO calibration variant.
+#' @param min_calibration_variants integer(1); minimum number of qualifying
+#'   germline heterozygous variants required for empirical ADO calibration.
+#' @param include_vus logical(1); whether variants labeled VUS/likely CHIP may
+#'   define clones. Defaults to FALSE; such variants are also excluded from ADO
+#'   calibration even when they are not used for clone definition.
+#' @param baseline_clone logical(1); return a single explicitly unresolved null
+#'   clone when tumor cells exist but no supported subdivision can be inferred.
+#' @param anchor_free logical(1); allow likelihood-based inference of clone
+#'   genotype anchors when all eligible tumor-cell genotypes are partial.
+#' @param anchor_free_assignment_min numeric(1); minimum posterior mixture
+#'   responsibility for assigning a cell to an anchor-free clone.
+#' @param cn_fallback logical(1); when no somatic/LOH variants are available,
+#'   allow conservative clone definition from recurrent chromosome-arm CN states.
+#' @param cn_fallback_callable_min numeric(1); minimum finite-cell fraction for a
+#'   chromosome arm to participate in the CN fallback.
+#' @param cn_fallback_min_clone_frac numeric(1); minimum tumor-cell fraction for
+#'   a recurrent CN profile.
+#' @param cn_fallback_min_arms integer(1); minimum number of chromosome-arm state
+#'   differences required to distinguish CN fallback clones.
+#' @param cn_fallback_max_k integer(1); maximum number of CN fallback clones.
+#' @param joint_inference logical(1); use joint read-level clone selection for
+#'   all eligible cells (default TRUE). FALSE retains the legacy hard-key engine.
+#' @param clone_candidate_min_cells integer(1); subdivisions below this count
+#'   are retained as candidates rather than resolved clones (default 10).
+#' @param clone_resolution_jaccard_min numeric(1); minimum cell-membership
+#'   Jaccard overlap required to recover a clone in an available dropout
+#'   sensitivity fit. Defaults to 0.50 so only major membership instability,
+#'   rather than small sensitivity shifts, makes a clone unresolved.
+#' @param clone_defining_variants character or NULL; variant IDs that define
+#'   clones in the joint model. Other analysis variants (for example synonymous
+#'   or non-coding passengers) are genotyped per clone afterwards, shown in the
+#'   plot with a "[p]" tag, and never move cells between clones. NULL uses all.
+#' @param shared_amplicon_dropout logical(1); score variants on one amplicon
+#'   jointly with one dropout event per cell and amplicon (exact for a shared
+#'   template). FALSE restores the composite likelihood with total weight one.
+#' @param locus_loss character(1); "auto" adds a HOMDEL (biallelic locus loss)
+#'   state for amplicons where tumour cells, but not reference cells, often have
+#'   zero reads despite adequate library depth; "none" disables it.
+#' @param locus_loss_min_expected numeric(1); minimum expected reads (from the
+#'   cell's library size and reference-cell depth) for zero reads to count as
+#'   evidence of locus loss.
+#' @param locus_loss_min_frac numeric(1); minimum tumour fraction of zero-read
+#'   informative cells (and at least twice the reference rate plus 0.05) for an
+#'   amplicon to receive the HOMDEL state.
+#' @param doublet_filter logical(1); remove fitted components whose cells carry
+#'   at least `doublet_depth_ratio` times the median reads and whose genotype is
+#'   a 50:50 blend of a larger clone with a normal cell or another clone, then
+#'   refit without them. Removed cells are "unassigned_doublet_suspect".
+#' @param doublet_depth_ratio numeric(1); minimum depth ratio for a doublet component.
+#' @param doublet_max_frac numeric(1); maximum fraction of assigned cells a doublet
+#'   component may hold.
+#' @param mixture_flag logical(1); off by default (MIXED is never shown unless asked for).
+#'   When TRUE, label a clone-variant cell "MIXED" in the plot
+#'   when the clone's cells are bimodal at that variant beyond what calibrated
+#'   allele dropout explains (two populations merged under one genotype).
+#' @param median_af_range numeric vector length 2; acceptable median AF range for
+#'   germline heterozygous calibration variants, on the 0--1 scale.
+#' @param iqr_af_max numeric(1); maximum AF IQR for calibration variants.
 #' @param cn_neutral_min numeric(1); minimum neutral CN.
 #' @param cn_neutral_max numeric(1); maximum neutral CN.
 #' @param min_ref_cells integer(1); minimum reference cells for calibration.
@@ -206,17 +868,20 @@ infer_clones_simple <- function(
 #' @param loh_prior1 numeric(1); prior for LOH genotype.
 #' @param cn_loh_max numeric(1); CN threshold for LOH.
 #' @param cn_amp_min numeric(1); CN threshold for amplification.
-#' @param conf_min numeric(1); legacy parameter retained for backward compatibility.
-#' @param max_missing_ratio numeric(1); legacy parameter retained for backward compatibility.
+#' @param conf_min numeric(1); minimum posterior confidence for a genotype call.
+#' @param max_missing_ratio numeric(1); maximum fraction of missing analysis
+#'   genotypes for a tumor cell to remain eligible for clone assignment.
 #' @param delta_ll_missing_assign numeric(1); LL threshold for missing assignments.
-#' @param delta_ll_merge_threshold numeric(1); LL threshold for clone merging.
+#' @param delta_ll_merge_threshold numeric(1); added per-clone log-likelihood
+#'   penalty in joint selection (score = BIC + 2 * threshold * (K - 1)); legacy
+#'   mode uses this as the pairwise merge threshold.
 #' @param min_cells_group integer(1); minimum cells per clone group.
 #' @param small_group_delta_ll numeric(1); LL threshold for small-group merging.
 #' @param cn_neutral_min_frac numeric(1); min neutral CN fraction for groups.
 #' @param vaf_gate numeric(1); simple-method VAF gate.
 #' @param dp_gate numeric(1); simple-method DP gate.
 #' @param min_variant_prevalence numeric(1); simple-method prevalence threshold.
-#' @param max_k integer(1); simple-method maximum clusters.
+#' @param max_k integer(1); maximum clusters in simple or joint inference.
 #' @param genotype_majority numeric(1); simple-method genotype threshold.
 #' @param min_clone_frac numeric(1); minimum clone fraction to keep.
 #' @param samples character vector or NULL; subset of samples to process.
@@ -231,8 +896,35 @@ infer_clones_simple <- function(
 #'   fall back to centered log1p from raw counts).
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with `sce` (updated with `colData$clone_id`) and `clone_info`.
-#' @details The returned `clone_info` includes per-sample summaries, clone
-#'   genotypes, clone fractions, and a cell-to-clone mapping.
+#' @details Joint inference uses AD counts when present, otherwise rounded VAF * DP.
+#' Directional dropout, reference error, allelic bias and dispersion are estimated
+#' from reference cells with shrinkage; 5th/95th percentile dropout scenarios
+#' assess assignment sensitivity. These are sensitivity bounds, not p values.
+#' Shared amplicons receive total evidence weight one when amplicon metadata is
+#' available; this is a conservative composite likelihood, not haplotype phasing.
+#' Candidate models are initialized deterministically, scored with penalized BIC,
+#' and every pairwise merge is refitted over all loci. CN refinement requires
+#' recurrent profiles separated on at least two arms, at least 20 cells per
+#' population, and 90 percent state agreement and parent-cell coverage.
+#' Small subdivisions or clones with less than `clone_resolution_jaccard_min`
+#' membership recovery in an available dropout-sensitivity fit have
+#' is_resolved = FALSE and status candidate_subclone. A sensitivity fit that is
+#' unavailable does not by itself make every clone unresolved. n_clones includes
+#' candidates; n_resolved_subclones excludes them. The saved clone_audit Rda
+#' records model comparisons and supporting data.
+#' Missing plot values are gray; neutral CN is white. LOH marker annotations
+#' show the underlying genotype on a second line, not independent clone-level
+#' validation of LOH. Plot rows always use ordinary numeric clone labels;
+#' resolution status is retained in the saved tables and audit object.
+#' min_clone_frac applies only to the simple method.
+#'
+#' The ADO method treats calls below the DP/GQ thresholds or with an
+#'   NGT missing code (`3`) as missing. Empirical ADO calibration requires enough
+#'   callable, CN-neutral, germline-heterozygous loci in reference cells; if
+#'   those controls are insufficient, the method reports that status and uses
+#'   the beta-prior mean rather than estimating dropout from tumor cells. The
+#'   returned `clone_info` includes per-sample summaries, clone genotypes, clone
+#'   fractions, and a cell-to-clone mapping.
 #' @examples
 #' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
 #'     requireNamespace("S4Vectors", quietly = TRUE)) {
@@ -271,7 +963,7 @@ infer_clones <- function(
   d_min = 10,
   analysis_median_dp_min = 10,
   analysis_callable_min = 0.10,
-  calibration_callable_min = 0.10,
+  calibration_callable_min = 0.75,
   calibration_alt_present_min = 0.30,
   median_af_range = c(0.20, 0.80),
   iqr_af_max = 0.60,
@@ -311,9 +1003,49 @@ infer_clones <- function(
   write_plots = TRUE,
   protein = FALSE,
   protein_zscore = TRUE,
-  verbose = TRUE
+  verbose = TRUE,
+  # Appended to preserve the positional argument order of the existing API.
+  gq_assay = c("GQ", "gq"),
+  gq_min = 30,
+  calibration_het_min = 0.75,
+  min_calibration_variants = 4,
+  include_vus = FALSE,
+  baseline_clone = TRUE,
+  anchor_free = TRUE,
+  anchor_free_assignment_min = 0.80,
+  cn_fallback = TRUE,
+  cn_fallback_callable_min = 0.75,
+  cn_fallback_min_clone_frac = 0.05,
+  cn_fallback_min_arms = 2,
+  cn_fallback_max_k = 4,
+  joint_inference = TRUE,
+  clone_candidate_min_cells = 10,
+  clone_resolution_jaccard_min = 0.50,
+  clone_defining_variants = NULL,
+  shared_amplicon_dropout = TRUE,
+  locus_loss = c("auto", "none"),
+  locus_loss_min_expected = 8,
+  locus_loss_min_frac = 0.10,
+  doublet_filter = TRUE,
+  doublet_depth_ratio = 1.3,
+  doublet_max_frac = 0.15,
+  mixture_flag = FALSE
 ) {
   method <- match.arg(method)
+  locus_loss <- match.arg(locus_loss)
+  if (!is.null(clone_defining_variants) && !is.character(clone_defining_variants)) {
+    stop("clone_defining_variants must be NULL or a character vector of variant IDs")
+  }
+  .validate_logical_scalar(shared_amplicon_dropout, "shared_amplicon_dropout")
+  .validate_logical_scalar(doublet_filter, "doublet_filter")
+  .validate_logical_scalar(mixture_flag, "mixture_flag")
+  .validate_numeric_scalar(locus_loss_min_expected, "locus_loss_min_expected", min = 1)
+  .validate_numeric_scalar(locus_loss_min_frac, "locus_loss_min_frac", min = 0, max = 1)
+  .validate_numeric_scalar(doublet_depth_ratio, "doublet_depth_ratio", min = 1)
+  .validate_numeric_scalar(doublet_max_frac, "doublet_max_frac", min = 0, max = 1)
+  .validate_numeric_scalar(clone_candidate_min_cells, "clone_candidate_min_cells", min = 1)
+  .validate_numeric_scalar(clone_resolution_jaccard_min, "clone_resolution_jaccard_min", min = 0, max = 1)
+  if (!is.logical(joint_inference) || length(joint_inference) != 1L || is.na(joint_inference)) stop("joint_inference must be TRUE or FALSE")
   .validate_sce(sce, "infer_clones")
   .validate_character_vec(sample_col, "sample_col")
   .validate_character_vec(class_col, "class_col")
@@ -322,20 +1054,54 @@ infer_clones <- function(
   .validate_character_vec(vaf_assay, "vaf_assay")
   .validate_character_vec(dp_assay, "dp_assay")
   .validate_character_vec(ngt_assay, "ngt_assay")
+  .validate_character_vec(gq_assay, "gq_assay")
   .validate_character_vec(cnv_altExp, "cnv_altExp")
   .validate_character_vec(cnv_assay, "cnv_assay")
   .validate_character_vec(cnv_chr_col, "cnv_chr_col")
   .validate_character_vec(cnv_start_col, "cnv_start_col")
   .validate_character_vec(cnv_end_col, "cnv_end_col")
   .validate_integer_scalar(d_min, "d_min", min = 0)
+  .validate_numeric_scalar(gq_min, "gq_min", min = 0)
+  .validate_numeric_scalar(analysis_median_dp_min, "analysis_median_dp_min", min = 0)
   .validate_numeric_scalar(analysis_callable_min, "analysis_callable_min", min = 0, max = 1)
   .validate_numeric_scalar(calibration_callable_min, "calibration_callable_min", min = 0, max = 1)
   .validate_numeric_scalar(calibration_alt_present_min, "calibration_alt_present_min", min = 0, max = 1)
+  .validate_numeric_scalar(calibration_het_min, "calibration_het_min", min = 0, max = 1)
+  .validate_integer_scalar(min_calibration_variants, "min_calibration_variants", min = 1)
+  .validate_logical_scalar(include_vus, "include_vus")
+  .validate_logical_scalar(baseline_clone, "baseline_clone")
+  .validate_logical_scalar(anchor_free, "anchor_free")
+  .validate_numeric_scalar(anchor_free_assignment_min, "anchor_free_assignment_min", min = 0, max = 1)
+  .validate_logical_scalar(cn_fallback, "cn_fallback")
+  .validate_numeric_scalar(cn_fallback_callable_min, "cn_fallback_callable_min", min = 0, max = 1)
+  .validate_numeric_scalar(cn_fallback_min_clone_frac, "cn_fallback_min_clone_frac", min = 0, max = 1)
+  .validate_integer_scalar(cn_fallback_min_arms, "cn_fallback_min_arms", min = 1)
+  .validate_integer_scalar(cn_fallback_max_k, "cn_fallback_max_k", min = 2)
+  if (!is.numeric(median_af_range) || length(median_af_range) != 2L ||
+      any(!is.finite(median_af_range)) || median_af_range[1] < 0 ||
+      median_af_range[2] > 1 || median_af_range[1] > median_af_range[2]) {
+    stop("median_af_range must be two ordered finite numbers between 0 and 1.", call. = FALSE)
+  }
+  .validate_numeric_scalar(iqr_af_max, "iqr_af_max", min = 0, max = 1)
+  .validate_integer_scalar(min_ref_cells, "min_ref_cells", min = 1)
   .validate_numeric_scalar(mu_alpha, "mu_alpha", min = 0)
   .validate_numeric_scalar(mu_beta, "mu_beta", min = 0)
+  if (mu_alpha + mu_beta <= 0) {
+    stop("mu_alpha + mu_beta must be greater than zero.", call. = FALSE)
+  }
+  .validate_numeric_scalar(extreme_low, "extreme_low", min = 0, max = 1)
+  .validate_numeric_scalar(extreme_high, "extreme_high", min = 0, max = 1)
+  if (extreme_low >= extreme_high) {
+    stop("extreme_low must be less than extreme_high.", call. = FALSE)
+  }
   .validate_numeric_scalar(epsilon, "epsilon", min = 0, max = 1)
   .validate_numeric_scalar(rho, "rho", min = 0, max = 1)
   .validate_numeric_scalar(conf_min, "conf_min", min = 0, max = 1)
+  .validate_numeric_scalar(max_missing_ratio, "max_missing_ratio", min = 0, max = 1)
+  .validate_numeric_scalar(delta_ll_missing_assign, "delta_ll_missing_assign", min = 0)
+  .validate_numeric_scalar(delta_ll_merge_threshold, "delta_ll_merge_threshold", min = 0)
+  .validate_integer_scalar(min_cells_group, "min_cells_group", min = 1)
+  .validate_numeric_scalar(small_group_delta_ll, "small_group_delta_ll", min = 0)
   .validate_numeric_scalar(min_variant_prevalence, "min_variant_prevalence", min = 0, max = 1)
   .validate_integer_scalar(max_k, "max_k", min = 2)
   .validate_numeric_scalar(genotype_majority, "genotype_majority", min = 0, max = 1)
@@ -392,6 +1158,8 @@ infer_clones <- function(
   vaf_name   <- .resolve_assay_name(sce, vaf_assay)
   dp_name    <- .resolve_assay_name(sce, dp_assay)
   ngt_name   <- .resolve_assay_name(sce, ngt_assay, error_if_missing = FALSE)
+  gq_name    <- .resolve_assay_name(sce, gq_assay, error_if_missing = FALSE)
+  ad_name    <- .resolve_assay_name(sce, c("AD", "alt_read_count", "alt_counts"), error_if_missing = FALSE)
 
   cnv_name <- .resolve_altExp_name(sce, cnv_altExp, error_if_missing = FALSE)
   if (is.null(cnv_name)) {
@@ -406,13 +1174,21 @@ infer_clones <- function(
 
   # --- helpers (matching ADO scripts) ---
   detect_vaf_scale <- function(vaf_mat) {
-    set.seed(1)
-    sample_rows <- sample(seq_len(nrow(vaf_mat)), min(100, nrow(vaf_mat)))
-    sample_cols <- sample(seq_len(ncol(vaf_mat)), min(100, ncol(vaf_mat)))
-    vaf_sample <- as.numeric(unlist(vaf_mat[sample_rows, sample_cols]))
-    vaf_sample <- vaf_sample[is.finite(vaf_sample)]
-    if (length(vaf_sample) > 0 && max(vaf_sample, na.rm = TRUE) > 1.5) return(100)
+    vaf_values <- as.numeric(vaf_mat)
+    vaf_values <- vaf_values[is.finite(vaf_values)]
+    if (length(vaf_values) > 0 && max(vaf_values, na.rm = TRUE) > 1.5) return(100)
     1
+  }
+  callable_mask <- function(af, dp, ngt = NULL, gq = NULL) {
+    out <- is.finite(af) & is.finite(dp) & dp >= d_min
+    if (!is.null(ngt)) {
+      out <- out & is.finite(ngt) & ngt != 3L
+    }
+    if (!is.null(gq)) {
+      out <- out & is.finite(gq) & gq >= gq_min
+    }
+    out[is.na(out)] <- FALSE
+    out
   }
   na_to_false <- function(x) { x[is.na(x)] <- FALSE; x }
   row_median_masked <- function(x, min_val) {
@@ -492,7 +1268,6 @@ infer_clones <- function(
     variant_id <- rownames(rd)
   }
 
-  cnv_cn <- SummarizedExperiment::assay(cnv_sce, cnv_assay_name)
   var_chr <- if ("Chr" %in% colnames(rd)) rd[["Chr"]] else if ("CHROM" %in% colnames(rd)) rd[["CHROM"]] else rd[[1]]
   var_start <- if ("Start" %in% colnames(rd)) rd[["Start"]] else if ("POS" %in% colnames(rd)) rd[["POS"]] else rd[[2]]
   var_end <- if ("End" %in% colnames(rd)) rd[["End"]] else if ("POS" %in% colnames(rd)) as.numeric(rd[["POS"]]) + nchar(as.character(rd[["REF"]])) - 1L else rd[[3]]
@@ -598,6 +1373,20 @@ infer_clones <- function(
     if (is.null(rownames(vt_mat))) {
       warning("variant_type_matrix has no rownames; falling back to external sources or rowData.", call. = FALSE)
     } else {
+      sce_sample_names <- unique(as.character(SummarizedExperiment::colData(sce)[[sample_col]]))
+      sce_sample_names <- sce_sample_names[!is.na(sce_sample_names) & nzchar(sce_sample_names)]
+      vt_sample_names <- colnames(vt_mat)
+      vt_sample_name <- if (length(vt_sample_names)) vt_sample_names[[1]] else ""
+      if (ncol(vt_mat) == 1L && length(sce_sample_names) == 1L &&
+          !identical(vt_sample_name, sce_sample_names[[1]])) {
+        warning(
+          "infer_clones: normalizing the single variant_type_matrix sample name from '",
+          if (nzchar(vt_sample_name)) vt_sample_name else "<unnamed>",
+          "' to '", sce_sample_names[[1]], "'.",
+          call. = FALSE
+        )
+        colnames(vt_mat) <- sce_sample_names
+      }
       row_to_vid <- setNames(variant_id, rownames(sce))
       vt_rows <- rownames(vt_mat)
       vt_vids <- row_to_vid[vt_rows]
@@ -622,6 +1411,7 @@ infer_clones <- function(
         vals <- as.character(vals)
         som_idx <- which(tolower(vals) == "somatic")
         loh_idx <- which(grepl("^LOH(_[A-Z]+)?:", vals))
+        vus_idx <- which(tolower(vals) %in% c("vus", "likely_chip", "likely chip"))
         if (length(som_idx)) {
           tmp <- data.frame(
             variant_id = vt_vids[som_idx],
@@ -650,6 +1440,17 @@ infer_clones <- function(
           if (any(missing_gene)) {
             tmp$Gene.refGene[missing_gene] <- loh_gene[missing_gene]
           }
+          somatic_df <- rbind(somatic_df, tmp)
+        }
+        if (length(vus_idx)) {
+          tmp <- data.frame(
+            variant_id = vt_vids[vus_idx],
+            Sample = s,
+            Category = "VUS",
+            LOH_subtype = NA_character_,
+            stringsAsFactors = FALSE
+          )
+          tmp$Gene.refGene <- gene_map[tmp$variant_id]
           somatic_df <- rbind(somatic_df, tmp)
         }
       }
@@ -739,6 +1540,7 @@ infer_clones <- function(
       keep_mask <- cat_vals == som_val
       if (identical(som_val, "SOMATIC")) {
         keep_mask <- keep_mask | grepl("^LOH", cat_vals)
+        if (isTRUE(include_vus)) keep_mask <- keep_mask | cat_vals == "VUS"
       }
       som_s <- som_s_all[keep_mask, , drop = FALSE]
       if (nrow(som_s) == 0) {
@@ -756,108 +1558,205 @@ infer_clones <- function(
 
     dp <- as.matrix(SummarizedExperiment::assay(sce_s, dp_name))
     vaf <- as.matrix(SummarizedExperiment::assay(sce_s, vaf_name))
+    ngt <- if (!is.null(ngt_name)) as.matrix(SummarizedExperiment::assay(sce_s, ngt_name)) else NULL
+    gq <- if (!is.null(gq_name)) as.matrix(SummarizedExperiment::assay(sce_s, gq_name)) else NULL
+    cnv_s <- SingleCellExperiment::altExp(sce_s, cnv_name)
+    cnv_cn_s <- SummarizedExperiment::assay(cnv_s, cnv_assay_name)
 
-    calibration_source <- "reference"
-    calib_cells_idx <- ref_idx
-    if (length(ref_idx) < min_ref_cells) {
-      calibration_source <- "tumor_neutral_fallback"
-      calib_cells_idx <- tumor_idx
+    has_reference_calibration <- length(ref_idx) >= min_ref_cells
+    calibration_source <- if (has_reference_calibration) {
+      "reference_germline_het"
+    } else {
+      "prior_fallback_insufficient_reference"
     }
+    calib_cells_idx <- if (has_reference_calibration) ref_idx else integer(0)
 
-    vaf_for_scale <- if (length(calib_cells_idx) > 0) vaf[, calib_cells_idx, drop = FALSE] else vaf
-    vaf_scale <- detect_vaf_scale(vaf_for_scale)
+    # VAF units are assay-wide; reference-only values can all be zero at
+    # somatic loci and would therefore misclassify percent-scale tumor values.
+    vaf_scale <- detect_vaf_scale(vaf)
 
-    # Step 1: analysis variants (retain all candidates; no additional QC filtering)
+    # Step 1: retain only analysis variants with adequate callable tumor coverage.
     analysis_variants <- character(0)
     analysis_df <- data.frame()
     analysis_counts <- data.frame()
     if (length(analysis_idx)) {
       dp_sub <- as.matrix(dp[analysis_idx, tumor_idx, drop = FALSE])
-      analysis_callable_frac <- rowMeans(is.finite(dp_sub) & dp_sub > 0, na.rm = TRUE)
-      analysis_missing_frac <- rowMeans(!is.finite(dp_sub) | dp_sub <= 0, na.rm = TRUE)
-      analysis_median_dp <- apply(dp_sub, 1, function(x) {
-        x <- x[is.finite(x)]
+      vaf_sub <- as.matrix(vaf[analysis_idx, tumor_idx, drop = FALSE]) / vaf_scale
+      ngt_sub <- if (!is.null(ngt)) as.matrix(ngt[analysis_idx, tumor_idx, drop = FALSE]) else NULL
+      gq_sub <- if (!is.null(gq)) as.matrix(gq[analysis_idx, tumor_idx, drop = FALSE]) else NULL
+      analysis_callable <- callable_mask(vaf_sub, dp_sub, ngt_sub, gq_sub)
+      analysis_callable_frac <- rowMeans(analysis_callable)
+      analysis_missing_frac <- 1 - analysis_callable_frac
+      analysis_median_dp <- vapply(seq_len(nrow(dp_sub)), function(i) {
+        x <- dp_sub[i, analysis_callable[i, ], drop = TRUE]
         if (length(x)) stats::median(x) else NA_real_
-      })
+      }, numeric(1))
+      analysis_pass <- is.finite(analysis_callable_frac) &
+        analysis_callable_frac >= analysis_callable_min &
+        is.finite(analysis_median_dp) &
+        analysis_median_dp >= analysis_median_dp_min
 
-      analysis_variants <- analysis_candidates
+      analysis_variants <- analysis_candidates[analysis_pass]
       analysis_df <- data.frame(
         variant_id = analysis_candidates,
         callable_frac = analysis_callable_frac,
         median_dp = analysis_median_dp,
         missing_frac = analysis_missing_frac,
+        passed = analysis_pass,
+        exclusion_reason = ifelse(
+          analysis_pass,
+          "",
+          ifelse(
+            !is.finite(analysis_callable_frac) | analysis_callable_frac < analysis_callable_min,
+            "low_callable_fraction",
+            "low_median_callable_depth"
+          )
+        ),
         stringsAsFactors = FALSE
       )
 
       analysis_counts <- data.frame(
         filter = c(
           "analysis_candidate_intersection",
-          "analysis_retained_no_additional_qc"
+          "analysis_callable_fraction",
+          "analysis_median_callable_depth",
+          "analysis_retained"
         ),
         passed = c(
           length(analysis_candidates),
-          length(analysis_variants)
+          sum(is.finite(analysis_callable_frac) & analysis_callable_frac >= analysis_callable_min),
+          sum(is.finite(analysis_median_dp) & analysis_median_dp >= analysis_median_dp_min),
+          sum(analysis_pass)
         ),
         failed = c(
           0L,
-          0L
+          sum(!is.finite(analysis_callable_frac) | analysis_callable_frac < analysis_callable_min),
+          sum(!is.finite(analysis_median_dp) | analysis_median_dp < analysis_median_dp_min),
+          sum(!analysis_pass)
         ),
         stringsAsFactors = FALSE
       )
     }
 
-    # Step 1: calibration variants (retain all variants; no additional QC filtering)
+    # Step 1: ADO calibration candidates must be non-somatic, heterozygous in
+    # reference cells, well covered, and copy-number neutral. A somatic locus is
+    # expected to be WT in reference cells and therefore cannot identify ADO.
     n_vars <- length(variant_id)
     cal_callable_frac <- rep(NA_real_, n_vars)
     cal_median_af <- rep(NA_real_, n_vars)
     cal_iqr_af <- rep(NA_real_, n_vars)
     cal_alt_present_frac <- rep(NA_real_, n_vars)
+    cal_heterozygous_frac <- rep(NA_real_, n_vars)
     cal_neutral_cells <- rep(0L, n_vars)
 
-    if (length(seg_groups)) {
+    noncalibration_ids <- unique(analysis_candidates)
+    if (!is.null(somatic_category_col) && somatic_category_col %in% colnames(som_s_all)) {
+      cal_category <- toupper(trimws(as.character(som_s_all[[somatic_category_col]])))
+      noncalibration_ids <- union(
+        noncalibration_ids,
+        as.character(som_s_all$variant_id[
+          cal_category %in% c("SOMATIC", "VUS") | grepl("^LOH", cal_category)
+        ])
+      )
+    }
+    germline_candidate <- !(variant_id %in% noncalibration_ids)
+
+    if (has_reference_calibration && length(seg_groups)) {
       for (seg_name in names(seg_groups)) {
         seg <- as.integer(seg_name)
         vars <- seg_groups[[seg_name]]
-        cn_vec <- as.numeric(cnv_cn[seg, calib_cells_idx])
-        neutral_cells <- calib_cells_idx[cn_vec >= cn_neutral_min & cn_vec <= cn_neutral_max]
+        cn_vec <- as.numeric(cnv_cn_s[seg, calib_cells_idx])
+        neutral_mask <- is.finite(cn_vec) &
+          cn_vec >= cn_neutral_min & cn_vec <= cn_neutral_max
+        neutral_cells <- calib_cells_idx[neutral_mask]
         cal_neutral_cells[vars] <- length(neutral_cells)
         if (!length(neutral_cells)) next
         dp_seg <- as.matrix(dp[vars, neutral_cells, drop = FALSE])
         vaf_seg <- as.matrix(vaf[vars, neutral_cells, drop = FALSE]) / vaf_scale
-        cal_callable_frac[vars] <- rowMeans(is.finite(dp_seg) & dp_seg > 0, na.rm = TRUE)
-        af_stats <- calc_af_stats(vaf_seg, dp_seg, d_min = 0)
+        ngt_seg <- if (!is.null(ngt)) as.matrix(ngt[vars, neutral_cells, drop = FALSE]) else NULL
+        gq_seg <- if (!is.null(gq)) as.matrix(gq[vars, neutral_cells, drop = FALSE]) else NULL
+        cal_callable <- callable_mask(vaf_seg, dp_seg, ngt_seg, gq_seg)
+        cal_callable_frac[vars] <- rowMeans(cal_callable)
+        vaf_masked <- vaf_seg
+        vaf_masked[!cal_callable] <- NA_real_
+        af_stats <- calc_af_stats(vaf_masked, dp_seg, d_min = 0)
         cal_median_af[vars] <- af_stats$median_af
         cal_iqr_af[vars] <- af_stats$iqr_af
         cal_alt_present_frac[vars] <- af_stats$alt_present_frac
+        denom <- rowSums(cal_callable)
+        if (!is.null(ngt_seg)) {
+          het_num <- rowSums(cal_callable & ngt_seg == 1L)
+        } else {
+          central_af <- vaf_seg >= median_af_range[1] & vaf_seg <= median_af_range[2]
+          central_af[is.na(central_af)] <- FALSE
+          het_num <- rowSums(cal_callable & central_af)
+        }
+        cal_heterozygous_frac[vars] <- ifelse(denom > 0, het_num / denom, NA_real_)
       }
     }
 
-    cal_pass_all <- rep(TRUE, n_vars)
+    cal_pass_candidate <- has_reference_calibration &
+      germline_candidate &
+      cal_neutral_cells >= min_ref_cells &
+      is.finite(cal_callable_frac) & cal_callable_frac >= calibration_callable_min &
+      is.finite(cal_median_af) & cal_median_af >= median_af_range[1] & cal_median_af <= median_af_range[2] &
+      is.finite(cal_iqr_af) & cal_iqr_af <= iqr_af_max &
+      is.finite(cal_alt_present_frac) & cal_alt_present_frac >= calibration_alt_present_min &
+      is.finite(cal_heterozygous_frac) & cal_heterozygous_frac >= calibration_het_min
+
+    ado_calibrated <- sum(cal_pass_candidate) >= min_calibration_variants
+    if (!ado_calibrated && has_reference_calibration) {
+      calibration_source <- "prior_fallback_insufficient_variants"
+    }
+    cal_pass_all <- cal_pass_candidate & ado_calibrated
     calibration_variants <- variant_id[cal_pass_all]
+
+    cal_exclusion_reason <- rep("", n_vars)
+    cal_exclusion_reason[!germline_candidate] <- "somatic_or_loh"
+    cal_exclusion_reason[germline_candidate & !has_reference_calibration] <- "insufficient_reference_cells"
+    cal_exclusion_reason[germline_candidate & has_reference_calibration & cal_neutral_cells < min_ref_cells] <- "insufficient_cn_neutral_reference_cells"
+    cal_exclusion_reason[germline_candidate & has_reference_calibration & cal_neutral_cells >= min_ref_cells &
+                           (!is.finite(cal_callable_frac) | cal_callable_frac < calibration_callable_min)] <- "low_callable_fraction"
+    cal_exclusion_reason[germline_candidate & has_reference_calibration & cal_neutral_cells >= min_ref_cells &
+                           is.finite(cal_callable_frac) & cal_callable_frac >= calibration_callable_min &
+                           (!is.finite(cal_heterozygous_frac) | cal_heterozygous_frac < calibration_het_min)] <- "not_consistently_heterozygous"
+    cal_exclusion_reason[germline_candidate & has_reference_calibration &
+                           !cal_pass_candidate & cal_exclusion_reason == ""] <- "failed_af_quality_filters"
+    cal_exclusion_reason[cal_pass_candidate & !ado_calibrated] <- "insufficient_number_of_calibration_variants"
+    cal_exclusion_reason[cal_pass_all] <- ""
 
     cal_df <- data.frame(
       variant_id = variant_id,
+      germline_candidate = germline_candidate,
       callable_frac = cal_callable_frac,
       median_af = cal_median_af,
       iqr_af = cal_iqr_af,
       alt_present_frac = cal_alt_present_frac,
+      heterozygous_frac = cal_heterozygous_frac,
       neutral_cells = cal_neutral_cells,
+      passed = cal_pass_all,
+      exclusion_reason = cal_exclusion_reason,
       stringsAsFactors = FALSE
     )
-    cal_df <- cal_df[cal_pass_all, , drop = FALSE]
 
     calibration_counts <- data.frame(
       filter = c(
         "calibration_all_variants",
-        "calibration_retained_no_additional_qc"
+        "calibration_non_somatic_germline_candidates",
+        "calibration_quality_and_heterozygosity",
+        "calibration_retained"
       ),
       passed = c(
         n_vars,
-        sum(cal_pass_all, na.rm = TRUE)
+        sum(germline_candidate),
+        sum(cal_pass_candidate),
+        sum(cal_pass_all)
       ),
       failed = c(
         0L,
-        0L
+        sum(!germline_candidate),
+        sum(germline_candidate & !cal_pass_candidate),
+        n_vars - sum(cal_pass_all)
       ),
       stringsAsFactors = FALSE
     )
@@ -887,13 +1786,17 @@ infer_clones <- function(
         v_idx <- calib_idx[[i]]
         seg <- seg_idx[[v_idx]]
         if (is.na(seg)) next
-        cn_vec <- as.numeric(cnv_cn[seg, calib_cells_idx])
-        neutral_cells <- calib_cells_idx[cn_vec >= cn_neutral_min & cn_vec <= cn_neutral_max]
+        cn_vec <- as.numeric(cnv_cn_s[seg, calib_cells_idx])
+        neutral_mask <- is.finite(cn_vec) &
+          cn_vec >= cn_neutral_min & cn_vec <= cn_neutral_max
+        neutral_cells <- calib_cells_idx[neutral_mask]
         mu_tbl$neutral_cells[i] <- length(neutral_cells)
         if (!length(neutral_cells)) next
         dp_v <- as.numeric(dp[v_idx, neutral_cells])
         af_v <- as.numeric(vaf[v_idx, neutral_cells]) / vaf_scale
-        callable <- is.finite(af_v)
+        ngt_v <- if (!is.null(ngt)) as.numeric(ngt[v_idx, neutral_cells]) else NULL
+        gq_v <- if (!is.null(gq)) as.numeric(gq[v_idx, neutral_cells]) else NULL
+        callable <- callable_mask(af_v, dp_v, ngt_v, gq_v)
         af_use <- af_v[callable]
         mu_tbl$n_callable_neutral[i] <- length(af_use)
         mu_tbl$miss_frac[i] <- mean(!callable)
@@ -915,8 +1818,77 @@ infer_clones <- function(
     }
 
     mu_valid <- mu_tbl$mu_shrunk[is.finite(mu_tbl$mu_shrunk)]
-    mu_default <- if (length(mu_valid)) median(mu_valid) else 0.05
+    mu_prior <- mu_alpha / (mu_alpha + mu_beta)
+    mu_default <- if (ado_calibrated && length(mu_valid)) median(mu_valid) else mu_prior
     mu_map <- if (nrow(mu_tbl)) setNames(mu_tbl$mu_shrunk, mu_tbl$variant_id) else setNames(numeric(0), character(0))
+
+    # Reference-only calibration. Keep separate directional counts and posterior
+    # uncertainty; do not learn a high dropout rate from a putative tumor subclone.
+    amp_col <- intersect(c("amplicon_id", "amplicon", "amplicon_name", "AMPLICON_ID", "AMPLICON"), names(rd))
+    amp_unit <- if (length(amp_col)) as.character(rd[[amp_col[1]]]) else variant_id
+    missing_amp <- is.na(amp_unit) | !nzchar(amp_unit)
+    amp_unit[missing_amp] <- variant_id[missing_amp]
+    cal_direction <- data.frame(variant_id = NA_character_, n = 0, low = 0, high = 0,
+                                bias = 0.5, dispersion = rho)[rep(1L, length(calibration_variants)), , drop = FALSE]
+    cal_direction$variant_id <- calibration_variants
+    for (i in seq_along(calibration_variants)) {
+      v <- match(calibration_variants[i], variant_id); seg <- seg_idx[v]
+      if (is.na(seg)) next
+      neutral <- is.finite(cnv_cn_s[seg, calib_cells_idx]) &
+        cnv_cn_s[seg, calib_cells_idx] >= cn_neutral_min & cnv_cn_s[seg, calib_cells_idx] <= cn_neutral_max
+      cc <- calib_cells_idx[which(neutral)]
+      af <- as.numeric(vaf[v, cc]) / vaf_scale; dd <- as.numeric(dp[v, cc])
+      ok <- callable_mask(af, dd, if (!is.null(ngt)) as.numeric(ngt[v, cc]) else NULL,
+                          if (!is.null(gq)) as.numeric(gq[v, cc]) else NULL)
+      af <- af[ok]; dd <- dd[ok]
+      cal_direction$n[i] <- length(af)
+      cal_direction$low[i] <- sum(af < extreme_low)
+      cal_direction$high[i] <- sum(af > extreme_high)
+      central <- af >= extreme_low & af <= extreme_high
+      if (sum(central) >= max(2L, min_ref_cells)) {
+        p <- median(af[central]); cal_direction$bias[i] <- p
+        vv <- stats::var(af[central]); invd <- mean(1 / dd[central])
+        cal_direction$dispersion[i] <- min(0.2, max(rho, (vv / (p * (1 - p)) - invd) / (1 - invd)))
+      }
+    }
+    error_model <- data.frame(variant_id = NA_character_,
+      unit = NA_character_, source = "prior",
+      drop_alt = mu_prior / 2, drop_ref = mu_prior / 2,
+      drop_alt_low = stats::qbeta(0.05, mu_alpha / 2, mu_beta + mu_alpha / 2),
+      drop_alt_high = stats::qbeta(0.95, mu_alpha / 2, mu_beta + mu_alpha / 2),
+      drop_ref_low = stats::qbeta(0.05, mu_alpha / 2, mu_beta + mu_alpha / 2),
+      drop_ref_high = stats::qbeta(0.95, mu_alpha / 2, mu_beta + mu_alpha / 2),
+      error = epsilon, bias = 0.5, dispersion = rho, stringsAsFactors = FALSE)[rep(1L, length(analysis_variants)), , drop = FALSE]
+    error_model$variant_id <- analysis_variants
+    error_model$unit <- amp_unit[match(analysis_variants, variant_id)]
+    if (nrow(error_model)) for (i in seq_len(nrow(error_model))) {
+      ii <- which(amp_unit[match(cal_direction$variant_id, variant_id)] == error_model$unit[i])
+      if (!length(ii)) ii <- seq_len(nrow(cal_direction))
+      if (length(ii)) {
+        z <- cal_direction[ii, , drop = FALSE]
+        # Average across reference loci: duplicated markers do not inflate precision.
+        a <- mu_alpha / 2 + mean(z$low); b <- mu_alpha / 2 + mean(z$high)
+        c <- mu_beta + mean(z$n - z$low - z$high)
+        error_model$drop_alt[i] <- a / (a + b + c)
+        error_model$drop_ref[i] <- b / (a + b + c)
+        error_model$drop_alt_low[i] <- stats::qbeta(0.05, a, b + c)
+        error_model$drop_alt_high[i] <- stats::qbeta(0.95, a, b + c)
+        error_model$drop_ref_low[i] <- stats::qbeta(0.05, b, a + c)
+        error_model$drop_ref_high[i] <- stats::qbeta(0.95, b, a + c)
+        error_model$bias[i] <- (20 * 0.5 + mean(z$n) * median(z$bias)) / (20 + mean(z$n))
+        error_model$dispersion[i] <- median(z$dispersion)
+        error_model$source[i] <- if (any(amp_unit[match(z$variant_id, variant_id)] == error_model$unit[i])) "reference_amplicon" else "reference_sample"
+      }
+      v <- match(error_model$variant_id[i], variant_id)
+      af <- as.numeric(vaf[v, calib_cells_idx]) / vaf_scale
+      dd <- as.numeric(dp[v, calib_cells_idx])
+      ok <- callable_mask(af, dd, if (!is.null(ngt)) as.numeric(ngt[v, calib_cells_idx]) else NULL,
+                          if (!is.null(gq)) as.numeric(gq[v, calib_cells_idx]) else NULL)
+      if (sum(ok) >= min_ref_cells && mean(af[ok] < extreme_low) >= 0.9) {
+        error_model$error[i] <- min(0.1, max(1e-6,
+          (epsilon * 1000 + sum(round(af[ok] * dd[ok]))) / (1000 + sum(dd[ok]))))
+      }
+    }
 
     # Step 4: genotype posteriors for analysis variants
     analysis_idx2 <- match(analysis_variants, variant_id)
@@ -925,20 +1897,31 @@ infer_clones <- function(
     if (isTRUE(no_analysis_variants)) {
       warning(
         "No analysis variants available for sample: ", sample_tag,
-        ". Assigning all tumor cells to one fallback clone.",
+        if (isTRUE(baseline_clone)) {
+          ". Somatic substructure is undetermined; the null baseline clone or CN fallback will be used."
+        } else {
+          ". Clonal structure is undetermined; tumor cells will remain unassigned."
+        },
         call. = FALSE
       )
       .vmsg(
         verbose,
         "infer_clones: no somatic/LOH analysis variants for sample ",
         sample_tag,
-        "; assigning all tumor cells to one clone."
+        if (isTRUE(baseline_clone)) {
+          "; evaluating CN fallback and the null baseline clone."
+        } else {
+          "; leaving tumor cells unassigned."
+        }
       )
     }
     sce_t <- sce_s[, tumor_idx]
     cells <- colnames(sce_t)
     dp_t <- as.matrix(SummarizedExperiment::assay(sce_t, dp_name))
     vaf_t <- as.matrix(SummarizedExperiment::assay(sce_t, vaf_name))
+    ad_t <- if (!is.null(ad_name)) as.matrix(SummarizedExperiment::assay(sce_t, ad_name)) else NULL
+    ngt_t <- if (!is.null(ngt_name)) as.matrix(SummarizedExperiment::assay(sce_t, ngt_name)) else NULL
+    gq_t <- if (!is.null(gq_name)) as.matrix(SummarizedExperiment::assay(sce_t, gq_name)) else NULL
     cnv_t <- SingleCellExperiment::altExp(sce_t, cnv_name)
     cnv_cn_t <- SummarizedExperiment::assay(cnv_t, cnv_assay_name)
 
@@ -954,16 +1937,22 @@ infer_clones <- function(
     colnames(DP_mat) <- colnames(AD_mat) <- cells
 
     default_prior <- c(P0 = 1 / 3, P1 = 1 / 3, P2 = 1 / 3)
+    read_log <- replicate(3, matrix(0, nrow(MAP), ncol(MAP), dimnames = dimnames(MAP)), simplify = FALSE)
+    read_log_low <- read_log_high <- read_log
+    read_comp <- read_log
+    read_callable <- matrix(FALSE, nrow(MAP), ncol(MAP), dimnames = dimnames(MAP))
 
     for (ii in seq_along(analysis_idx2)) {
       v_idx <- analysis_idx2[[ii]]
       dp_v <- as.numeric(dp_t[v_idx, ])
       af_v <- as.numeric(vaf_t[v_idx, ]) / vaf_scale
-      ad_v <- round(af_v * dp_v)
-      ad_v <- pmax(pmin(ad_v, dp_v), 0)
+      ad_v <- if (is.null(ad_t)) round(af_v * dp_v) else as.numeric(ad_t[v_idx, ])
+      ad_v[!is.finite(ad_v) | ad_v < 0 | ad_v > dp_v | ad_v != round(ad_v)] <- NA_real_
       DP_mat[ii, ] <- dp_v
       AD_mat[ii, ] <- ad_v
-      callable <- is.finite(dp_v) & is.finite(ad_v)
+      ngt_v <- if (!is.null(ngt_t)) as.numeric(ngt_t[v_idx, ]) else NULL
+      gq_v <- if (!is.null(gq_t)) as.numeric(gq_t[v_idx, ]) else NULL
+      callable <- callable_mask(af_v, dp_v, ngt_v, gq_v) & is.finite(ad_v)
       cn_v <- rep(NA_real_, length(dp_v))
       seg <- seg_idx[[v_idx]]
       if (!is.na(seg)) {
@@ -977,6 +1966,28 @@ infer_clones <- function(
       mu_v <- min(max(mu_v, 1e-6), 1 - 1e-6)
 
       idx <- which(callable)
+      read_callable[ii, ] <- callable
+      if (isTRUE(joint_inference) && length(idx)) {
+        e <- error_model[ii, ]
+        likelihood <- function(da, dr) .clone_read_loglik(ad_v[idx], dp_v[idx], cn_v[idx],
+          da, dr, e$error, e$dispersion, e$bias, cn_amp_min)
+        ll <- likelihood(e$drop_alt, e$drop_ref)
+        lo <- likelihood(e$drop_alt_low, e$drop_ref_low)
+        hi <- likelihood(e$drop_alt_high, e$drop_ref_high)
+        cpn <- .clone_read_components(ad_v[idx], dp_v[idx], cn_v[idx], e$error,
+          e$dispersion, e$bias, cn_amp_min)
+        for (g in 1:3) {
+          read_log[[g]][ii, idx] <- ll[, g]
+          read_log_low[[g]][ii, idx] <- lo[, g]
+          read_log_high[[g]][ii, idx] <- hi[, g]
+          read_comp[[g]][ii, idx] <- cpn[, g]
+        }
+        mx <- apply(ll, 1, max); p <- exp(ll - mx); p <- p / rowSums(p)
+        post0[ii, idx] <- p[, 1]; post1[ii, idx] <- p[, 2]; post2[ii, idx] <- p[, 3]
+        MAP[ii, idx] <- max.col(p, ties.method = "first") - 1L
+        conf[ii, idx] <- apply(p, 1, max)
+        next
+      }
       if (length(idx)) {
         d <- dp_v[idx]
         k <- ad_v[idx]
@@ -1046,11 +2057,67 @@ infer_clones <- function(
       }
     }
 
+    # Variants that define clones; the rest are genotyped per clone afterwards.
+    clone_fit_rows <- rep(TRUE, length(analysis_variants))
+    if (!is.null(clone_defining_variants) && length(analysis_variants)) {
+      clone_fit_rows <- analysis_variants %in% clone_defining_variants
+      if (!any(clone_fit_rows)) {
+        warning("infer_clones: no clone_defining_variants among the analysis variants for ",
+                sample_tag, "; using all analysis variants.", call. = FALSE)
+        clone_fit_rows[] <- TRUE
+      }
+    }
+    clone_fit_rows_plot <- setNames(clone_fit_rows, analysis_variants)
+    # Biallelic locus loss: zero reads where the cell's library size predicts
+    # plenty is evidence of deletion, not missing data. Only amplicons where
+    # tumour cells show this far more often than reference cells get the state.
+    locus_depth <- NULL
+    if (isTRUE(joint_inference) && length(analysis_variants) && identical(locus_loss, "auto") &&
+        length(ref_idx) >= 20L) {
+      sf_all <- colSums(dp, na.rm = TRUE)
+      ref_med <- stats::median(sf_all[ref_idx])
+      if (is.finite(ref_med) && ref_med > 0) {
+        dp_rows <- dp[analysis_idx2, , drop = FALSE]
+        locus_depth <- .clone_locus_depth_terms(dp_rows[, tumor_idx, drop = FALSE],
+          dp_rows[, ref_idx, drop = FALSE], sf_all[tumor_idx] / ref_med, sf_all[ref_idx] / ref_med,
+          error_model$unit, min_expected = locus_loss_min_expected, min_frac = locus_loss_min_frac)
+        dimnames(locus_depth$present) <- dimnames(locus_depth$lost) <-
+          dimnames(locus_depth$informative) <- dimnames(read_callable)
+        if (length(locus_depth$units)) {
+          .vmsg(verbose, "infer_clones: locus-loss (HOMDEL) state enabled for ", sample_tag,
+                " at ", paste(locus_depth$units, collapse = ", "))
+        } else {
+          locus_depth <- NULL
+        }
+      }
+    }
+    read_observed <- read_callable
+    if (!is.null(locus_depth)) read_observed <- read_callable | locus_depth$informative
+
+    low_confidence <- is.finite(conf) & conf < conf_min
+    MAP[low_confidence] <- 3L
+
     # Step 5/6: grouping + merging
     MAP_adj <- MAP
 
     n_missing <- colSums(MAP_adj == 3L)
-    good_cells <- rep(TRUE, length(cells))
+    missing_ratio <- if (length(analysis_variants)) {
+      n_missing / length(analysis_variants)
+    } else {
+      rep(1, length(cells))
+    }
+    good_cells <- !isTRUE(no_analysis_variants) & missing_ratio <= max_missing_ratio
+    if (isTRUE(joint_inference) && length(analysis_variants)) {
+      # Missingness is counted per defining amplicon, not per variant row:
+      # several alleles on one amplicon are one observation, and a cell whose
+      # locus is confidently lost is observed, not missing.
+      fr <- which(clone_fit_rows)
+      obs_unit <- rowsum(read_observed[fr, , drop = FALSE] * 1, error_model$unit[fr]) > 0
+      good_cells <- colSums(read_observed[fr, , drop = FALSE]) > 0 &
+        colMeans(!obs_unit) <= max_missing_ratio
+    }
+    doublet_idx <- integer(0)
+    doublet_audit <- data.frame()
 
     keys <- rep(NA_character_, length(cells))
     for (i in seq_along(cells)) {
@@ -1066,6 +2133,7 @@ infer_clones <- function(
       key = keys,
       is_complete = is_complete,
       n_missing = n_missing,
+      missing_ratio = missing_ratio,
       good_cell = good_cells,
       stringsAsFactors = FALSE
     )
@@ -1108,6 +2176,186 @@ infer_clones <- function(
     }
 
     comp_mat <- parse_key_matrix(comp_keys, expected_ncol = length(analysis_variants))
+
+    fit_anchor_free_mixture <- function(cell_indices) {
+      if (isTRUE(joint_inference)) {
+        cols_of <- function(x) if (is.matrix(x)) x[, cell_indices, drop = FALSE] else x
+        comp_for <- function(scenario) {
+          if (!isTRUE(shared_amplicon_dropout)) return(NULL)
+          suffix <- switch(scenario, mid = "", low = "_low", high = "_high")
+          lapply(list(g0 = read_comp[[1]], central = read_comp[[2]], g2 = read_comp[[3]],
+            drop_alt = error_model[[paste0("drop_alt", suffix)]],
+            drop_ref = error_model[[paste0("drop_ref", suffix)]]), cols_of)
+        }
+        depth_cols <- if (is.null(locus_depth)) NULL else
+          lapply(locus_depth[c("present", "lost", "informative", "enabled")], cols_of)
+        run_fit <- function(ll, scenario) .clone_joint_fit(
+          lapply(ll, function(x) x[, cell_indices, drop = FALSE]),
+          read_callable[, cell_indices, drop = FALSE], max_k, min_cells_group,
+          anchor_free_assignment_min, delta_ll_merge_threshold, error_model$unit,
+          fit_rows = clone_fit_rows, components = comp_for(scenario), depth = depth_cols)
+        z <- run_fit(read_log, "mid")
+        if (!is.null(z)) {
+          z$sensitivity <- list(low = run_fit(read_log_low, "low"), high = run_fit(read_log_high, "high"))
+        }
+        return(z)
+      }
+      if (!length(cell_indices) || !length(analysis_variants)) return(NULL)
+      n_cell_fit <- length(cell_indices)
+      n_var_fit <- length(analysis_variants)
+      if (n_cell_fit < min_cells_group) return(NULL)
+
+      posterior_list <- lapply(list(post0, post1, post2), function(p) {
+        p_use <- as.matrix(p[, cell_indices, drop = FALSE])
+        p_use[!is.finite(p_use)] <- 1 / 3
+        pmax(p_use, 1e-12)
+      })
+      observed <- MAP_adj[, cell_indices, drop = FALSE] != 3L
+      log_prob <- lapply(posterior_list, log)
+      for (g in seq_along(log_prob)) log_prob[[g]][!observed] <- 0
+
+      expected_dosage <- posterior_list[[2]] + 2 * posterior_list[[3]]
+      expected_dosage[!observed] <- NA_real_
+      feature_mat <- t(expected_dosage)
+      for (j in seq_len(ncol(feature_mat))) {
+        vals <- feature_mat[, j]
+        fill <- if (any(is.finite(vals))) stats::median(vals[is.finite(vals)]) else 1
+        vals[!is.finite(vals)] <- fill
+        feature_mat[, j] <- vals
+      }
+      unique_features <- nrow(unique(round(feature_mat, 4)))
+      max_k_fit <- min(max_k, floor(n_cell_fit / min_cells_group), unique_features)
+      max_k_fit <- max(1L, as.integer(max_k_fit))
+
+      fit_one_k <- function(k) {
+        if (k == 1L) {
+          responsibility <- matrix(1, nrow = n_cell_fit, ncol = 1L)
+        } else {
+          km <- tryCatch(
+            stats::kmeans(feature_mat, centers = k, nstart = 20, iter.max = 100),
+            error = function(e) NULL
+          )
+          if (is.null(km)) return(NULL)
+          responsibility <- matrix(0, nrow = n_cell_fit, ncol = k)
+          responsibility[cbind(seq_len(n_cell_fit), km$cluster)] <- 1
+        }
+
+        genotype <- matrix(0L, nrow = k, ncol = n_var_fit)
+        log_likelihood <- -Inf
+        for (iteration in seq_len(100L)) {
+          for (cluster_idx in seq_len(k)) {
+            weights <- responsibility[, cluster_idx]
+            for (variant_idx in seq_len(n_var_fit)) {
+              scores <- vapply(seq_len(3L), function(g) {
+                sum(weights * log_prob[[g]][variant_idx, ])
+              }, numeric(1))
+              genotype[cluster_idx, variant_idx] <- which.max(scores) - 1L
+            }
+          }
+
+          mixing <- pmax(colMeans(responsibility), 1e-8)
+          mixing <- mixing / sum(mixing)
+          log_joint <- matrix(log(mixing), nrow = n_cell_fit, ncol = k, byrow = TRUE)
+          for (cluster_idx in seq_len(k)) {
+            for (variant_idx in seq_len(n_var_fit)) {
+              g <- genotype[cluster_idx, variant_idx] + 1L
+              log_joint[, cluster_idx] <- log_joint[, cluster_idx] +
+                log_prob[[g]][variant_idx, ]
+            }
+          }
+          row_max <- apply(log_joint, 1, max)
+          exp_joint <- exp(log_joint - row_max)
+          row_denom <- rowSums(exp_joint)
+          new_responsibility <- exp_joint / row_denom
+          new_log_likelihood <- sum(row_max + log(row_denom))
+          if (is.finite(log_likelihood) && abs(new_log_likelihood - log_likelihood) < 1e-6) {
+            responsibility <- new_responsibility
+            log_likelihood <- new_log_likelihood
+            break
+          }
+          responsibility <- new_responsibility
+          log_likelihood <- new_log_likelihood
+        }
+
+        hard_cluster <- max.col(responsibility, ties.method = "first")
+        hard_confidence <- apply(responsibility, 1, max)
+        confident <- hard_confidence >= anchor_free_assignment_min
+        cluster_sizes <- tabulate(hard_cluster[confident], nbins = k)
+        if (any(cluster_sizes < min_cells_group)) return(NULL)
+        genotype_keys <- apply(genotype, 1, paste, collapse = "|")
+        if (anyDuplicated(genotype_keys)) return(NULL)
+        entropy <- -sum(responsibility * log(pmax(responsibility, 1e-12)))
+        n_parameters <- (k - 1L) + k * n_var_fit
+        bic <- -2 * log_likelihood + n_parameters * log(n_cell_fit)
+        icl <- bic + 2 * entropy
+        list(
+          k = k,
+          genotype = genotype,
+          genotype_keys = genotype_keys,
+          responsibility = responsibility,
+          hard_cluster = hard_cluster,
+          hard_confidence = hard_confidence,
+          confident = confident,
+          cluster_sizes = cluster_sizes,
+          log_likelihood = log_likelihood,
+          bic = bic,
+          icl = icl
+        )
+      }
+
+      fits <- Filter(Negate(is.null), lapply(seq_len(max_k_fit), fit_one_k))
+      if (!length(fits)) return(NULL)
+      fit_table <- data.frame(
+        k = vapply(fits, `[[`, integer(1), "k"),
+        log_likelihood = vapply(fits, `[[`, numeric(1), "log_likelihood"),
+        bic = vapply(fits, `[[`, numeric(1), "bic"),
+        icl = vapply(fits, `[[`, numeric(1), "icl"),
+        stringsAsFactors = FALSE
+      )
+      selected <- fits[[which.min(fit_table$icl)]]
+      selected$fit_table <- fit_table
+      selected
+    }
+
+    anchor_free_model <- NULL
+    anchor_free_used <- FALSE
+    joint_idx <- if (isTRUE(joint_inference)) good_idx else part_idx
+    if ((isTRUE(joint_inference) && length(good_idx)) ||
+        (isTRUE(anchor_free) && !length(comp_keys) && length(part_idx))) {
+      anchor_free_model <- fit_anchor_free_mixture(joint_idx)
+      if (isTRUE(joint_inference) && isTRUE(doublet_filter) && !is.null(anchor_free_model)) {
+        dbl <- .clone_doublet_components(anchor_free_model, colSums(dp_t, na.rm = TRUE)[joint_idx],
+          depth_ratio_min = doublet_depth_ratio, max_frac = doublet_max_frac)
+        doublet_audit <- dbl$audit
+        if (length(dbl$cells)) {
+          doublet_idx <- joint_idx[dbl$cells]
+          .vmsg(verbose, "infer_clones: ", length(doublet_idx), " cells in ",
+                length(dbl$components), " doublet-like component(s) removed for ", sample_tag)
+          joint_idx <- setdiff(joint_idx, doublet_idx)
+          good_idx <- setdiff(good_idx, doublet_idx)
+          cell_df$good_cell[doublet_idx] <- FALSE
+          anchor_free_model <- fit_anchor_free_mixture(joint_idx)
+        }
+      }
+      if (!is.null(anchor_free_model)) {
+        anchor_free_used <- TRUE
+        comp_keys <- anchor_free_model$genotype_keys
+        comp_groups <- lapply(seq_along(comp_keys), function(k) {
+          assigned <- anchor_free_model$confident & anchor_free_model$hard_cluster == k
+          cells[joint_idx[assigned]]
+        })
+        names(comp_groups) <- comp_keys
+        comp_ids <- sprintf("G%04d", seq_along(comp_keys))
+        names(comp_ids) <- comp_keys
+        comp_mat <- parse_key_matrix(comp_keys, expected_ncol = length(analysis_variants))
+        part_keys <- character(0)
+      } else if (isTRUE(joint_inference)) {
+        # Failure of a joint model must not silently restore hard-pattern clones.
+        comp_keys <- part_keys <- character(0)
+        comp_groups <- list(); comp_ids <- character(0)
+        comp_mat <- matrix(integer(), 0, length(analysis_variants))
+      }
+    }
 
     part_groups <- list()
     part_assignments <- list()
@@ -1153,7 +2401,10 @@ infer_clones <- function(
             mu_v <- min(max(mu_v, 1e-6), 1 - 1e-6)
             dp_pk <- DP_mat[m, c_idx_pk]
             ad_pk <- AD_mat[m, c_idx_pk]
-            callable <- which(is.finite(dp_pk) & is.finite(ad_pk))
+            af_pk <- as.numeric(vaf_t[analysis_idx2[[m]], c_idx_pk]) / vaf_scale
+            ngt_pk <- if (!is.null(ngt_t)) as.numeric(ngt_t[analysis_idx2[[m]], c_idx_pk]) else NULL
+            gq_pk <- if (!is.null(gq_t)) as.numeric(gq_t[analysis_idx2[[m]], c_idx_pk]) else NULL
+            callable <- which(callable_mask(af_pk, dp_pk, ngt_pk, gq_pk) & is.finite(ad_pk))
             if (!length(callable)) next
             has_data <- TRUE
             ll <- logL_genotypes(ad_pk[callable], dp_pk[callable], mu_v)
@@ -1172,22 +2423,18 @@ infer_clones <- function(
             } else {
               part_assignments[[pk]] <- NA_character_
               part_reasons[[pk]] <- "missing_match_ambiguous"
-              part_groups[[pk]] <- cells_pk
             }
           } else {
             part_assignments[[pk]] <- NA_character_
             part_reasons[[pk]] <- "missing_match_ambiguous"
-            part_groups[[pk]] <- cells_pk
           }
         } else {
           part_assignments[[pk]] <- NA_character_
           part_reasons[[pk]] <- "missing_match_ambiguous"
-          part_groups[[pk]] <- cells[cell_df$key == pk & cell_df$good_cell]
         }
       } else {
         part_assignments[[pk]] <- NA_character_
         part_reasons[[pk]] <- "missing_match_none"
-        part_groups[[pk]] <- cells[cell_df$key == pk & cell_df$good_cell]
       }
     }
 
@@ -1268,12 +2515,19 @@ infer_clones <- function(
     )
     for (k in comp_keys) {
       cid <- comp_ids[[k]]
-      cell_to_group$group_id_step5[cell_to_group$key == k & cell_df$good_cell] <- cid
-      cell_to_group$assignment_reason[cell_to_group$key == k & cell_df$good_cell] <- "complete_key"
+      member_idx <- cell_to_group$cell_id %in% comp_groups[[k]] & cell_df$good_cell
+      cell_to_group$group_id_step5[member_idx] <- cid
+      cell_to_group$assignment_reason[member_idx] <- if (isTRUE(anchor_free_used)) {
+        "anchor_free_likelihood"
+      } else {
+        "complete_key"
+      }
     }
     for (pk in names(part_assignments)) {
       if (!is.na(part_assignments[[pk]])) {
         cell_to_group$group_id_step5[cell_to_group$key == pk & cell_df$good_cell] <- part_assignments[[pk]]
+        cell_to_group$assignment_reason[cell_to_group$key == pk & cell_df$good_cell] <- part_reasons[[pk]]
+      } else {
         cell_to_group$assignment_reason[cell_to_group$key == pk & cell_df$good_cell] <- part_reasons[[pk]]
       }
     }
@@ -1288,6 +2542,204 @@ infer_clones <- function(
     }
     cell_to_group$group_id_step5[!cell_df$good_cell] <- "unassigned_low_quality"
     cell_to_group$assignment_reason[!cell_df$good_cell] <- "unassigned_low_quality"
+    if (length(doublet_idx)) cell_to_group$assignment_reason[doublet_idx] <- "unassigned_doublet_suspect"
+
+    infer_cn_fallback_groups <- function() {
+      cnv_rd_local <- as.data.frame(SummarizedExperiment::rowData(cnv_t))
+      arm_rows <- arm_boundaries_df
+      arm_cn_local <- matrix(
+        NA_real_, nrow = nrow(arm_rows), ncol = length(cells),
+        dimnames = list(arm_rows$arm_label, cells)
+      )
+      for (arm_idx in seq_len(nrow(arm_rows))) {
+        overlaps <- which(
+          as.character(cnv_rd_local[[cnv_chr_col]]) == arm_rows$chrom[[arm_idx]] &
+            as.numeric(cnv_rd_local[[cnv_start_col]]) <= arm_rows$end[[arm_idx]] &
+            as.numeric(cnv_rd_local[[cnv_end_col]]) >= arm_rows$start[[arm_idx]]
+        )
+        if (length(overlaps)) {
+          arm_cn_local[arm_idx, ] <- apply(
+            cnv_cn_t[overlaps, , drop = FALSE], 2,
+            function(x) if (any(is.finite(x))) stats::median(x[is.finite(x)]) else NA_real_
+          )
+        }
+      }
+
+      finite_frac <- rowMeans(is.finite(arm_cn_local))
+      state <- matrix(NA_integer_, nrow = nrow(arm_cn_local), ncol = ncol(arm_cn_local),
+                      dimnames = dimnames(arm_cn_local))
+      state[is.finite(arm_cn_local) & arm_cn_local < 0.5] <- 0L
+      state[is.finite(arm_cn_local) & arm_cn_local >= 0.5 & arm_cn_local < 1.5] <- 1L
+      state[is.finite(arm_cn_local) & arm_cn_local >= 1.5 & arm_cn_local < 2.6] <- 2L
+      state[is.finite(arm_cn_local) & arm_cn_local >= 2.6] <- 3L
+
+      min_profile_cells <- max(
+        min_cells_group,
+        as.integer(ceiling(cn_fallback_min_clone_frac * length(cells)))
+      )
+      informative <- vapply(seq_len(nrow(state)), function(i) {
+        if (!is.finite(finite_frac[[i]]) || finite_frac[[i]] < cn_fallback_callable_min) return(FALSE)
+        tab <- sort(table(state[i, ]), decreasing = TRUE)
+        length(tab) >= 2L && sum(tab >= min_profile_cells) >= 2L
+      }, logical(1))
+      if (!any(informative)) return(NULL)
+
+      state_use <- state[informative, , drop = FALSE]
+      pattern <- apply(state_use, 2, function(x) {
+        paste(ifelse(is.na(x), "X", as.character(x)), collapse = "|")
+      })
+      pattern_counts <- sort(table(pattern), decreasing = TRUE)
+      candidate_patterns <- names(pattern_counts[pattern_counts >= min_profile_cells])
+      if (length(candidate_patterns) < 2L) return(NULL)
+
+      parse_cn_pattern <- function(x) strsplit(x, "|", fixed = TRUE)[[1]]
+      cn_distance <- function(a, b) {
+        av <- parse_cn_pattern(a)
+        bv <- parse_cn_pattern(b)
+        observed <- av != "X" & bv != "X"
+        if (!any(observed)) return(Inf)
+        sum(av[observed] != bv[observed])
+      }
+      selected <- candidate_patterns[[1]]
+      if (length(candidate_patterns) > 1L) {
+        for (candidate in candidate_patterns[-1]) {
+          distances <- vapply(selected, function(existing) {
+            cn_distance(candidate, existing)
+          }, numeric(1))
+          if (all(distances >= cn_fallback_min_arms)) selected <- c(selected, candidate)
+          if (length(selected) >= cn_fallback_max_k) break
+        }
+      }
+      if (length(selected) < 2L) return(NULL)
+
+      assignments <- rep(NA_integer_, length(cells))
+      for (cell_idx_local in seq_along(cells)) {
+        distances <- vapply(selected, function(candidate) {
+          cn_distance(pattern[[cell_idx_local]], candidate)
+        }, numeric(1))
+        best <- which(distances == min(distances))
+        if (length(best) == 1L && is.finite(distances[[best]])) assignments[[cell_idx_local]] <- best
+      }
+      group_cells_local <- lapply(seq_along(selected), function(k) cells[which(assignments == k)])
+      group_sizes_local <- lengths(group_cells_local)
+      keep <- group_sizes_local >= min_profile_cells
+      selected <- selected[keep]
+      group_cells_local <- group_cells_local[keep]
+      if (length(selected) < 2L) return(NULL)
+      names(group_cells_local) <- selected
+      list(
+        keys = selected,
+        cells = group_cells_local,
+        informative_arms = rownames(state_use),
+        arm_states = state_use
+      )
+    }
+
+    inference_source <- if (isTRUE(joint_inference)) "snv_joint_read_likelihood" else if (isTRUE(anchor_free_used)) "snv_anchor_free" else "snv_complete_anchor"
+    resolution_status <- "resolved"
+    baseline_only <- FALSE
+    cn_fallback_result <- NULL
+    cn_split_evidence <- data.frame()
+
+    # Preserve supported CN populations even when they share an SNV genotype.
+    # This is a conservative refinement, not a phylogeny or a per-segment noise fit.
+    if (isTRUE(joint_inference) && isTRUE(cn_fallback) && nrow(groups_step5) && length(analysis_variants)) {
+      cn_proposal <- infer_cn_fallback_groups()
+      if (!is.null(cn_proposal)) for (i in seq_len(nrow(groups_step5))) {
+        gid <- groups_step5$group_id_step5[i]
+        members <- cell_to_group$cell_id[which(cell_to_group$group_id_step5 == gid)]
+        parts <- lapply(cn_proposal$cells, intersect, y = members)
+        parts <- parts[lengths(parts) >= max(20L, clone_candidate_min_cells)]
+        if (length(parts) < 2L || sum(lengths(parts)) / length(members) < 0.9 ||
+            nrow(groups_step5) + length(parts) - 1L > max_k) next
+        states <- lapply(parts, function(cc) {
+          apply(cn_proposal$arm_states[, match(cc, cells), drop = FALSE], 1, function(x) {
+            tab <- table(x)
+            if (sum(tab) < 20 || max(tab) / sum(tab) < 0.9) return(NA_character_)
+            names(tab)[which.max(tab)]
+          })
+        })
+        pairs <- utils::combn(seq_along(parts), 2)
+        separated <- apply(pairs, 2, function(p) {
+          sum(!is.na(states[[p[1]]]) & !is.na(states[[p[2]]]) &
+                states[[p[1]]] != states[[p[2]]], na.rm = TRUE) >= max(2L, cn_fallback_min_arms)
+        })
+        if (!all(separated)) next
+        ord <- order(lengths(parts), decreasing = TRUE); parts <- parts[ord]; states <- states[ord]
+        # Ambiguous CN cells remain unassigned, rather than manufacturing a third group.
+        ambiguous <- setdiff(members, unlist(parts, use.names = FALSE))
+        cell_to_group$group_id_step5[cell_to_group$cell_id %in% ambiguous] <- "unassigned_low_quality"
+        cell_to_group$assignment_reason[cell_to_group$cell_id %in% ambiguous] <- "cn_split_ambiguous"
+        template <- groups_step5[i, , drop = FALSE]
+        for (j in seq_along(parts)) {
+          id <- if (j == 1L) gid else paste0(gid, "_CN", j)
+          row <- template; row$group_id_step5 <- id; row$n_cells <- length(parts[[j]])
+          if (j == 1L) groups_step5[i, ] <- row else groups_step5 <- rbind(groups_step5, row)
+          cc <- cell_to_group$cell_id %in% parts[[j]]
+          cell_to_group$group_id_step5[cc] <- id
+          cell_to_group$assignment_reason[cc] <- "joint_read_and_supported_cn"
+          cn_split_evidence <- rbind(cn_split_evidence, data.frame(group_id_step5 = id,
+            arm = names(states[[j]]), state = unname(states[[j]]), n_cells = length(parts[[j]]),
+            min_state_fraction = 0.9, stringsAsFactors = FALSE))
+        }
+      }
+      if (nrow(cn_split_evidence)) inference_source <- "snv_joint_read_likelihood_with_cn"
+    }
+
+    if (!nrow(groups_step5) && isTRUE(no_analysis_variants) && isTRUE(cn_fallback)) {
+      cn_fallback_result <- infer_cn_fallback_groups()
+      if (!is.null(cn_fallback_result)) {
+        cn_keys <- cn_fallback_result$keys
+        cn_ids <- sprintf("G%04d", seq_along(cn_keys))
+        names(cn_ids) <- cn_keys
+        groups_step5 <- do.call(rbind, lapply(seq_along(cn_keys), function(k) {
+          data.frame(
+            group_id_step5 = cn_ids[[k]],
+            key = paste0("CN:", cn_keys[[k]]),
+            n_cells = length(cn_fallback_result$cells[[k]]),
+            is_complete = TRUE,
+            parent_complete_group = NA_character_,
+            n_missing_in_key = 0L,
+            stringsAsFactors = FALSE
+          )
+        }))
+        cell_to_group$group_id_step5 <- "unassigned_low_quality"
+        cell_to_group$assignment_reason <- "cn_fallback_ambiguous"
+        for (k in seq_along(cn_keys)) {
+          idx <- cell_to_group$cell_id %in% cn_fallback_result$cells[[k]]
+          cell_to_group$group_id_step5[idx] <- cn_ids[[k]]
+          cell_to_group$assignment_reason[idx] <- "cn_fallback"
+        }
+        inference_source <- "cn_fallback"
+      }
+    }
+
+    if (!nrow(groups_step5) && isTRUE(baseline_clone)) {
+      baseline_only <- TRUE
+      inference_source <- if (isTRUE(no_analysis_variants)) {
+        "baseline_no_clone_variants"
+      } else {
+        "baseline_no_supported_anchor"
+      }
+      resolution_status <- "baseline_only"
+      baseline_key <- if (length(analysis_variants)) {
+        paste(rep(3L, length(analysis_variants)), collapse = "|")
+      } else {
+        "NO_VARIANTS"
+      }
+      groups_step5 <- data.frame(
+        group_id_step5 = "G_BASELINE",
+        key = baseline_key,
+        n_cells = length(cells),
+        is_complete = FALSE,
+        parent_complete_group = NA_character_,
+        n_missing_in_key = length(analysis_variants),
+        stringsAsFactors = FALSE
+      )
+      cell_to_group$group_id_step5 <- "G_BASELINE"
+      cell_to_group$assignment_reason <- inference_source
+    }
+
     cell_to_group_step5 <- cell_to_group
 
     # Step 6 merge
@@ -1295,7 +2747,9 @@ infer_clones <- function(
     group_ids <- groups_use$group_id_step5
     group_keys <- setNames(groups_use$key, groups_use$group_id_step5)
     group_complete <- setNames(groups_use$is_complete, groups_use$group_id_step5)
-    group_cells <- lapply(group_ids, function(gid) cell_to_group$cell_id[cell_to_group$group_id_step5 == gid])
+    group_cells <- lapply(group_ids, function(gid) {
+      cell_to_group$cell_id[which(cell_to_group$group_id_step5 %in% gid)]
+    })
     names(group_cells) <- group_ids
     group_sizes <- setNames(groups_use$n_cells, group_ids)
 
@@ -1381,7 +2835,7 @@ infer_clones <- function(
     )
 
     candidates <- list()
-    if (length(group_ids) >= 2) {
+    if (!isTRUE(joint_inference) && length(group_ids) >= 2) {
       for (i in seq_len(length(group_ids) - 1)) {
         for (j in (i + 1):length(group_ids)) {
           g1 <- group_ids[[i]]
@@ -1416,13 +2870,19 @@ infer_clones <- function(
         ad1 <- AD_mat[split_idx, c_idx1]
         dp2 <- DP_mat[split_idx, c_idx2]
         ad2 <- AD_mat[split_idx, c_idx2]
+        af1 <- as.numeric(vaf_t[analysis_idx2[[split_idx]], c_idx1]) / vaf_scale
+        af2 <- as.numeric(vaf_t[analysis_idx2[[split_idx]], c_idx2]) / vaf_scale
+        ngt1 <- if (!is.null(ngt_t)) as.numeric(ngt_t[analysis_idx2[[split_idx]], c_idx1]) else NULL
+        ngt2 <- if (!is.null(ngt_t)) as.numeric(ngt_t[analysis_idx2[[split_idx]], c_idx2]) else NULL
+        gq1 <- if (!is.null(gq_t)) as.numeric(gq_t[analysis_idx2[[split_idx]], c_idx1]) else NULL
+        gq2 <- if (!is.null(gq_t)) as.numeric(gq_t[analysis_idx2[[split_idx]], c_idx2]) else NULL
 
         cnA <- get_cn_state_for_cells(split_idx, c_idx1)
         cnB <- get_cn_state_for_cells(split_idx, c_idx2)
         cn_conflict <- cn_states_incompatible(cnA$state, cnB$state)
 
-        idx1 <- which(is.finite(dp1) & is.finite(ad1))
-        idx2 <- which(is.finite(dp2) & is.finite(ad2))
+        idx1 <- which(callable_mask(af1, dp1, ngt1, gq1) & is.finite(ad1))
+        idx2 <- which(callable_mask(af2, dp2, ngt2, gq2) & is.finite(ad2))
         if (!length(idx1) || !length(idx2)) {
           merge_log <- rbind(merge_log, data.frame(
             groupA = g1,
@@ -1579,7 +3039,9 @@ infer_clones <- function(
 
     clone_id_for_group_final <- setNames(rep(NA_character_, length(group_ids)), group_ids)
     for (gid in group_ids) {
-      vals <- unique(cell_to_group$clone_id_final[cell_to_group$group_id_step5 == gid])
+      group_idx <- which(cell_to_group$group_id_step5 %in% gid)
+      vals <- unique(cell_to_group$clone_id_final[group_idx])
+      vals <- vals[!is.na(vals) & nzchar(vals)]
       if (length(vals)) clone_id_for_group_final[[gid]] <- vals[1]
     }
     clone_has_complete_final <- tapply(group_complete[group_ids], clone_id_for_group_final[group_ids], any)
@@ -1601,7 +3063,9 @@ infer_clones <- function(
 
     clone_cell_counts <- table(cell_to_group$clone_id_final)
     clone_ids_final <- setdiff(names(clone_cell_counts), "unassigned_low_quality")
-    if (isTRUE(no_analysis_variants)) {
+    if (isTRUE(baseline_only)) {
+      true_clone_ids <- clone_ids_final
+    } else if (isTRUE(no_analysis_variants)) {
       true_clone_ids <- clone_ids_final[clone_has_complete_final[clone_ids_final]]
     } else {
       true_clone_ids <- clone_ids_final[clone_has_complete_final[clone_ids_final] &
@@ -1611,6 +3075,10 @@ infer_clones <- function(
     primary_complete_group <- setNames(rep(NA_character_, length(true_clone_ids)), true_clone_ids)
     if (length(true_clone_ids)) {
       for (cid in true_clone_ids) {
+        if (isTRUE(baseline_only)) {
+          primary_complete_group[[cid]] <- "G_BASELINE"
+          next
+        }
         g_in_clone <- group_ids[clone_id_for_group_final == cid & group_complete[group_ids]]
         if (length(g_in_clone)) {
           sizes <- group_sizes[g_in_clone]
@@ -1624,7 +3092,7 @@ infer_clones <- function(
       for (cid in true_clone_ids) {
         gid_true <- primary_complete_group[[cid]]
         if (!is.na(gid_true)) {
-          idx <- cell_to_group$group_id_step5 == gid_true & cell_to_group$clone_id_final == cid
+          idx <- cell_to_group$group_id_step5 %in% gid_true & cell_to_group$clone_id_final %in% cid
           cell_to_group$is_true_clone[idx] <- TRUE
         }
       }
@@ -1643,27 +3111,106 @@ infer_clones <- function(
     clone_summary <- data.frame(
       clone_id_final = clone_ids_final,
       n_cells = as.integer(clone_cell_counts[clone_ids_final]),
-      genotype_key = NA_character_,
-      n_ado_children = NA_integer_,
-      CN_conflict_flag = FALSE,
+      genotype_key = rep(NA_character_, length(clone_ids_final)),
+      n_ado_children = rep(NA_integer_, length(clone_ids_final)),
+      CN_conflict_flag = rep(FALSE, length(clone_ids_final)),
+      is_resolved = rep(!baseline_only, length(clone_ids_final)),
+      inference_source = rep(inference_source, length(clone_ids_final)),
+      resolution_status = rep(resolution_status, length(clone_ids_final)),
       stringsAsFactors = FALSE
     )
-    for (i in seq_len(nrow(clone_summary))) {
-      cid <- clone_summary$clone_id_final[i]
-      gids <- cell_to_group$group_id_step5[cell_to_group$clone_id_final == cid]
-      keys <- group_keys[gids]
-      if (length(keys)) {
-        key_counts <- sort(table(keys), decreasing = TRUE)
-        key_names <- names(key_counts)
-        key_missing <- vapply(key_names, function(k) sum(strsplit(k, "\\|", fixed = FALSE)[[1]] == "3"), integer(1))
-        min_missing <- min(key_missing)
-        cand <- key_names[key_missing == min_missing]
-        cand_counts <- key_counts[cand]
-        clone_summary$genotype_key[i] <- names(cand_counts)[which.max(cand_counts)]
+    split_evidence <- data.frame()
+    if (isTRUE(joint_inference) && !is.null(anchor_free_model) && !baseline_only) {
+      z <- anchor_free_model
+      # Match components through their cell assignments, not numeric labels.
+      stable <- rep(TRUE, z$k)
+      sensitivity_jaccard_min <- rep(NA_real_, z$k)
+      sensitivity_scenarios_evaluated <- integer(z$k)
+      for (other in z$sensitivity) {
+        # A global sensitivity-fit failure is not clone-specific evidence of
+        # non-resolution. Only compare scenarios that produced a valid model.
+        if (is.null(other)) next
+        for (a in seq_len(z$k)) {
+          ii <- which(z$hard_cluster == a & z$confident)
+          b <- if (length(ii)) which.max(tabulate(other$hard_cluster[ii], nbins = other$k)) else NA_integer_
+          jj <- if (!is.na(b)) which(other$hard_cluster == b & other$confident) else integer()
+          jaccard <- length(intersect(ii, jj)) / max(1, length(union(ii, jj)))
+          sensitivity_scenarios_evaluated[a] <- sensitivity_scenarios_evaluated[a] + 1L
+          sensitivity_jaccard_min[a] <- if (is.na(sensitivity_jaccard_min[a])) {
+            jaccard
+          } else {
+            min(sensitivity_jaccard_min[a], jaccard)
+          }
+          stable[a] <- stable[a] && jaccard >= clone_resolution_jaccard_min
+        }
+      }
+      for (i in seq_len(nrow(clone_summary))) {
+        cid <- clone_summary$clone_id_final[i]
+        gids <- group_ids[which(clone_id_for_group_final == cid)]
+        a <- match(group_keys[gids[1]], z$genotype_keys)
+        if (is.na(a)) next
+        candidate <- !stable[a] || (z$k > 1L && clone_summary$n_cells[i] < clone_candidate_min_cells)
+        clone_summary$is_resolved[i] <- !candidate
+        clone_summary$resolution_status[i] <- if (candidate) "candidate_subclone" else "resolved"
+        member <- which(cell_to_group$clone_id_final == cid)
+        # Explicit per-variant comparisons avoid recycling over component rows.
+        distinct <- if (z$k > 1) which(vapply(seq_len(ncol(z$genotype)),
+          function(v) any(z$genotype[-a, v] != z$genotype[a, v]), logical(1))) else integer()
+        use <- if (length(distinct)) distinct else seq_along(analysis_variants)
+        for (v in use) split_evidence <- rbind(split_evidence, data.frame(
+          clone_id_final = cid, variant_id = analysis_variants[v],
+          genotype = c("WT", "HET", "HOM", "MISSING", "HOMDEL")[z$genotype[a, v] + 1L],
+          distinguishes_clone = v %in% distinct,
+          callable_cells = sum(read_callable[v, member]), n_cells = length(member),
+          assignment_confidence = median(z$hard_confidence[z$hard_cluster == a]),
+          dropout_stable = stable[a],
+          sensitivity_jaccard_min = sensitivity_jaccard_min[a],
+          sensitivity_scenarios_evaluated = sensitivity_scenarios_evaluated[a],
+          status = clone_summary$resolution_status[i],
+          stringsAsFactors = FALSE))
+      }
+      if (any(!clone_summary$is_resolved)) resolution_status <- "contains_candidates"
+      cell_to_group$assignment_confidence <- NA_real_
+      cell_to_group$assignment_confidence[joint_idx] <- z$hard_confidence
+    }
+    if (length(analysis_variants) && !isTRUE(baseline_only)) {
+      for (i in seq_len(nrow(clone_summary))) {
+        cid <- clone_summary$clone_id_final[i]
+        gids <- cell_to_group$group_id_step5[cell_to_group$clone_id_final == cid]
+        keys <- group_keys[gids]
+        if (length(keys)) {
+          key_counts <- sort(table(keys), decreasing = TRUE)
+          key_names <- names(key_counts)
+          key_missing <- vapply(key_names, function(k) sum(strsplit(k, "\\|", fixed = FALSE)[[1]] == "3"), integer(1))
+          min_missing <- min(key_missing)
+          cand <- key_names[key_missing == min_missing]
+          cand_counts <- key_counts[cand]
+          clone_summary$genotype_key[i] <- names(cand_counts)[which.max(cand_counts)]
+        }
       }
     }
-    if (isTRUE(no_analysis_variants) && nrow(clone_summary)) {
+    if ((isTRUE(no_analysis_variants) || isTRUE(baseline_only)) && nrow(clone_summary)) {
       clone_summary$genotype_key[] <- NA_character_
+    }
+    if (nrow(split_evidence)) {
+      split_evidence$cn_state <- "unavailable"
+      split_evidence$cn_confidence <- NA_real_
+      split_evidence$cn_callable_cells <- 0L
+      split_evidence$drop_alt <- error_model$drop_alt[match(split_evidence$variant_id, error_model$variant_id)]
+      split_evidence$drop_ref <- error_model$drop_ref[match(split_evidence$variant_id, error_model$variant_id)]
+      split_evidence$model_score <- anchor_free_model$score
+      split_evidence$score_gain_over_one_clone <- {
+        one <- anchor_free_model$fit_table$score[anchor_free_model$fit_table$k == 1]
+        if (length(one)) min(one) - anchor_free_model$score else NA_real_
+      }
+      for (i in seq_len(nrow(split_evidence))) {
+        vi <- match(split_evidence$variant_id[i], analysis_variants)
+        cc <- which(cell_to_group$clone_id_final == split_evidence$clone_id_final[i])
+        info <- get_cn_state_for_cells(vi, cc)
+        split_evidence$cn_state[i] <- info$state
+        split_evidence$cn_confidence[i] <- info$conf
+        split_evidence$cn_callable_cells[i] <- info$n_obs
+      }
     }
     n_ado_children <- sapply(clone_summary$clone_id_final, function(cid) {
       gids <- cell_to_group$group_id_step5[cell_to_group$clone_id_final == cid]
@@ -1702,6 +3249,7 @@ infer_clones <- function(
     }
 
     # Optional outputs/plots (unprefixed clone ids, matches ADO script)
+    plot_audit <- NULL
     if (isTRUE(write_outputs) || isTRUE(write_plots)) {
       # Step 1/3/4 exports
       if (isTRUE(write_outputs)) {
@@ -1764,9 +3312,11 @@ infer_clones <- function(
       )
       for (i in seq_len(nrow(group_to_clone))) {
         gid <- group_to_clone$group_id_step5[i]
-        idx <- cell_to_group$group_id_step5 == gid
-        if (any(idx)) {
-          group_to_clone$clone_id_final[i] <- unique(cell_to_group$clone_id_final[idx])[1]
+        idx <- which(cell_to_group$group_id_step5 %in% gid)
+        if (length(idx)) {
+          clone_ids_i <- unique(cell_to_group$clone_id_final[idx])
+          clone_ids_i <- clone_ids_i[!is.na(clone_ids_i) & nzchar(clone_ids_i)]
+          if (length(clone_ids_i)) group_to_clone$clone_id_final[i] <- clone_ids_i[1]
           group_to_clone$is_true_group[i] <- any(cell_to_group$is_true_clone[idx], na.rm = TRUE)
         }
       }
@@ -1782,6 +3332,9 @@ infer_clones <- function(
         genotype_key = clone_summary$genotype_key,
         n_ado_children = clone_summary$n_ado_children,
         CN_conflict_flag = clone_summary$CN_conflict_flag,
+        is_resolved = clone_summary$is_resolved,
+        inference_source = clone_summary$inference_source,
+        resolution_status = clone_summary$resolution_status,
         stringsAsFactors = FALSE
       )
 
@@ -1796,6 +3349,16 @@ infer_clones <- function(
         utils::write.csv(clone_summary,
                          file = file.path(out_dir, paste0("step6_final_clones_summary_", sample_tag, ".csv")),
                          row.names = FALSE, quote = TRUE)
+        clone_audit <- list(error_model = error_model, split_evidence = split_evidence,
+          cn_split_evidence = cn_split_evidence,
+          model = if (isTRUE(joint_inference)) anchor_free_model else NULL,
+          assignments = cell_to_group, clone_summary = clone_summary,
+          metadata = list(engine = inference_source, correction = "No hypothesis tests; penalized model selection",
+            read_count_source = if (is.null(ad_name)) "rounded_VAF_times_DP" else ad_name,
+            joint_inference = joint_inference, split_penalty = delta_ll_merge_threshold,
+            min_cells = min_cells_group, candidate_min_cells = clone_candidate_min_cells,
+            resolution_jaccard_min = clone_resolution_jaccard_min))
+        save(clone_audit, file = file.path(out_dir, paste0("clone_audit_", sample_tag, ".Rda")))
         utils::write.csv(merge_log,
                          file = file.path(out_dir, paste0("step6_merge_log_", sample_tag, ".csv")),
                          row.names = FALSE, quote = TRUE)
@@ -1949,11 +3512,54 @@ infer_clones <- function(
           }
 
           parse_variant_id <- function(variant_ids) {
-            parts <- strsplit(variant_ids, "_", fixed = TRUE)
-            chrom <- vapply(parts, function(x) if (length(x) >= 1) x[1] else NA_character_, character(1))
-            pos <- vapply(parts, function(x) if (length(x) >= 2) suppressWarnings(as.integer(x[2])) else NA_integer_, integer(1))
-            ref <- vapply(parts, function(x) if (length(x) >= 4) x[4] else NA_character_, character(1))
-            alt <- vapply(parts, function(x) if (length(x) >= 5) x[5] else NA_character_, character(1))
+            if (!length(variant_ids)) {
+              return(data.frame(variant_id = character(), chrom = character(),
+                                pos = integer(), ref = character(), alt = character(),
+                                stringsAsFactors = FALSE))
+            }
+            parse_one <- function(id) {
+              if (is.na(id) || !nzchar(id)) {
+                return(c(chrom = NA_character_, pos = NA_character_, ref = NA_character_, alt = NA_character_))
+              }
+              delimiter <- if (grepl(":", id, fixed = TRUE)) ":" else "_"
+              fields <- strsplit(id, delimiter, fixed = TRUE)[[1]]
+              chrom <- if (length(fields) >= 1L) fields[1] else NA_character_
+              pos <- if (length(fields) >= 2L) fields[2] else NA_character_
+              ref <- alt <- NA_character_
+              if (delimiter == ":") {
+                if (length(fields) >= 4L) {
+                  ref <- fields[3]
+                  alt <- fields[4]
+                } else if (length(fields) >= 3L && grepl("/", fields[3], fixed = TRUE)) {
+                  alleles <- strsplit(fields[3], "/", fixed = TRUE)[[1]]
+                  ref <- alleles[1]
+                  if (length(alleles) >= 2L) alt <- alleles[2]
+                }
+              } else if (length(fields) >= 5L) {
+                # Legacy ANNOVAR-style chromosome_start_end_ref_alt key.
+                ref <- fields[length(fields) - 1L]
+                alt <- fields[length(fields)]
+              } else if (length(fields) >= 4L) {
+                # Compact chromosome_position_ref_alt key.
+                ref <- fields[3]
+                alt <- fields[4]
+              } else if (length(fields) >= 3L && grepl("/", fields[3], fixed = TRUE)) {
+                alleles <- strsplit(fields[3], "/", fixed = TRUE)[[1]]
+                ref <- alleles[1]
+                if (length(alleles) >= 2L) alt <- alleles[2]
+              }
+              chrom <- if (!is.na(chrom) && nzchar(chrom)) {
+                paste0("chr", sub("^chr", "", chrom, ignore.case = TRUE))
+              } else {
+                NA_character_
+              }
+              c(chrom = chrom, pos = pos, ref = ref, alt = alt)
+            }
+            parsed <- t(vapply(variant_ids, parse_one, character(4)))
+            chrom <- parsed[, "chrom"]
+            pos <- suppressWarnings(as.integer(parsed[, "pos"]))
+            ref <- parsed[, "ref"]
+            alt <- parsed[, "alt"]
             data.frame(variant_id = variant_ids, chrom = chrom, pos = pos, ref = ref, alt = alt, stringsAsFactors = FALSE)
           }
 
@@ -2006,19 +3612,15 @@ infer_clones <- function(
             if (g == 0L) return("WT")
             if (g == 1L) return("HET")
             if (g == 2L) return("HOM")
+            if (g == 4L) return("HOMDEL")
             "MISSING"
           }
 
-          final_label_for_variant <- function(g, cn_state) {
-            if (cn_state == "CN0") return("DEL")
-            if (cn_state == "CN1") {
-              if (g == 2L) return("LOH")
-              if (g == 0L) return("LOH_REF")
-              if (g == 1L) return("HET")
-              return("MISSING")
-            }
-            genotype_label(g)
-          }
+          # Allele state from the clone genotype and clone-level copy number:
+          # LOH only when the mutant allele is kept and the reference allele is
+          # lost (HOM at one copy = LOH; HOM at two copies = CN LOH). A deletion
+          # in a clone that never had the mutation is DEL, not LOH.
+          final_label_for_variant <- function(g, cn_state) .clone_variant_label(g, cn_state)
 
           group_tbl <- group_to_clone
           assign_tbl <- cell_to_group
@@ -2026,9 +3628,14 @@ infer_clones <- function(
             return(NULL)
           }
 
-          group_tbl <- group_tbl[group_tbl$clone_id_final != "unassigned_low_quality", , drop = FALSE]
-          true_groups <- group_tbl[group_tbl$is_true_group, , drop = FALSE]
-          ado_groups <- group_tbl[!group_tbl$is_true_group, , drop = FALSE]
+          # which() prevents NA logical indices from creating phantom plot rows.
+          group_tbl <- group_tbl[which(group_tbl$clone_id_final %in% clone_summary$clone_id_final), , drop = FALSE]
+          true_groups <- group_tbl[which(group_tbl$is_true_group %in% TRUE), , drop = FALSE]
+          ado_groups <- group_tbl[which(group_tbl$is_true_group %in% FALSE), , drop = FALSE]
+          if (anyDuplicated(true_groups$clone_id_final) ||
+              !setequal(true_groups$clone_id_final, clone_summary$clone_id_final)) {
+            stop("Plot clone IDs do not match the final clone summary")
+          }
           if (!nrow(true_groups)) return(NULL)
 
           true_sizes <- suppressWarnings(as.numeric(true_groups$n_cells))
@@ -2048,7 +3655,10 @@ infer_clones <- function(
           true_groups$y <- packed_true$y
           true_groups$r <- packed_true$r
 
-          true_groups$color <- grDevices::hcl.colors(nrow(true_groups), palette = "Pastel 1")
+          clone_plot_palette <- getOption("cellsync.clone_plot.palette", NULL)
+          true_groups$color <- if (is.character(clone_plot_palette) && length(clone_plot_palette)) {
+            rep(clone_plot_palette, length.out = nrow(true_groups))
+          } else grDevices::hcl.colors(nrow(true_groups), palette = "Pastel 1")
 
           rd_plot <- as.data.frame(SummarizedExperiment::rowData(sce))
           gene_col_sce <- if ("Gene.refGene" %in% colnames(rd_plot)) "Gene.refGene" else if ("Gene" %in% colnames(rd_plot)) "Gene" else NA_character_
@@ -2117,7 +3727,7 @@ infer_clones <- function(
           }
 
           plot_df_all <- S4Vectors::metadata(sce)$variant_plot_df
-          if (length(loh_genes) && !is.null(plot_df_all) && nrow(plot_df_all)) {
+          if (!isTRUE(joint_inference) && length(loh_genes) && !is.null(plot_df_all) && nrow(plot_df_all)) {
             pdf <- as.data.frame(plot_df_all, stringsAsFactors = FALSE)
             if ("Sample" %in% colnames(pdf)) {
               pdf <- pdf[pdf$Sample %in% sample_ids, , drop = FALSE]
@@ -2384,20 +3994,43 @@ infer_clones <- function(
             vid
           }
 
-          compute_cn_state <- function(vid, cell_ids, min_cells = 20) {
+          compute_cn_state <- function(vid, cell_ids, min_cells = 10) {
+            # Clone-level copy number at the locus: the clone median of per-cell
+            # values, accepted only when its 95% interval sits inside one state
+            # (per-cell amplicon CN is too noisy for a per-cell majority vote).
+            # Falls back to the chromosome arm when the locus is unresolved.
+            out <- list(state = "uncertain", conf = NA_real_, n_obs = 0L)
             cn_vals <- variant_cn_by_cell[[vid]]
-            if (is.null(cn_vals)) return(list(state = "uncertain", conf = NA_real_, n_obs = 0))
-            vals <- cn_vals[cell_ids]
-            vals <- vals[is.finite(vals)]
-            n_obs <- length(vals)
-            if (n_obs < min_cells) return(list(state = "uncertain", conf = NA_real_, n_obs = n_obs))
-            state <- ifelse(vals < 0.5, "CN0",
-                            ifelse(vals < 1.5, "CN1",
-                                   ifelse(vals < 2.6, "CN2", "CN3P")))
-            tab <- table(state)
-            state_mode <- names(tab)[which.max(tab)]
-            conf <- max(tab) / n_obs
-            list(state = state_mode, conf = conf, n_obs = n_obs)
+            if (!is.null(cn_vals)) {
+              res <- .clone_cn_state_from_values(cn_vals[cell_ids], min_cells = min_cells)
+              out <- list(state = res$state, conf = res$conf, n_obs = res$n_obs)
+            }
+            if (identical(out$state, "uncertain")) {
+              idx <- variant_loci_map[vid]
+              arm <- if (length(idx) && !is.na(idx)) variant_loci$arm_label[idx] else NA_character_
+              if (!is.na(arm) && arm %in% rownames(arm_cn_plot)) {
+                res <- .clone_cn_state_from_values(
+                  arm_cn_plot[arm, intersect(cell_ids, colnames(arm_cn_plot))], min_cells = min_cells)
+                if (!identical(res$state, "uncertain")) {
+                  out <- list(state = res$state, conf = res$conf, n_obs = res$n_obs)
+                }
+              }
+            }
+            out
+          }
+
+          clone_mixture_check <- function(vid, g, cell_ids) {
+            none <- list(flag = FALSE, kind = "")
+            if (!isTRUE(mixture_flag)) return(none)
+            vi <- match(vid, rownames(DP_mat))
+            if (is.na(vi)) return(none)
+            cols <- match(cell_ids, colnames(DP_mat))
+            cols <- cols[!is.na(cols)]
+            if (!length(cols)) return(none)
+            em <- error_model[match(vid, error_model$variant_id), , drop = FALSE]
+            .clone_mixture_flag(AD_mat[vi, cols], DP_mat[vi, cols], read_callable[vi, cols], g,
+              drop_alt_high = if (nrow(em) && is.finite(em$drop_alt_high)) em$drop_alt_high else 0.1,
+              drop_ref_high = if (nrow(em) && is.finite(em$drop_ref_high)) em$drop_ref_high else 0.1)
           }
 
           support_in_clone <- function(vid, cell_ids) {
@@ -2427,7 +4060,7 @@ infer_clones <- function(
             )
           }
 
-          hom_call_frac_min <- 0.70
+          hom_call_frac_min <- 0.85
           hom_call_min_votes_clone <- 3L
           hom_call_min_votes_cell <- 2L
 
@@ -2613,6 +4246,7 @@ infer_clones <- function(
                 x_max <- sqrt(max(eff_r^2 - y^2, 0))
                 if (!isTRUE(is.finite(x_max)) || x_max <= 0) next
                 x_start <- -x_max + if (iy %% 2L == 0L) r_use else 0
+                if (x_start > x_max) next
                 x_seq <- seq(x_start, x_max, by = step_x)
                 if (!length(x_seq)) next
                 pts[[ptr]] <- cbind(x = x_seq, y = rep(y, length(x_seq)))
@@ -2696,7 +4330,7 @@ infer_clones <- function(
                     loh_subtype <- "LOH"
                   }
                   if (loh_subtype == "LOH") {
-                    if (cn_info$state %in% c("CN0", "CN1")) {
+                    if (cn_info$state == "CN1") {
                       loh_subtype <- "LOH_DEL"
                     } else if (cn_info$state == "CN2") {
                       loh_subtype <- "LOH_CN"
@@ -2730,6 +4364,7 @@ infer_clones <- function(
                   support_evaluable_cells = as.integer(support$n_evaluable),
                   support_threshold = as.integer(min_cells_group),
                   is_subclonal = subclonal_fallback,
+                  mixture_kind = "",
                   stringsAsFactors = FALSE
                 )
                 loh_lines <<- c(loh_lines, line)
@@ -2738,12 +4373,31 @@ infer_clones <- function(
               idx <- analysis_index[vid]
               if (length(idx) == 0 || is.na(idx) || idx > length(gvec)) return()
               g <- gvec[idx]
+              # Multiallelic site: a clone HOM for one allele is WT for the others,
+              # so a missing call there is shown as WT, not MISSING.
+              if (is.na(g) || g == 3L) {
+                site <- sub("^([^:]+:[^:]+):.*$", "\\1", vid)
+                sib <- setdiff(names(analysis_index)[sub("^([^:]+:[^:]+):.*$", "\\1", names(analysis_index)) == site], vid)
+                sib_idx <- analysis_index[sib]
+                sib_idx <- sib_idx[!is.na(sib_idx) & sib_idx <= length(gvec)]
+                if (length(sib_idx) && any(gvec[sib_idx] == 2L, na.rm = TRUE)) g <- 0L
+              }
               cn_info <- compute_cn_state(vid, cell_ids)
               cn_state <- cn_info$state
               final_label <- final_label_for_variant(g, cn_state)
+              # One copy cannot carry a heterozygous call: if the clone is HET for another
+              # variant in the same gene, the CN1 estimate at this amplicon is noise, so WT stays WT.
+              if (identical(final_label, "DEL")) {
+                same_gene <- setdiff(names(analysis_index)[vapply(names(analysis_index), function(v) identical(get_gene_label(v), get_gene_label(vid)), logical(1))], vid)
+                gi <- analysis_index[same_gene]; gi <- gi[!is.na(gi) & gi <= length(gvec)]
+                if (length(gi) && any(gvec[gi] == 1L, na.rm = TRUE)) final_label <- "WT"
+              }
+              mix <- clone_mixture_check(vid, g, cell_ids)
+              if (isTRUE(mix$flag)) final_label <- "MIXED"
+              if (vid %in% names(clone_fit_rows_plot) && !isTRUE(clone_fit_rows_plot[[vid]])) short_var <- paste0(short_var, " [p]")
               support <- support_in_clone(vid, cell_ids)
               subclonal_flag <- is.finite(support$n_support) && support$n_support >= min_cells_group
-              subclonal_fallback <- final_label %in% c("WT", "MISSING") && subclonal_flag
+              subclonal_fallback <- !isTRUE(joint_inference) && final_label %in% c("WT", "MISSING") && subclonal_flag
               if (subclonal_fallback) {
                 final_label <- support_label(support)
               }
@@ -2769,6 +4423,7 @@ infer_clones <- function(
                 support_evaluable_cells = as.integer(support$n_evaluable),
                 support_threshold = as.integer(min_cells_group),
                 is_subclonal = subclonal_fallback,
+                mixture_kind = if (isTRUE(mix$flag)) mix$kind else "",
                 stringsAsFactors = FALSE
               )
               if (final_label != "WT" && final_label != "MISSING") {
@@ -2827,7 +4482,7 @@ infer_clones <- function(
           for (i in seq_len(nrow(group_tbl))) {
             gid <- group_tbl$group_id_step5[i]
             key <- group_tbl$key[i]
-            group_cells <- as.character(assign_tbl$cell_id[assign_tbl$group_id_step5 == gid])
+            group_cells <- as.character(assign_tbl$cell_id[which(assign_tbl$group_id_step5 %in% gid)])
             group_cells <- intersect(group_cells, colnames(arm_cn_plot))
             arm_cn_all <- rep(NA_real_, nrow(arm_cn_plot))
             if (length(group_cells) > 0) {
@@ -2876,7 +4531,7 @@ infer_clones <- function(
 
           true_groups$clone_n <- clone_size[true_groups$clone_id_final]
           true_groups$clone_key <- clone_key[true_groups$clone_id_final]
-          true_groups$clone_num <- seq_len(nrow(true_groups))
+          true_groups$clone_num <- as.character(seq_len(nrow(true_groups)))
           clone_num_map <- setNames(true_groups$clone_num, true_groups$clone_id_final)
           clone_protein_z <- NULL
           protein_is_zscore <- isTRUE(protein_zscore)
@@ -3057,7 +4712,7 @@ infer_clones <- function(
             }
           }
 
-          circle_scale <- suppressWarnings(as.numeric(getOption("scynergy.clone_plot.circle_scale", 1.18))[1])
+          circle_scale <- suppressWarnings(as.numeric(getOption("cellsync.clone_plot.circle_scale", 1.18))[1])
           if (!isTRUE(is.finite(circle_scale)) || circle_scale <= 0) circle_scale <- 1
           if (!isTRUE(all(is.finite(circles$r)))) {
             circles$r[!is.finite(circles$r)] <- 0
@@ -3069,7 +4724,8 @@ infer_clones <- function(
               "sample", "clone_id_final", "n_cells", "variant_id", "category", "gene", "short_variant",
               "genotype", "final_label", "cn_state", "cn_conf", "cn_n",
               "het_in_cn1", "region_id", "alt_loss_evidence", "loh_marker_conflict",
-              "support_cells", "support_evaluable_cells", "support_threshold", "is_subclonal"
+              "support_cells", "support_evaluable_cells", "support_threshold", "is_subclonal",
+              "mixture_kind"
             )
             detail_cols <- detail_cols[detail_cols %in% colnames(clone_detail)]
             clone_detail <- clone_detail[, detail_cols, drop = FALSE]
@@ -3137,11 +4793,34 @@ infer_clones <- function(
             }
 
             geno_mat <- matrix(
-              "WT",
+              "MISSING",
               nrow = length(clone_ids_order),
               ncol = length(mut_keys),
               dimnames = list(as.character(clone_nums), mut_keys)
             )
+            # WT requires an observed reference genotype; absence of an annotation
+            # is not evidence of reference reads.
+            for (r in seq_along(clone_ids_order)) {
+              cid <- clone_ids_order[r]
+              g <- suppressWarnings(as.integer(strsplit(clone_key[[cid]], "|", fixed = TRUE)[[1]]))
+              for (j in seq_along(mut_keys)) {
+                vid <- sub("^[^:]+::", "", mut_keys[j])
+                vi <- match(vid, analysis_variants)
+                support <- support_in_clone(vid, assign_tbl$cell_id[assign_tbl$clone_id_final == cid])
+                if (!is.na(vi) && vi <= length(g) && g[vi] %in% 4L) {
+                  geno_mat[r, j] <- "HOMDEL"
+                } else if (!is.na(vi) && vi <= length(g) && support$n_evaluable > 0 && g[vi] %in% 0:2) {
+                  geno_mat[r, j] <- c("WT", "HET", "HOM")[g[vi] + 1L]
+                } else if (!is.na(vi) && vi <= length(g)) {
+                  # Multiallelic site: cells HOM for another allele are not callable for this
+                  # one, but the clone is WT for it by construction.
+                  site_v <- sub("^([^:]+:[^:]+):.*$", "\\1", analysis_variants)
+                  sib <- setdiff(which(site_v == site_v[vi]), vi)
+                  sib <- sib[sib <= length(g)]
+                  if (length(sib) && any(g[sib] == 2L, na.rm = TRUE)) geno_mat[r, j] <- "WT"
+                }
+              }
+            }
             if (!is.null(detail_df) && nrow(detail_df) > 0 && length(mut_keys)) {
               for (i in seq_len(nrow(detail_df))) {
                 rid <- detail_df$mut_key[i]
@@ -3150,8 +4829,12 @@ infer_clones <- function(
                 rpos <- match(cid, clone_ids_order)
                 cpos <- match(rid, mut_keys)
                 if (!is.na(rpos) && !is.na(cpos)) {
+                  if (geno_mat[rpos, cpos] == "MISSING" && !identical(detail_df$final_label[i], "HOMDEL")) next
                   lbl <- detail_df$final_label[i]
-                  if (is.na(lbl) || lbl == "") lbl <- "WT"
+                  if (is.na(lbl) || lbl == "") lbl <- "MISSING"
+                  if (grepl("^LOH", toupper(detail_df$category[i]))) {
+                    lbl <- paste(lbl, geno_mat[rpos, cpos], sep = "\n")
+                  }
                   geno_mat[rpos, cpos] <- lbl
                 }
               }
@@ -3188,15 +4871,22 @@ infer_clones <- function(
               protein_is_zscore = protein_is_zscore,
               protein_labels = protein_labels,
               row_labels = as.character(clone_nums),
+              row_candidates = !clone_summary$is_resolved[match(clone_ids_order, clone_summary$clone_id_final)],
+              has_subclonal_labels = !is.null(detail_df) && "is_subclonal" %in% names(detail_df) && any(detail_df$is_subclonal, na.rm = TRUE),
               row_colors = as.character(true_groups$color),
               col_labels = mut_order,
               cn_centered = cn_centered,
               cn_label = "CN segments"
             )
+            plot_audit <- list(clone_ids = clone_ids_order, row_labels = clone_nums,
+              genotype = geno_mat, cn_centered = cn_centered,
+              missing_color = "#E0E0E0", neutral_cn_color = "#FFFFFF")
+            stopifnot(!anyNA(clone_ids_order), !anyDuplicated(clone_ids_order),
+                      setequal(clone_ids_order, clone_summary$clone_id_final))
           }
 
           umap_panel_data <- NULL
-          if (nrow(true_groups) > 0) {
+          if (isTRUE(getOption("cellsync.clone_plot.include_umap", FALSE)) && nrow(true_groups) > 0) {
             tumor_cells_umap <- unique(as.character(assign_tbl$cell_id))
             tumor_cells_umap <- tumor_cells_umap[!is.na(tumor_cells_umap) & nzchar(tumor_cells_umap)]
             tumor_idx_umap <- match(tumor_cells_umap, colnames(sce))
@@ -3217,7 +4907,7 @@ infer_clones <- function(
               cfg_umap$cluster_max_features <- cfg_umap$cluster_max_features %||% 200L
               umap_n_neighbors_default <- min(15L, max(2L, length(tumor_idx_umap) - 1L))
               umap_n_neighbors_max <- max(2L, length(tumor_idx_umap) - 1L)
-              umap_n_neighbors_opt <- getOption("scynergy.clone_plot.umap_n_neighbors", NULL)
+              umap_n_neighbors_opt <- getOption("cellsync.clone_plot.umap_n_neighbors", NULL)
               if (!is.null(umap_n_neighbors_opt)) {
                 umap_n_neighbors_opt <- suppressWarnings(as.integer(round(as.numeric(umap_n_neighbors_opt)[1])))
               }
@@ -3226,7 +4916,7 @@ infer_clones <- function(
               } else {
                 cfg_umap$umap_n_neighbors <- umap_n_neighbors_default
               }
-              umap_min_dist_opt <- getOption("scynergy.clone_plot.umap_min_dist", NULL)
+              umap_min_dist_opt <- getOption("cellsync.clone_plot.umap_min_dist", NULL)
               if (!is.null(umap_min_dist_opt)) {
                 umap_min_dist_opt <- suppressWarnings(as.numeric(umap_min_dist_opt)[1])
               }
@@ -3302,11 +4992,15 @@ infer_clones <- function(
               }
             }
           }
-          text_scale <- 2
+          # Figure-panel mode: options(cellsync.clone_plot.figure = list(dims = c(w, h), ...))
+          # renders one panel at its final printed size with fixed margins in inches, so
+          # text is not shrunk when panels are assembled into a multi-panel figure.
+          fig_opts <- getOption("cellsync.clone_plot.figure", NULL)
+          text_scale <- fig_opts$text_scale %||% 1.2
           gap_scale <- 0.2
-          bottom_col_label_scale <- 1.8
+          bottom_col_label_scale <- fig_opts$col_label_scale %||% 1.8
           bottom_title_scale <- 1.8
-          clone_number_scale <- 1.6
+          clone_number_scale <- fig_opts$clone_number_scale %||% 1.6
 
           draw_genotype_chart <- function(chart) {
             if (is.null(chart) || is.null(chart$geno)) return(invisible(NULL))
@@ -3326,7 +5020,7 @@ infer_clones <- function(
             }
             row_highlight_alpha <- 0.5
 
-            label_levels <- c("WT", "HET", "HOM", "SUBCLONAL", "LOH", "CN LOH", "LOH_DEL", "LOH_CN", "LOH_REF", "DEL", "MISSING")
+            label_levels <- c("WT", "HET", "HOM", "SUBCLONAL", "LOH", "CN LOH", "LOH_DEL", "LOH_CN", "LOH_REF", "DEL", "HOMDEL", "MIXED", "MISSING")
             label_colors <- c(
               WT = "white",
               HET = "#FDD49E",
@@ -3338,8 +5032,15 @@ infer_clones <- function(
               LOH_CN = "#9ECAE1",
               LOH_REF = "#C6DBEF",
               DEL = "#3182BD",
+              HOMDEL = "#08519C",
+              MIXED = "#BCBDDC",
               MISSING = "#E0E0E0"
             )
+            configured_label_colors <- getOption("cellsync.clone_plot.genotype_colors", NULL)
+            if (is.character(configured_label_colors) && !is.null(names(configured_label_colors))) {
+              use <- intersect(names(configured_label_colors), names(label_colors))
+              label_colors[use] <- configured_label_colors[use]
+            }
 
             cn_strip <- chart$cn_centered
             if (!is.null(cn_strip)) {
@@ -3350,11 +5051,11 @@ infer_clones <- function(
             n_col_total <- n_col + n_protein_cols + if (has_cn) 1 else 0
             if (!n_col_total) return(invisible(NULL))
             protein_pal <- if (n_protein_cols > 0) {
-              grDevices::colorRampPalette(c("#2166AC", "#BDBDBD", "#B2182B"))(201)
+              grDevices::colorRampPalette(c(getOption("cellsync.clone_plot.low", "#2166AC"), "#BDBDBD", getOption("cellsync.clone_plot.high", "#B2182B")))(201)
             } else {
               NULL
             }
-            cn_pal <- if (has_cn) grDevices::colorRampPalette(c("#2166AC", "#F7F7F7", "#B2182B"))(201) else NULL
+            cn_pal <- if (has_cn) grDevices::colorRampPalette(c(getOption("cellsync.clone_plot.low", "#2166AC"), "#F7F7F7", getOption("cellsync.clone_plot.high", "#B2182B")))(201) else NULL
             protein_is_zscore <- isTRUE(chart$protein_is_zscore)
             protein_col_ranges <- vector("list", n_protein_cols)
             if (n_protein_cols > 0 && !isTRUE(protein_is_zscore) && !is.null(prot_z)) {
@@ -3369,7 +5070,7 @@ infer_clones <- function(
             }
             col_widths <- rep(1, n_col_total)
             if (has_cn && n_col_total >= 1) {
-              col_widths[n_col_total] <- 6.0
+              col_widths[n_col_total] <- fig_opts$cn_col_width %||% 3.5
             }
             cn_chr_labels <- character(0)
             cn_chr_centers <- numeric(0)
@@ -3407,9 +5108,10 @@ infer_clones <- function(
                 x_mid <- x_centers[j]
                 if (j <= n_col) {
                   val <- as.character(mat[i, j])
-                  if (is.na(val) || !nzchar(val) || !(val %in% names(label_colors))) val <- "WT"
+                  color_key <- sub("\n.*$", "", val)
+                  if (is.na(val) || !nzchar(val) || !(color_key %in% names(label_colors))) val <- color_key <- "MISSING"
                   rect(x_left, y_bottom, x_right, y_top,
-                       col = label_colors[[val]], border = "grey70", lwd = 0.4)
+                       col = label_colors[[color_key]], border = "grey70", lwd = 0.4)
                   text(x_mid, n_row - i + 1, val, cex = 0.55 * text_scale, font = 2)
                 } else if (j <= (n_col + n_protein_cols)) {
                   p_idx <- j - n_col
@@ -3466,7 +5168,8 @@ infer_clones <- function(
               rect(0, y_bottom, sum(col_widths), y_top,
                    col = NA,
                    border = grDevices::adjustcolor(row_cols[i], alpha.f = 0.7),
-                   lwd = 3.9)
+                   lwd = 3.9,
+                   lty = if (!is.null(chart$row_candidates) && isTRUE(chart$row_candidates[i])) 2 else 1)
             }
 
             axis(2, at = seq_len(n_row), labels = FALSE, las = 2, cex.axis = 0.7, tick = FALSE)
@@ -3477,7 +5180,7 @@ infer_clones <- function(
               y = y_at,
               labels = rev(chart$row_labels),
               adj = c(1, 0.5),
-              col = label_cols_rev,
+              col = "black",
               cex = 0.75 * text_scale,
               font = 2,
               xpd = NA
@@ -3492,6 +5195,14 @@ infer_clones <- function(
             wrapped_labels <- vapply(col_labels, function(lbl) {
               lbl_parts <- strsplit(lbl, "\n", fixed = TRUE)[[1]]
               wrapped_parts <- unlist(lapply(lbl_parts, function(part) {
+                # strwrap does not split long genomic-coordinate tokens.
+                words <- strsplit(part, " ", fixed = TRUE)[[1]]
+                words <- vapply(words, function(word) {
+                  if (nchar(word) <= wrap_width) return(word)
+                  ii <- seq.int(1L, nchar(word), by = wrap_width)
+                  paste(substring(word, ii, pmin(ii + wrap_width - 1L, nchar(word))), collapse = "\n")
+                }, character(1))
+                part <- paste(words, collapse = " ")
                 sp <- strwrap(part, width = wrap_width)
                 if (!length(sp)) "" else sp
               }), use.names = FALSE)
@@ -3504,13 +5215,20 @@ infer_clones <- function(
             label_y <- usr[3] - (0.06 * gap_scale) * diff(usr[3:4])
             labels_main <- wrapped_labels
             if (has_cn && n_col_total >= 1L) labels_main[n_col_total] <- ""
+            label_cex <- 0.45 * text_scale * bottom_col_label_scale
+            label_width <- vapply(strsplit(labels_main, "\n", fixed = TRUE), function(lines) {
+              if (!length(lines)) return(0)
+              max(strwidth(lines, cex = label_cex, font = 2), na.rm = TRUE)
+            }, numeric(1))
+            fit_ratio <- ((fig_opts$label_fill %||% 0.88) * col_widths) / pmax(label_width, 1e-8)
+            label_cex <- label_cex * min(1, fit_ratio)
             text(
               x = x_centers,
               y = label_y,
               labels = labels_main,
               adj = c(0.5, 1),
               xpd = NA,
-              cex = 0.45 * text_scale * bottom_col_label_scale,
+              cex = label_cex,
               font = 2
             )
             if (has_cn && n_col_total >= 1L) {
@@ -3522,23 +5240,57 @@ infer_clones <- function(
               cn_right <- x_edges[cn_col_idx + 1L]
               x_chr <- cn_left + ((cn_chr_centers - 0.5) / ncol(cn_strip)) * (cn_right - cn_left)
               chr_label_y <- usr[3] - (0.029 * gap_scale) * diff(usr[3:4])
+              chr_cex <- 0.32 * text_scale * bottom_col_label_scale
+              if (!is.null(fig_opts$chr_cex)) {
+                # Fixed legible size; keep only labels that fit without overlap.
+                chr_cex <- fig_opts$chr_cex
+                w_chr <- strwidth(cn_chr_labels, cex = chr_cex, font = 2)
+                keep <- logical(length(x_chr))
+                # Start after the right edge of the last variant label so the two cannot touch.
+                last <- cn_left
+                if (n_col_total >= 2L) {
+                  prev <- strsplit(labels_main[n_col_total - 1L], "\n", fixed = TRUE)[[1]]
+                  if (length(prev)) last <- max(last, x_centers[n_col_total - 1L] + max(strwidth(prev, cex = label_cex, font = 2)) / 2)
+                }
+                if (!is.null(fig_opts$chr_set)) {
+                  pref <- cn_chr_labels %in% as.character(fig_opts$chr_set)
+                  x_chr <- x_chr[pref]; cn_chr_labels <- cn_chr_labels[pref]; w_chr <- w_chr[pref]
+                  keep <- keep[pref]
+                }
+                for (q in seq_along(x_chr)) {
+                  if (x_chr[q] - w_chr[q] / 2 > last + 0.25 * w_chr[q]) { keep[q] <- TRUE; last <- x_chr[q] + w_chr[q] / 2 }
+                }
+                x_chr <- x_chr[keep]; cn_chr_labels <- cn_chr_labels[keep]
+              } else if (length(x_chr) > 1L) {
+                chr_cex <- chr_cex * min(1, 0.85 * min(diff(x_chr)) /
+                  max(strwidth(cn_chr_labels, cex = chr_cex, font = 2)))
+              }
               text(
                 x = x_chr,
                 y = chr_label_y,
                 labels = cn_chr_labels,
                 adj = c(0.5, 1),
                 xpd = NA,
-                cex = 0.32 * text_scale * bottom_col_label_scale,
+                cex = chr_cex,
                 font = 2
               )
             }
             max_label_lines <- max(vapply(strsplit(wrapped_labels, "\n", fixed = TRUE), length, integer(1)), 1L)
-            has_subclonal <- length(chart$col_labels) > 0 &&
-              any(grepl("*", chart$col_labels, fixed = TRUE), na.rm = TRUE)
+            # A stop-codon '*' is not a subclonal annotation.
+            has_subclonal <- isTRUE(chart$has_subclonal_labels)
             if (isTRUE(has_subclonal)) {
               mtext("* = subclonal variant", side = 3, line = 0.2, adj = 1, cex = 0.55 * text_scale, font = 2)
             }
-            mtext("Clone ID", side = 2, line = 3, cex = 0.7 * text_scale, font = 2)
+            if (any(chart$row_candidates %in% TRUE)) {
+              mtext("Dashed outline = candidate clone", side = 3,
+                    line = if (has_subclonal) 1 else 0.2, adj = 1,
+                    cex = 0.55 * text_scale, font = 2, col = "black")
+            }
+            if (any(grepl("[p]", chart$col_labels, fixed = TRUE))) {
+              mtext("[p] = passenger, not used to define clones", side = 3, line = 0.2, adj = 0,
+                    cex = 0.55 * text_scale, font = 2, col = "black")
+            }
+            mtext("Clone ID", side = 2, line = fig_opts$clone_id_line %||% 3, cex = 0.7 * text_scale, font = 2)
           }
 
           draw_child_table <- function(tbl) {
@@ -3636,7 +5388,7 @@ infer_clones <- function(
           plot_circles <- function(file, width, height, type = c("pdf", "png")) {
             type <- match.arg(type)
             has_chart <- !is.null(chart_data)
-            has_umap <- isTRUE(getOption("scynergy.clone_plot.include_umap", TRUE)) && !is.null(umap_panel_data) && nrow(umap_panel_data) > 0
+            has_umap <- isTRUE(getOption("cellsync.clone_plot.include_umap", FALSE)) && !is.null(umap_panel_data) && nrow(umap_panel_data) > 0
             n_chart_rows <- if (isTRUE(has_chart) && !is.null(chart_data$geno)) nrow(chart_data$geno) else 0L
             n_chart_rows <- suppressWarnings(as.integer(n_chart_rows))
             if (!isTRUE(is.finite(n_chart_rows)) || n_chart_rows < 0L) n_chart_rows <- 0L
@@ -3691,9 +5443,12 @@ infer_clones <- function(
               height <- max(height, circle_panel_height_in + chart_panel_height_in)
             }
 
-            dims <- .cap_plot_dims(width, height, max_width = 16, max_height = 20)
+            # Optional page cap, e.g. options(cellsync.clone_plot.max_dims = c(9, 6)).
+            max_dims <- getOption("cellsync.clone_plot.max_dims", c(16, 20))
+            dims <- .cap_plot_dims(width, height, max_width = max_dims[1], max_height = max_dims[2])
             width <- dims$width
             height <- dims$height
+            if (!is.null(fig_opts$dims)) { width <- fig_opts$dims[1]; height <- fig_opts$dims[2] }
             if (type == "pdf") {
               grDevices::pdf(file, width = width, height = height)
             } else {
@@ -3709,15 +5464,17 @@ infer_clones <- function(
               y_span <- y_max - y_min
               if (!isTRUE(is.finite(x_span)) || x_span <= 0) x_span <- 1
               if (!isTRUE(is.finite(y_span)) || y_span <= 0) y_span <- 1
-              xlim_use <- c(x_min - 0.05 * x_span, x_max + 0.35 * x_span)
-              ylim_use <- c(y_min, y_max + 0.10 * y_span)
+              xlim_use <- if (is.null(fig_opts)) c(x_min - 0.05 * x_span, x_max + 0.35 * x_span) else c(x_min - 0.02 * x_span, x_max + 0.02 * x_span)
+              ylim_use <- if (is.null(fig_opts)) c(y_min, y_max + 0.10 * y_span) else c(y_min - 0.02 * y_span, y_max + 0.02 * y_span)
               plot(NA, xlim = xlim_use, ylim = ylim_use, asp = 1, axes = FALSE, xlab = "", ylab = "")
               for (i in seq_len(nrow(circles))) {
+                candidate_plot_ids <- as.character(clone_num_map[clone_summary$clone_id_final[!clone_summary$is_resolved]])
                 symbols(circles$x[i], circles$y[i], circles$r[i], inches = FALSE,
                         add = TRUE,
                         bg = circles$fill[i],
                         fg = circles$border[i] %||% "black",
-                        lwd = circles$line[i])
+                        lwd = circles$line[i],
+                        lty = if (isTRUE(circles$is_parent[i]) && circles$label[i] %in% candidate_plot_ids) 2 else 1)
               }
               parent_idx <- which(circles$is_parent & !is.na(circles$label) & nzchar(circles$label))
               if (length(parent_idx)) {
@@ -3731,12 +5488,11 @@ infer_clones <- function(
             }
 
             if (has_chart) {
-              chart_bottom_mar <- if (height <= 4) {
-                5.6 + 1.6 * n_label_lines
-              } else {
-                8.0 + 1.6 * n_label_lines
-              }
-              chart_mar <- c(chart_bottom_mar, 4, 0.12 * gap_scale, 1)
+              # Horizontal wrapped labels need a small line-based margin.
+              # The former 8+ line margin exceeded the whole chart panel for
+              # two-clone samples and left excessive blank space for others.
+              chart_bottom_mar <- 1 + 1.2 * n_label_lines
+              chart_mar <- c(chart_bottom_mar, 4, 1.5, 1)
               if (height < (circle_panel_height_in + chart_panel_height_in)) {
                 scale <- height / (circle_panel_height_in + chart_panel_height_in)
                 circle_h <- circle_panel_height_in * scale
@@ -3757,6 +5513,17 @@ infer_clones <- function(
                 draw_umap_panel(umap_panel_data, "GPRC5D")
                 draw_umap_panel(umap_panel_data, "CD38")
                 par(mar = chart_mar)
+                draw_genotype_chart(chart_data)
+              } else if (!is.null(fig_opts)) {
+                circle_h <- height * (fig_opts$circle_frac %||% 0.4)
+                layout(matrix(c(1, 2), nrow = 2, byrow = TRUE), heights = c(circle_h, height - circle_h))
+                par(mai = fig_opts$circle_mai %||% c(0, 0.05, 0.05, 0.05))
+                draw_circle_panel()
+                if (!is.null(fig_opts$title)) {
+                  text(grconvertX(0.004, "ndc", "user"), grconvertY(0.985, "ndc", "user"), fig_opts$title,
+                       adj = c(0, 1), xpd = NA, font = 2, cex = fig_opts$title_cex %||% 1)
+                }
+                par(mai = fig_opts$chart_mai %||% c(0.42, 0.42, 0.16, 0.05))
                 draw_genotype_chart(chart_data)
               } else {
                 layout(matrix(c(1, 2), nrow = 2, byrow = TRUE), heights = c(circle_h, chart_h))
@@ -3780,8 +5547,8 @@ infer_clones <- function(
             grDevices::dev.off()
           }
 
-          plot_circles(pdf_path, 16, 8, "pdf")
-          plot_circles(png_path, 16, 8, "png")
+          plot_circles(pdf_path, 8, 4, "pdf")
+          plot_circles(png_path, 8, 4, "png")
         }, error = function(e) {
           call_txt <- ""
           e_call <- conditionCall(e)
@@ -3799,7 +5566,11 @@ infer_clones <- function(
     }
 
     # Map clone ids to sample-specific IDs
-    clone_summary$clone_id_final <- paste0(sample_tag, "_", clone_summary$clone_id_final)
+    if (nrow(clone_summary)) {
+      clone_summary$clone_id_final <- paste0(sample_tag, "_", clone_summary$clone_id_final)
+    }
+    if (nrow(split_evidence)) split_evidence$clone_id_final <- paste0(sample_tag, "_", split_evidence$clone_id_final)
+    if (!is.null(plot_audit)) plot_audit$clone_ids <- paste0(sample_tag, "_", plot_audit$clone_ids)
     cell_to_group$clone_id_final <- ifelse(
       cell_to_group$clone_id_final == "unassigned_low_quality",
       "unassigned_low_quality",
@@ -3838,6 +5609,9 @@ infer_clones <- function(
     by_sample[[sample_tag]] <- list(
       analysis_variants = analysis_variants,
       calibration_variants = calibration_variants,
+      ado_calibrated = ado_calibrated,
+      ado_mu_default = mu_default,
+      calibration_source = calibration_source,
       analysis_df = analysis_df,
       calibration_df = cal_df,
       analysis_counts = analysis_counts,
@@ -3848,7 +5622,28 @@ infer_clones <- function(
       groups_step5 = groups_step5,
       cell_to_group = cell_to_group,
       clone_summary = clone_summary,
-      merge_log = merge_log
+      merge_log = merge_log,
+      n_clones = nrow(clone_summary),
+      n_resolved_subclones = sum(clone_summary$is_resolved),
+      resolution_status = resolution_status,
+      inference_source = inference_source,
+      error_model = error_model,
+      calibration_directional = cal_direction,
+      split_evidence = split_evidence,
+      cn_split_evidence = cn_split_evidence,
+      joint_model = if (isTRUE(joint_inference)) anchor_free_model else NULL,
+      doublet_audit = doublet_audit,
+      locus_loss_audit = if (!is.null(locus_depth)) locus_depth$audit else NULL,
+      clone_defining_variants = analysis_variants[clone_fit_rows],
+      read_count_source = if (is.null(ad_name)) "rounded_VAF_times_DP" else ad_name,
+      plot_audit = plot_audit,
+      evidence_units = if (length(amp_col)) amp_col[1] else "variant_no_amplicon_metadata",
+      anchor_free_model_selection = if (!is.null(anchor_free_model)) anchor_free_model$fit_table else NULL,
+      cn_fallback_informative_arms = if (!is.null(cn_fallback_result)) {
+        cn_fallback_result$informative_arms
+      } else {
+        character(0)
+      }
     )
   }
 
@@ -3885,14 +5680,48 @@ infer_clones <- function(
 
   SummarizedExperiment::colData(sce)$clone_id <- cell2clone[colnames(sce)]
 
-  clone_summary_all <- data.frame()
+  clone_summary_all <- data.frame(
+    clone_id_final = character(0),
+    n_cells = integer(0),
+    genotype_key = character(0),
+    n_ado_children = integer(0),
+    CN_conflict_flag = logical(0),
+    is_resolved = logical(0),
+    inference_source = character(0),
+    resolution_status = character(0),
+    sample = character(0),
+    stringsAsFactors = FALSE
+  )
   if (length(by_sample)) {
-    clone_summary_all <- do.call(rbind, lapply(names(by_sample), function(st) {
+    clone_summary_parts <- lapply(names(by_sample), function(st) {
       cs <- by_sample[[st]]$clone_summary
-      if (is.null(cs)) return(NULL)
-      cs$sample <- st
+      if (is.null(cs) || !nrow(cs)) return(NULL)
+      cs$sample <- rep(st, nrow(cs))
       cs
+    })
+    clone_summary_parts <- Filter(Negate(is.null), clone_summary_parts)
+    if (length(clone_summary_parts)) {
+      clone_summary_all <- do.call(rbind, clone_summary_parts)
+    }
+  }
+
+  resolution_summary <- if (length(by_sample)) {
+    do.call(rbind, lapply(names(by_sample), function(st) {
+      data.frame(
+        sample = st,
+        n_clones = by_sample[[st]]$n_clones,
+        n_resolved_subclones = by_sample[[st]]$n_resolved_subclones,
+        resolution_status = by_sample[[st]]$resolution_status,
+        inference_source = by_sample[[st]]$inference_source,
+        stringsAsFactors = FALSE
+      )
     }))
+  } else {
+    data.frame(
+      sample = character(0), n_clones = integer(0),
+      n_resolved_subclones = integer(0), resolution_status = character(0),
+      inference_source = character(0), stringsAsFactors = FALSE
+    )
   }
 
   list(
@@ -3903,6 +5732,7 @@ infer_clones <- function(
       clone_fractions = clone_fractions,
       clone_genotypes = clone_genotypes,
       clone_summary = clone_summary_all,
+      resolution_summary = resolution_summary,
       by_sample = by_sample
     )
   )
@@ -3934,12 +5764,12 @@ merge_ado_clones <- function(clone_info, min_clone_frac = 0.02, verbose = TRUE) 
   if (!is.list(clone_info)) stop("clone_info must be a list.", call. = FALSE)
   if (is.null(clone_info$clone_fractions)) return(clone_info)
 
-  F <- clone_info$clone_fractions
-  tiny <- which(rowMeans(F) < min_clone_frac)
+  frac_mat <- clone_info$clone_fractions
+  tiny <- which(rowMeans(frac_mat) < min_clone_frac)
   if (!length(tiny)) return(clone_info)
 
-  keep <- setdiff(seq_len(nrow(F)), tiny)
-  clone_info$clone_fractions <- F[keep, , drop = FALSE]
+  keep <- setdiff(seq_len(nrow(frac_mat)), tiny)
+  clone_info$clone_fractions <- frac_mat[keep, , drop = FALSE]
   if (!is.null(clone_info$clone_genotypes)) {
     clone_info$clone_genotypes <- clone_info$clone_genotypes[, keep, drop = FALSE]
   }

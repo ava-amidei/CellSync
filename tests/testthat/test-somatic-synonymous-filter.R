@@ -1,6 +1,6 @@
 library(testthat)
 
-test_that("exclude_synonymous drops synonymous but keeps nonsynonymous variants", {
+test_that("exclude_synonymous keeps an audit row but excludes it from somatic calls", {
   vaf <- matrix(
     c(
       60, 55, 0, 0,  # nonsynonymous
@@ -44,7 +44,7 @@ test_that("exclude_synonymous drops synonymous but keeps nonsynonymous variants"
     )
   )
 
-  res <- SCynergy::classify_variants_and_collect(
+  res <- CellSync::classify_variants_and_collect(
     sce,
     sample_col = "sample",
     class_col = "cell_classification",
@@ -69,7 +69,14 @@ test_that("exclude_synonymous drops synonymous but keeps nonsynonymous variants"
   out <- res$plot.df
 
   expect_true(any(out$ID.hg38 == "chr1:100:A/T"))
-  expect_false(any(out$ID.hg38 == "chr1:101:G/A"))
+  expect_true(any(out$ID.hg38 == "chr1:101:G/A"))
   expect_true(any(grepl("nonsynonymous", out$ExonicFunc.refGene, ignore.case = TRUE)))
-  expect_false(any(grepl("^synonymous", out$ExonicFunc.refGene, ignore.case = TRUE)))
+  synonymous <- out$ID.hg38 == "chr1:101:G/A"
+  expect_false(any(out$SomaticCall[synonymous]))
+  expect_false(any(out$SomaticCandidate[synonymous]))
+  expect_false(SummarizedExperiment::rowData(res$sce)$anno_filter_pass[2])
+  expect_match(SummarizedExperiment::rowData(res$sce)$anno_filter_reason[2], "synonymous")
+  tested <- out$SomaticCandidate %in% TRUE
+  expect_equal(out$p_adj[tested], p.adjust(out$p_value[tested], method = "BH"))
+  expect_identical(S4Vectors::metadata(res$sce)$somatic_p_adjust_method, "BH")
 })

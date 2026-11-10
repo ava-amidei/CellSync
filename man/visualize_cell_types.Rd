@@ -10,6 +10,11 @@ visualize_cell_types(
   out_dir = NULL,
   protein_assay = NULL,
   protein_normalization = NULL,
+  cluster_assay = NULL,
+  seed_variants = NULL,
+  vis_markers = NULL,
+  variant_overlay = NULL,
+  include_vdj_plots = TRUE,
   marker_zscore = FALSE,
   umap_point_size = NULL,
   umap_min_dist = NULL,
@@ -44,6 +49,23 @@ visualize_cell_types(
 \item{protein_assay}{character(1) or NULL; protein assay override.}
 
 \item{protein_normalization}{character(1) or NULL; `"dsb"` or `"clr"`.}
+
+\item{cluster_assay}{character(1) or NULL; assay used for embedding/clustering:
+`"vaf"` or `"protein"`.}
+
+\item{seed_variants}{character vector or NULL; optional variant or gene names
+used when `cfg$seed_method = "variant"`. Cells with NGT `1` or `2` for any
+matched query are tumor seeds; cells with NGT `0` for all matched queries
+are reference seeds.}
+
+\item{vis_markers}{character vector or NULL; markers to show in the UMAP
+expression panels. `NULL` uses the default panel.}
+
+\item{variant_overlay}{character vector or NULL; optional variant or gene
+names to overlay on the UMAP using per-cell NGT values `0`, `1`, `2`, and
+`3`. If `NULL`, variant overlay panels are skipped.}
+
+\item{include_vdj_plots}{logical(1); include clonotype/VDJ UMAP panels.}
 
 \item{marker_zscore}{logical(1); z-score marker expression.}
 

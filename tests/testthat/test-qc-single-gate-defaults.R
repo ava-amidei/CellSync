@@ -20,7 +20,7 @@ make_qc_test_sce <- function(n_variants = 100L, ngt_cell2_missing = 96L) {
 
 test_that("qc_compute uses single call-rate gate with DP/GQ/VAF/NGT callable rules", {
   sce <- make_qc_test_sce(n_variants = 100L, ngt_cell2_missing = 96L)
-  qc <- SCynergy::qc_compute(sce, verbose = FALSE)
+  qc <- CellSync::qc_compute(sce, verbose = FALSE)
   cd <- as.data.frame(SummarizedExperiment::colData(qc))
 
   expect_true("cell_median_VAF" %in% colnames(cd))
@@ -38,7 +38,7 @@ test_that("qc_compute uses single call-rate gate with DP/GQ/VAF/NGT callable rul
 
 test_that("NGT==3 at exactly 95% does not trigger low-quality drop (strictly < 5%)", {
   sce <- make_qc_test_sce(n_variants = 100L, ngt_cell2_missing = 95L)
-  qc <- SCynergy::qc_compute(sce, verbose = FALSE)
+  qc <- CellSync::qc_compute(sce, verbose = FALSE)
   cd <- as.data.frame(SummarizedExperiment::colData(qc))
 
   expect_equal(cd$cell_call_rate[[2]], 0.05, tolerance = 1e-8)
@@ -46,11 +46,11 @@ test_that("NGT==3 at exactly 95% does not trigger low-quality drop (strictly < 5
 })
 
 test_that("classification and somatic defaults align with post-QC filtering policy", {
-  cfg <- SCynergy::default_cell_classification_config()
+  cfg <- CellSync::default_cell_classification_config()
   expect_equal(cfg$dp_threshold, 0)
   expect_equal(cfg$vaf_threshold, 0)
 
-  fml <- formals(SCynergy::classify_variants_and_collect)
+  fml <- formals(CellSync::classify_variants_and_collect)
   expect_equal(eval(fml$dp.threshold), 0)
   expect_equal(eval(fml$gq.threshold), 0)
   expect_equal(eval(fml$vaf.threshold), 0)

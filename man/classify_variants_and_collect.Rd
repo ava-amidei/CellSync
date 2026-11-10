@@ -32,6 +32,7 @@ classify_variants_and_collect(
   germline_barrier = 0.05,
   bb_error_df = NULL,
   bb_q_cutoff = 0.01,
+  het_vaf_threshold = 0.2,
   panel = NULL,
   restrict_to_panel = FALSE,
   loh_panel = NULL,
@@ -40,9 +41,20 @@ classify_variants_and_collect(
   amp_artifact_cn_threshold = 3,
   amp_artifact_vaf_threshold = 20,
   amp_artifact_min_cells = 5,
+  artifact_gene_filter = TRUE,
+  noise_prop_ratio_min = 2,
+  noise_p_value_max = 0.2,
+  noise_min_mut_cells_tumor = 2,
+  noise_min_tumor_dp = 40,
+  noise_min_ref_dp = 30,
+  noise_gene_threshold = 3,
+  strong_somatic_min_mut_cells_tumor = 8,
+  strong_somatic_p_value_max = 0.01,
+  strong_somatic_prop_ratio_min = 8,
   exclude_intronic = FALSE,
   exclude_synonymous = TRUE,
   protein_coding_only = TRUE,
+  annotation_action = c("label", "filter", "call"),
   store_plot_df_in_metadata = TRUE,
   verbose = TRUE
 )
@@ -94,7 +106,10 @@ the selected `statistic`).}
 \item{q_relaxed}{numeric(1); significance cutoff for underpowered tests
 (applied to the selected `statistic`).}
 
-\item{pvalue_method}{character(1); p-value test to use ("wilcox" or "fisher").}
+\item{pvalue_method}{character(1); p-value test to use ("wilcox" or "fisher").
+When `"fisher"`, the test uses all tumor/reference cells with observed
+genotype calls for each variant, excluding missing/unknown NGT calls but
+ignoring DP/GQ thresholds. DP/GQ thresholds still apply to somatic gating.}
 
 \item{statistic}{character(1); significance metric for somatic gating:
 `"q"` (default, uses `p_adj`) or `"p"` (uses raw `p_value`).}
@@ -109,6 +124,10 @@ columns `variant_key`, `beta-binomial_a`, `beta-binomial_b`, and `Mean error`.
 If NULL, the beta-binomial filter is disabled.}
 
 \item{bb_q_cutoff}{numeric(1); FDR cutoff for beta-binomial error filter.}
+
+\item{het_vaf_threshold}{numeric(1) in [0, 1]; VAF (as a fraction) at or above
+which a tumor cell counts as het-like in the descriptive `CellsAtHetVAF` and
+`AltConcentration` columns. Not used for calling.}
 
 \item{panel}{character vector or NULL; optional gene list to restrict calls.}
 
@@ -131,11 +150,47 @@ count supporting cells (supports both 0-1 and 0-100 VAF scales).}
 VAF >= `amp_artifact_vaf_threshold` required to retain somatic status in
 amplified regions.}
 
+\item{artifact_gene_filter}{logical(1); when TRUE, demote weak somatic calls
+in genes with more than `noise_gene_threshold` near-threshold noise variants.}
+
+\item{noise_prop_ratio_min}{numeric(1); minimum tumor/reference proportion
+ratio for a failed variant to count toward gene-level noise burden.}
+
+\item{noise_p_value_max}{numeric(1); maximum p-value for a failed variant to
+count toward gene-level noise burden.}
+
+\item{noise_min_mut_cells_tumor}{integer(1); minimum tumor mutated cells for
+a failed variant to count toward gene-level noise burden.}
+
+\item{noise_min_tumor_dp}{numeric(1); minimum tumor mean DP for a failed
+variant to count toward gene-level noise burden.}
+
+\item{noise_min_ref_dp}{numeric(1); minimum reference mean DP for a failed
+variant to count toward gene-level noise burden.}
+
+\item{noise_gene_threshold}{integer(1); genes with more than this many noise
+variants are marked artifact-prone.}
+
+\item{strong_somatic_min_mut_cells_tumor}{integer(1); tumor mutated cell count
+sufficient to preserve a somatic call in an artifact-prone gene.}
+
+\item{strong_somatic_p_value_max}{numeric(1); p-value sufficient to preserve a
+somatic call in an artifact-prone gene.}
+
+\item{strong_somatic_prop_ratio_min}{numeric(1); tumor/reference ratio
+sufficient to preserve a somatic call in an artifact-prone gene.}
+
 \item{exclude_intronic}{logical(1); drop variants labeled intronic.}
 
 \item{exclude_synonymous}{logical(1); drop synonymous variants (default TRUE).}
 
 \item{protein_coding_only}{logical(1); keep only exonic/splicing variants (default TRUE).}
+
+\item{annotation_action}{character(1); what to do with variants that fail
+`exclude_intronic`, `protein_coding_only` or `exclude_synonymous`. `"label"`
+(default) keeps them in the output, with the reason in `anno_filter_reason`, but
+excludes them from multiple-testing correction and from somatic and LOH calls;
+`"filter"` removes them before testing; `"call"` treats them like any other variant.}
 
 \item{store_plot_df_in_metadata}{logical(1); store `plot.df` in `sce` metadata
 (default TRUE). Set FALSE to reduce memory use.}

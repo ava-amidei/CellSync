@@ -18,6 +18,7 @@ default_cell_classification_config <- function(out_dir = NULL, ...) {
   cfg <- list(
   vaf_assay               = c("VAF", "vaf"),
   dp_assay                = c("DP", "dp"),
+  ngt_assay               = c("NGT", "ngt"),
   # Post-QC: no additional DP/VAF gating by default.
   vaf_threshold           = 0,
   dp_threshold            = 0,
@@ -32,8 +33,13 @@ default_cell_classification_config <- function(out_dir = NULL, ...) {
   protein_altExp          = "Protein",
   protein_assay           = c("dsb","clr","logcounts","counts","Protein"),
   protein_max_features    = NULL,    # cap protein markers by variance (NULL = all)
+  cluster_assay           = "vaf",
+  cell_type_markers       = NULL,
+  vis_markers             = c("CD38", "CD138", "CD3", "CD7"),
+  seed_variants           = NULL,
+  variant_overlay         = NULL,
   # Protein marker config for seed gating
-  low_ref_exprs           = "CD138", # markers where LOW expression suggests reference-like
+  low_ref_exprs           = NULL,    # markers where LOW expression suggests reference-like
   high_tumor_exprs        = NULL,    # markers where HIGH expression suggests tumor-like
   high_ref_exprs          = NULL,    # markers where HIGH expression suggests reference-like
   auto_add_vdj            = TRUE,    # if clonotype columns missing, derive from VDJ altExp when available
@@ -60,7 +66,7 @@ default_cell_classification_config <- function(out_dir = NULL, ...) {
   vdj_only_reference      = FALSE,  # assign non-tumor cluster as reference when 2 clusters
   vdj_reference_seed_mode = "no_clonotype", # "no_clonotype", "other_clonotype", or "other_or_no_clonotype"
   enforce_two_clusters    = FALSE,  # if only one label is assigned in 2 clusters, force the other
-  seed_method             = "vdj",  # "vdj" or "protein"
+  seed_method             = "vdj",  # "vdj", "protein", or "variant"
   cluster_method          = "hclust", # "hclust"/"hierarchical", "kmeans", or "leiden"
   leiden_k                = 30L,    # kNN size for leiden
   leiden_resolution       = 0.1,    # leiden resolution parameter
@@ -68,7 +74,25 @@ default_cell_classification_config <- function(out_dir = NULL, ...) {
   cluster_k_values        = c(4L,3L,2L),
   cluster_score_weight    = 0.6,     # weight for silhouette vs WSS combo (1 = all silhouette)
   cluster_max_dist_cells  = 5000L,   # max cells for full pairwise dist (NULL = no cap)
+  # 0.35 vs cluster_majority_min's 0.50 makes it EASIER for a cluster to be called
+  # germline than tumour, which is backwards -- a tumour cell mislabelled reference
+  # poisons the germline arm for every variant, while the reverse only dilutes one arm.
+  # Set to NULL for the symmetric behaviour. NOT the default: measured A/B on four
+  # samples with clean reference arms, symmetric moved 82 of TAP-0515's and 32 of
+  # TAP-0488's cells from reference to ambiguous (TAP-0506 and TAP-0153 unchanged).
+  # It is a per-sample switch, not a cohort-wide change.
   cluster_reference_lower_if_tumor = 0.35,
+  # Seeding key for VDJ clonotypes. "VDJ" is the literal string and the default; "VJ"
+  # collapses unstable D-segment calls, which fixes the TAP-0464 k01 mislabel but breaks
+  # its k03 -- opt in per sample, do not set globally. See .collapse_clonotype_key.
+  clonotype_seed_key      = "VDJ",
+  # Automatic re-labelling of clusters from phenotype. OFF: on the three samples it was
+  # built for it could not be made to help, because no within-sample signal separates
+  # tumour from normal there. See .veto_impure_reference_clusters() for what was tested.
+  # check_reference_arm() still FLAGS all three, which is the part that works.
+  reference_cluster_veto  = FALSE,
+  reference_veto_max_tumor_clonotype = 0.60,
+  reference_veto_min_phenotype_sep = 0.40,
   seed                    = 123L,
   qc_plot_dir             = if (!is.null(out_dir)) file.path(out_dir, "cell_classification_qc") else NULL,
   qc_plot_width           = 7,
@@ -182,6 +206,144 @@ coerce_vec_from_meta <- function(meta, candidates) {
   stop("vdj_chain must be 'full', 'heavy', or 'light'.", call. = FALSE)
 }
 
+# Collapse a V|D|J clonotype string to a more stable key for SEEDING.
+#
+# ROOT CAUSE THIS FIXES. Tumour seeds are the cells matching the single most frequent
+# clonotype string, and that string is the literal `V|D|J` from add_vdj_to_coldata()
+# (PrimaryHeavyClonotype = IGH1). D-segment assignment from short amplicon reads is
+# unstable, so ONE clone is split across several keys. TAP-0464's myeloma clone:
+#
+#   IGHV1-69|IGHD2-15|IGHJ4        79      IGHV1-69|IGHD1-14|IGHJ4         1
+#   IGHV1-69|IGHD6-19|IGHJ4        38      IGHV1-69|IGHD1-26|IGHJ1         1
+#   IGHV1-69|IGHD2/OR15-2b|IGHJ4    3
+#
+# Collapsing on V|J makes those 126 cells one clonotype. Measured on TAP-0464, the cells
+# carrying the clonal KRAS Q61H that get seeded as tumour go from 69/104 to 101/104.
+#
+# Only the seeding key is collapsed. PrimaryHeavyClonotype in colData is left alone, so
+# reporting and clone tables still carry the full V|D|J call.
+.collapse_clonotype_key <- function(x, key = c("VJ", "VDJ", "V")) {
+  if (is.null(x) || !length(x)) return(x)
+  key <- toupper(gsub("[ _|-]+", "", as.character(key[[1]] %||% "VJ")))
+  if (key %in% c("VDJ", "FULL", "NONE")) return(x)
+  out <- as.character(x)
+  na <- is.na(out)
+  # A paired key is "<heavy>_<light>"; collapse each side independently so "full" chain
+  # mode benefits too rather than silently falling through.
+  collapse_one <- function(s) {
+    parts <- strsplit(s, "|", fixed = TRUE)[[1]]
+    if (length(parts) < 3) return(s)
+    if (key == "V") return(parts[[1]])
+    paste(parts[[1]], parts[[length(parts)]], sep = "|")   # V|J
+  }
+  out[!na] <- vapply(out[!na], function(s) {
+    paste(vapply(strsplit(s, "_", fixed = TRUE)[[1]], collapse_one, character(1)),
+          collapse = "_")
+  }, character(1), USE.NAMES = FALSE)
+  out
+}
+
+# Re-label clusters from protein phenotype. OFF BY DEFAULT (reference_cluster_veto).
+#
+# WHAT THIS WAS FOR. Both vdj_reference_seed_mode settings turn a TECHNICAL failure into a
+# POSITIVE CLAIM of germline status: "no_clonotype" makes a cell whose VDJ capture failed
+# a reference seed, "other_clonotype" makes a cell whose D-segment was miscalled one.
+# TAP-0518 seeded 110 of 229 cells reference purely for having no clonotype call, and
+# labelled its CD138+/CD38+ myeloma cluster reference while a CD3+/CD7+ T-cell cluster
+# became tumour. The intent here was to overrule that from phenotype.
+#
+# WHY IT IS OFF. Four candidate discriminators were tested on TAP-0464, TAP-0518 and
+# TAP-0382, and all four fail on these samples:
+#
+#   clonotype       ambient IGH puts the dominant V gene in ~95% of cells (TAP-0464: 130
+#                   of 137 cells with any call are IGHV1-69), including the normal cluster
+#   protein         TAP-0464's two myeloma clusters differ from EACH OTHER by more than
+#                   either differs from the normal cluster (CD56 1.39 vs 4.01, CD47 0.44
+#                   vs 2.94), so distance-to-anchor mislabels one of them
+#   CNV flatness    inverts when tumour is the majority -- the global per-bin median IS
+#                   the tumour, so the diploid cluster is the one that looks structured
+#                   (TAP-0464: SD of chromosome medians 0.29 for the NORMAL cluster vs
+#                   0.077 / 0.093 for the two myeloma clusters)
+#   clonal variants the variants clonal in one cluster are germline SNPs shared by all of
+#                   them at 0.82-0.97 carrier rate, including the normal cluster
+#
+# Collapsing the seed key to V|J fixes TAP-0464's k01 and breaks its k03 for the same
+# reason the clonotype check fails: IGHV1-69 is common enough that normal B cells match.
+#
+# The conclusion is about the data, not the code: in a well that is nearly all tumour,
+# the normal cells cannot be identified from within the sample. Those samples belong on
+# the tumour-only path, and check_reference_arm() routes them there. Fixing this properly
+# needs an EXTERNAL anchor -- a pooled diploid baseline built from the verified reference
+# cells of the samples that pass QC, which would give absolute copy number rather than
+# copy number relative to whatever dominates the well.
+#
+# Left in, off by default, so the tested logic and its failure modes stay on the record.
+.veto_impure_reference_clusters <- function(lab, cl, sce, cells, clones,
+                                            sample_id, cfg, verbose = TRUE,
+                                            tumor_seed = NULL) {
+  if (!isTRUE(cfg$reference_cluster_veto %||% TRUE)) return(lab)
+  ks <- unique(cl)
+  if (length(ks) < 2) return(lab)
+
+  max_v   <- cfg$reference_veto_max_tumor_clonotype %||% 0.60
+  min_sep <- cfg$reference_veto_min_phenotype_sep %||% 0.40
+
+  A <- NULL
+  if ("Protein" %in% SingleCellExperiment::altExpNames(sce)) {
+    pr <- SingleCellExperiment::altExp(sce, "Protein")
+    an <- if ("clr" %in% SummarizedExperiment::assayNames(pr)) "clr" else SummarizedExperiment::assayNames(pr)[1]
+    m <- match(cells, colnames(pr))
+    if (!anyNA(m)) A <- as.matrix(SummarizedExperiment::assay(pr, an))[, m, drop = FALSE]
+  }
+  if (is.null(A)) {
+    .vmsg(verbose, sprintf("  [reference veto] %s: no protein assay; labels left as-is", sample_id))
+    return(lab)
+  }
+
+  # Anchor: the cluster carrying the most tumour seeds. Fall back to the largest cluster
+  # already labelled tumour if seeds were not supplied.
+  anchor <- NA
+  if (!is.null(tumor_seed) && length(tumor_seed) == length(cl) && any(tumor_seed, na.rm = TRUE)) {
+    tally <- vapply(ks, function(k) sum(tumor_seed[cl == k], na.rm = TRUE), numeric(1))
+    if (any(tally > 0)) anchor <- ks[which.max(tally)]
+  }
+  if (is.na(anchor) && any(lab == "tumor")) {
+    tally <- vapply(ks, function(k) sum(lab[cl == k] == "tumor"), numeric(1))
+    if (any(tally > 0)) anchor <- ks[which.max(tally)]
+  }
+  if (is.na(anchor)) return(lab)
+
+  anchor_profile <- rowMeans(A[, cl == anchor, drop = FALSE], na.rm = TRUE)
+  v_gene <- sub("\\|.*", "", clones)
+  av <- v_gene[cl == anchor & !is.na(v_gene)]
+  top_v <- if (length(av)) names(sort(table(av), decreasing = TRUE))[1] else NA_character_
+
+  lab[cl == anchor] <- "tumor"
+  for (k in ks) {
+    if (identical(k, anchor)) next
+    sel <- cl == k
+    d <- abs(rowMeans(A[, sel, drop = FALSE], na.rm = TRUE) - anchor_profile)
+    sep <- if (all(is.na(d))) NA_real_ else max(d, na.rm = TRUE)
+    v <- if (!is.na(top_v)) mean(v_gene[sel] == top_v, na.rm = TRUE) else NA_real_
+
+    tumour_like <- (is.finite(sep) && sep < min_sep) || (is.finite(v) && v >= max_v)
+    was <- unique(lab[sel])[1]
+    if (tumour_like) {
+      new <- "tumor"
+      why <- sprintf("phenotype sep %.2f, tumour V gene in %.0f%% of cells", sep, 100 * (v %||% NA))
+    } else {
+      new <- "reference"
+      why <- sprintf("phenotype sep %.2f, tumour V gene in %.0f%% of cells", sep, 100 * (v %||% NA))
+    }
+    if (!identical(new, was)) {
+      .vmsg(verbose, sprintf("  [reference veto] %s cluster %s: %d cells %s -> %s (%s)",
+                             sample_id, as.character(k), sum(sel), was, new, why))
+    }
+    lab[sel] <- new
+  }
+  lab
+}
+
 .resolve_vdj_reference_seed_mode <- function(mode) {
   if (is.null(mode) || !length(mode) || all(is.na(mode))) return("no_clonotype")
   val <- tolower(gsub("[ _-]+", "", as.character(mode[[1]])))
@@ -251,6 +413,431 @@ coerce_vec_from_meta <- function(meta, candidates) {
     }
   }
   sce
+}
+
+.sanitize_vis_markers <- function(markers) {
+  if (is.null(markers)) return(NULL)
+  markers <- as.character(markers)
+  markers <- trimws(markers)
+  markers <- markers[!is.na(markers) & nzchar(markers)]
+  unique(markers)
+}
+
+.resolve_vis_markers <- function(cfg = NULL) {
+  markers <- if (is.list(cfg)) cfg$vis_markers else cfg
+  markers <- .sanitize_vis_markers(markers)
+  if (is.null(markers)) {
+    return(c("CD38", "CD138", "CD3", "CD7"))
+  }
+  markers
+}
+
+.marker_plot_name <- function(marker) {
+  paste0("umap_", tolower(gsub("[^A-Za-z0-9]+", "", as.character(marker))))
+}
+
+.normalize_variant_queries <- function(variants) {
+  if (is.null(variants)) return(NULL)
+  variants <- as.character(variants)
+  variants <- trimws(variants)
+  variants <- variants[!is.na(variants) & nzchar(variants)]
+  unique(variants)
+}
+
+.resolve_seed_variants <- function(cfg) {
+  if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
+  .normalize_variant_queries(cfg$seed_variants %||% cfg$variant_seed_markers)
+}
+
+.resolve_variant_overlay <- function(cfg = NULL) {
+  variants <- if (is.list(cfg)) cfg$variant_overlay else cfg
+  .normalize_variant_queries(variants)
+}
+
+.variant_plot_name <- function(variant) {
+  paste0("umap_variant_", tolower(gsub("[^A-Za-z0-9]+", "", as.character(variant))))
+}
+
+.resolve_cluster_assay <- function(cluster_assay) {
+  if (is.null(cluster_assay) || !length(cluster_assay) || all(is.na(cluster_assay))) return("vaf")
+  val <- tolower(gsub("[ _-]+", "", as.character(cluster_assay[[1]])))
+  if (val %in% c("vaf", "dna", "genotype", "variant")) return("vaf")
+  if (val %in% c("protein", "adt")) return("protein")
+  stop("cluster_assay must be 'vaf' or 'protein'.", call. = FALSE)
+}
+
+.cluster_assay_label <- function(cluster_assay) {
+  if (.resolve_cluster_assay(cluster_assay) == "protein") {
+    "Protein assay clustering"
+  } else {
+    "VAF assay clustering"
+  }
+}
+
+.cluster_assay_tag <- function(cluster_assay) {
+  .resolve_cluster_assay(cluster_assay)
+}
+
+.normalize_cell_type_markers <- function(cell_type_markers) {
+  if (is.null(cell_type_markers)) return(NULL)
+  if (!is.list(cell_type_markers) || !length(cell_type_markers)) {
+    stop("cell_type_markers must be a named list.", call. = FALSE)
+  }
+  class_names <- trimws(as.character(names(cell_type_markers)))
+  if (is.null(class_names) || any(is.na(class_names)) || any(!nzchar(class_names))) {
+    stop("cell_type_markers must be a named list with non-empty class names.", call. = FALSE)
+  }
+  if (anyDuplicated(class_names)) {
+    stop("cell_type_markers class names must be unique.", call. = FALSE)
+  }
+
+  out <- vector("list", length(cell_type_markers))
+  names(out) <- class_names
+  for (i in seq_along(cell_type_markers)) {
+    spec <- cell_type_markers[[i]]
+    if (is.character(spec)) spec <- list(positive = spec)
+    if (!is.list(spec)) {
+      stop("Each cell_type_markers entry must be a list or character vector.", call. = FALSE)
+    }
+    positive <- .sanitize_vis_markers(spec$positive %||% spec$pos %||% spec$markers)
+    negative <- .sanitize_vis_markers(spec$negative %||% spec$neg)
+    if (is.null(positive) || !length(positive)) {
+      stop("Each cell_type_markers entry must define at least one positive marker.", call. = FALSE)
+    }
+    out[[i]] <- list(positive = positive, negative = negative)
+  }
+  out
+}
+
+.normalize_marker_class_names <- function(classes) {
+  if (is.null(classes)) return(NULL)
+  classes <- as.character(classes)
+  classes <- trimws(classes)
+  classes <- classes[!is.na(classes) & nzchar(classes)]
+  unique(classes)
+}
+
+.use_marker_class_protein_seeding <- function(cfg) {
+  if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
+  marker_spec <- cfg$cell_type_markers
+  if (is.null(marker_spec) || !length(marker_spec)) return(FALSE)
+  tumor_classes <- .normalize_marker_class_names(cfg$tumor_marker_classes)
+  reference_classes <- .normalize_marker_class_names(cfg$reference_marker_classes)
+  (length(tumor_classes %||% character(0)) + length(reference_classes %||% character(0))) > 0
+}
+
+.resolve_protein_seed_markers <- function(cfg) {
+  if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
+  list(
+    low_ref_markers = .sanitize_vis_markers(cfg$low_ref_exprs),
+    high_tumor_markers = .sanitize_vis_markers(cfg$high_tumor_exprs),
+    high_ref_markers = .sanitize_vis_markers(cfg$high_ref_exprs)
+  )
+}
+
+.resolve_variant_row_groups <- function(sce, variants) {
+  .validate_sce(sce, ".resolve_variant_row_groups")
+  queries <- .normalize_variant_queries(variants)
+  if (is.null(queries) || !length(queries)) return(list())
+
+  normalize_vec <- function(x) {
+    x <- trimws(as.character(x))
+    x[!nzchar(x)] <- NA_character_
+    toupper(x)
+  }
+
+  rd <- SummarizedExperiment::rowData(sce)
+  rownames_vec <- rownames(sce)
+  if (is.null(rownames_vec) || length(rownames_vec) != nrow(sce)) {
+    rownames_vec <- rownames(rd)
+  }
+  exact_fields <- list(
+    rowname = rownames_vec,
+    variant_id = tryCatch(.variant_ids_from_rowdata(sce), error = function(e) NULL),
+    variant_key = tryCatch(.variant_key_from_rowdata(sce), error = function(e) NULL),
+    id = if ("ID" %in% colnames(rd)) rd[["ID"]] else NULL
+  )
+  gene_cols <- intersect(
+    c("Gene", "gene", "GeneName", "gene_name", "SYMBOL", "symbol", "Hugo_Symbol", "gene_symbol", "Gene_Symbol", "Gene.refGene"),
+    colnames(rd)
+  )
+  gene_matches_query <- function(vals, query_norm) {
+    vals <- normalize_vec(vals)
+    out <- rep(FALSE, length(vals))
+    keep <- !is.na(vals)
+    if (!any(keep)) return(out)
+    split_vals <- strsplit(vals[keep], "[,;|]", perl = TRUE)
+    out[keep] <- vapply(split_vals, function(tokens) {
+      query_norm %in% trimws(tokens)
+    }, logical(1))
+    out
+  }
+
+  out <- vector("list", length(queries))
+  names(out) <- queries
+  missing <- character(0)
+  for (i in seq_along(queries)) {
+    query <- queries[[i]]
+    query_norm <- normalize_vec(query)
+    hits <- integer(0)
+
+    for (field in exact_fields) {
+      if (is.null(field)) next
+      vals <- normalize_vec(field)
+      hits <- c(hits, which(!is.na(vals) & vals == query_norm))
+    }
+    if (!length(hits) && length(gene_cols)) {
+      for (col_nm in gene_cols) {
+        hits <- c(hits, which(gene_matches_query(rd[[col_nm]], query_norm)))
+      }
+    }
+    hits <- sort(unique(hits))
+    if (!length(hits)) {
+      missing <- c(missing, query)
+    } else {
+      out[[i]] <- hits
+    }
+  }
+
+  if (length(missing)) {
+    stop(
+      "Could not resolve variant queries: ",
+      paste(unique(missing), collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+
+  out
+}
+
+.collapse_ngt_states <- function(ngt_mat) {
+  if (is.null(ngt_mat)) return(NULL)
+  if (is.null(dim(ngt_mat))) ngt_mat <- matrix(ngt_mat, nrow = 1L)
+  ngt_mat <- apply(ngt_mat, 2L, as.integer)
+  if (is.null(dim(ngt_mat))) ngt_mat <- matrix(ngt_mat, nrow = 1L)
+
+  out <- rep(NA_real_, ncol(ngt_mat))
+  for (j in seq_len(ncol(ngt_mat))) {
+    vals <- suppressWarnings(as.integer(ngt_mat[, j]))
+    vals <- vals[!is.na(vals)]
+    if (!length(vals)) next
+    if (any(vals == 2L, na.rm = TRUE)) {
+      out[[j]] <- 2
+    } else if (any(vals == 1L, na.rm = TRUE)) {
+      out[[j]] <- 1
+    } else if (any(vals == 0L, na.rm = TRUE)) {
+      out[[j]] <- 0
+    } else if (any(vals == 3L, na.rm = TRUE)) {
+      out[[j]] <- 3
+    }
+  }
+  out
+}
+
+.compute_variant_ngt_vectors <- function(sce, cfg, variants) {
+  .validate_sce(sce, ".compute_variant_ngt_vectors")
+  if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
+  queries <- .normalize_variant_queries(variants)
+  if (is.null(queries) || !length(queries)) return(list())
+
+  ngt_name <- .resolve_assay_name(sce, cfg$ngt_assay %||% c("NGT", "ngt"), error_if_missing = FALSE)
+  if (is.null(ngt_name)) {
+    stop("NGT assay is required for variant seeding or variant overlays.", call. = FALSE)
+  }
+  ngt <- as_matrix(SummarizedExperiment::assay(sce, ngt_name))
+  row_groups <- .resolve_variant_row_groups(sce, queries)
+
+  out <- vector("list", length(row_groups))
+  names(out) <- names(row_groups)
+  for (nm in names(row_groups)) {
+    idx <- row_groups[[nm]]
+    vals <- .collapse_ngt_states(ngt[idx, , drop = FALSE])
+    names(vals) <- colnames(sce)
+    out[[nm]] <- vals
+  }
+  attr(out, "matched_rows") <- lapply(row_groups, function(idx) rownames(sce)[idx])
+  out
+}
+
+.zscore_by_group <- function(v, group) {
+  v <- as.numeric(v)
+  group <- as.character(group)
+  out <- rep(NA_real_, length(v))
+  if (!length(v)) return(out)
+  for (grp in unique(group)) {
+    idx <- which(group == grp)
+    vals <- v[idx]
+    finite <- is.finite(vals)
+    if (!any(finite)) next
+    finite_idx <- idx[finite]
+    finite_vals <- vals[finite]
+    if (length(finite_vals) <= 1L) {
+      out[finite_idx] <- 0
+      next
+    }
+    sd_val <- stats::sd(finite_vals, na.rm = TRUE)
+    if (!is.finite(sd_val) || sd_val <= .Machine$double.eps) {
+      out[finite_idx] <- 0
+      next
+    }
+    mu <- mean(finite_vals, na.rm = TRUE)
+    out[finite_idx] <- (finite_vals - mu) / sd_val
+  }
+  out
+}
+
+.row_mean_or_na <- function(mat) {
+  if (is.null(mat)) return(NULL)
+  if (is.null(dim(mat))) mat <- matrix(mat, ncol = 1)
+  out <- rowMeans(mat, na.rm = TRUE)
+  all_missing <- rowSums(is.finite(mat)) == 0
+  out[all_missing] <- NA_real_
+  out
+}
+
+.annotate_marker_cell_types <- function(sce, per_cell, cfg) {
+  .validate_sce(sce, ".annotate_marker_cell_types")
+  if (!is.data.frame(per_cell)) stop("per_cell must be a data.frame.", call. = FALSE)
+  if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
+
+  marker_spec <- .normalize_cell_type_markers(cfg$cell_type_markers)
+  if (is.null(marker_spec)) {
+    return(list(sce = sce, per_cell = per_cell, marker_scores = NULL))
+  }
+  if (!all(c("cell", "sample") %in% colnames(per_cell))) {
+    stop("per_cell must include cell and sample columns.", call. = FALSE)
+  }
+
+  cell_names <- as.character(per_cell$cell)
+  ord <- match(cell_names, colnames(sce))
+  if (anyNA(ord)) stop("Some per_cell cells are not present in colnames(sce).", call. = FALSE)
+
+  class_names <- names(marker_spec)
+  level_names <- c(class_names, "ambiguous")
+  marker_names <- unique(unlist(lapply(marker_spec, function(x) c(x$positive, x$negative %||% character(0))), use.names = FALSE))
+
+  marker_mat <- matrix(NA_real_, nrow = nrow(per_cell), ncol = length(marker_names),
+                       dimnames = list(cell_names, marker_names))
+  for (marker in marker_names) {
+    marker_mat[, marker] <- .zscore_by_group(
+      get_marker_vector(sce, cfg, as.character(per_cell$sample), marker),
+      per_cell$sample
+    )
+  }
+
+  score_mat <- matrix(NA_real_, nrow = nrow(per_cell), ncol = length(class_names),
+                      dimnames = list(cell_names, class_names))
+  for (cls in class_names) {
+    spec <- marker_spec[[cls]]
+    pos_score <- .row_mean_or_na(marker_mat[, spec$positive, drop = FALSE])
+    neg_score <- if (!is.null(spec$negative) && length(spec$negative)) {
+      .row_mean_or_na(marker_mat[, spec$negative, drop = FALSE])
+    } else {
+      rep(0, nrow(per_cell))
+    }
+    cls_score <- pos_score - neg_score
+    cls_score[!is.finite(pos_score)] <- NA_real_
+    score_mat[, cls] <- cls_score
+  }
+
+  marker_label <- rep("ambiguous", nrow(per_cell))
+  for (i in seq_len(nrow(score_mat))) {
+    scores <- score_mat[i, ]
+    finite <- is.finite(scores)
+    if (!any(finite)) next
+    scores_finite <- scores[finite]
+    max_score <- max(scores_finite, na.rm = TRUE)
+    if (!is.finite(max_score) || max_score <= 0) next
+    best <- names(scores_finite)[scores_finite == max_score]
+    if (length(best) == 1L) marker_label[[i]] <- best[[1]]
+  }
+
+  cluster_label <- rep("ambiguous", nrow(per_cell))
+  if ("cluster_id" %in% colnames(per_cell)) {
+    majority_thr <- cfg$cluster_majority_min %||% cfg$cluster_majority %||% 0.5
+    grp <- paste(as.character(per_cell$sample), as.character(per_cell$cluster_id), sep = "||")
+    for (g in unique(grp)) {
+      idx <- which(grp == g)
+      lbl <- marker_label[idx]
+      counts <- table(lbl)
+      if (!length(counts)) next
+      winners <- names(counts)[counts == max(counts)]
+      winner <- winners[[1]]
+      winner_frac <- unname(max(counts) / length(idx))
+      if (length(winners) == 1L && !is.na(winner) && nzchar(winner) &&
+          winner != "ambiguous" && is.finite(winner_frac) && winner_frac > majority_thr) {
+        cluster_label[idx] <- winner
+      }
+    }
+  }
+
+  per_cell$marker_cell_type <- factor(marker_label, levels = level_names)
+  per_cell$marker_cell_type_cluster <- factor(cluster_label, levels = level_names)
+
+  SummarizedExperiment::colData(sce)$marker_cell_type <- per_cell$marker_cell_type[ord]
+  SummarizedExperiment::colData(sce)$marker_cell_type_cluster <- per_cell$marker_cell_type_cluster[ord]
+  S4Vectors::metadata(sce)$cell_classification_marker_cell_type_classes <- class_names
+  S4Vectors::metadata(sce)$cell_classification_marker_spec <- marker_spec
+  S4Vectors::metadata(sce)$cell_classification_marker_scores <- score_mat
+
+  list(sce = sce, per_cell = per_cell, marker_scores = score_mat)
+}
+
+.apply_marker_class_final_labels <- function(sce, per_cell, cfg) {
+  .validate_sce(sce, ".apply_marker_class_final_labels")
+  if (!is.data.frame(per_cell)) stop("per_cell must be a data.frame.", call. = FALSE)
+  if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
+
+  tumor_classes <- .normalize_marker_class_names(cfg$tumor_marker_classes)
+  reference_classes <- .normalize_marker_class_names(cfg$reference_marker_classes)
+  if (is.null(tumor_classes) && is.null(reference_classes)) {
+    return(list(sce = sce, per_cell = per_cell))
+  }
+  if (!("marker_cell_type_cluster" %in% colnames(per_cell))) {
+    warning("marker_cell_type_cluster not available; skipping marker-based final label mapping.", call. = FALSE)
+    return(list(sce = sce, per_cell = per_cell))
+  }
+  overlap <- intersect(tumor_classes %||% character(0), reference_classes %||% character(0))
+  if (length(overlap)) {
+    stop("tumor_marker_classes and reference_marker_classes must be disjoint.", call. = FALSE)
+  }
+
+  marker_cluster <- as.character(per_cell$marker_cell_type_cluster)
+  final_chr <- rep("ambiguous", nrow(per_cell))
+  if (!is.null(tumor_classes) && length(tumor_classes)) {
+    final_chr[marker_cluster %in% tumor_classes] <- "tumor"
+  }
+  if (!is.null(reference_classes) && length(reference_classes)) {
+    final_chr[marker_cluster %in% reference_classes] <- "reference"
+  }
+
+  per_cell$final_label <- factor(final_chr, levels = c("tumor", "reference", "ambiguous"))
+  per_cell$cluster_assignment <- factor(final_chr, levels = c("tumor", "reference", "ambiguous"))
+
+  cluster_label <- rep(NA_character_, nrow(per_cell))
+  valid_cluster <- !is.na(per_cell$cluster_id) & !is.na(final_chr) & final_chr != ""
+  if (any(valid_cluster)) {
+    cluster_label[valid_cluster] <- sprintf(
+      "%s_k%02d_%s",
+      per_cell$sample[valid_cluster],
+      as.integer(per_cell$cluster_id[valid_cluster]),
+      final_chr[valid_cluster]
+    )
+  }
+  per_cell$cluster_label <- cluster_label
+
+  ord <- match(colnames(sce), per_cell$cell)
+  if (anyNA(ord)) stop("Cell ordering mismatch between SCE and per-cell table.", call. = FALSE)
+  final_factor <- factor(per_cell$final_label[ord], levels = c("tumor", "reference", "ambiguous"))
+  SummarizedExperiment::colData(sce)$cell_classification <- final_factor
+  SummarizedExperiment::colData(sce)$final_label <- final_factor
+  SummarizedExperiment::colData(sce)$cluster_label <- per_cell$cluster_label[ord]
+  S4Vectors::metadata(sce)$cell_classification_marker_final_label_source <- "marker_cell_type_cluster"
+  S4Vectors::metadata(sce)$cell_classification_tumor_marker_classes <- tumor_classes %||% character(0)
+  S4Vectors::metadata(sce)$cell_classification_reference_marker_classes <- reference_classes %||% character(0)
+
+  list(sce = sce, per_cell = per_cell)
 }
 
 #' @title Get marker expression vector
@@ -994,7 +1581,7 @@ cluster_from_coords <- function(coords, cfg) {
   )
 
   .validate_logical_scalar(marker_zscore, "marker_zscore")
-  markers <- c("CD38", "CD138", "CD3", "CD7")
+  markers <- .resolve_vis_markers(cfg)
   for (m in markers) {
     df[[m]] <- get_marker_vector(sce, cfg, feat$sample, m)
   }
@@ -1008,7 +1595,19 @@ cluster_from_coords <- function(coords, cfg) {
     }
   }
 
+  variant_queries <- .resolve_variant_overlay(cfg)
+  if (length(variant_queries %||% character(0))) {
+    variant_vectors <- .compute_variant_ngt_vectors(sce, cfg, variant_queries)
+    ord_variant <- match(df$cell, colnames(sce))
+    if (anyNA(ord_variant)) stop("Variant overlay cells missing from SCE.", call. = FALSE)
+    for (variant in names(variant_vectors)) {
+      df[[variant]] <- as.integer(variant_vectors[[variant]][ord_variant])
+    }
+  }
+
   df$clonotype_group <- .make_clonotype_group(df$clonotype, df$sample)
+  attr(df, "vis_markers") <- markers
+  attr(df, "variant_overlay") <- variant_queries
   df
 }
 
@@ -1107,16 +1706,47 @@ cluster_from_coords <- function(coords, cfg) {
   }
 
   marker_plots <- list()
-  markers <- c("CD38", "CD138", "CD3", "CD7")
+  markers <- .resolve_vis_markers(attr(df, "vis_markers", exact = TRUE))
   for (m in markers) {
-    p <- ggplot2::ggplot(dfp, ggplot2::aes(x = UMAP1, y = UMAP2)) +
-      ggplot2::geom_point(ggplot2::aes(color = !!rlang::sym(m)), alpha = 0.85, size = point_size) +
+    df_marker <- dfp
+    df_marker$marker_expr <- df_marker[[m]]
+    p <- ggplot2::ggplot(df_marker, ggplot2::aes(x = UMAP1, y = UMAP2, color = marker_expr)) +
+      ggplot2::geom_point(alpha = 0.85, size = point_size) +
       ggplot2::scale_color_viridis_c(option = "magma") +
       ggplot2::labs(title = paste0("UMAP: ", m, " expression"), x = "UMAP1", y = "UMAP2", color = "expr") +
       ggplot2::theme_minimal(base_size = 12) +
       ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
       legend_theme
-    marker_plots[[tolower(m)]] <- add_facets(p)
+    marker_plots[[m]] <- add_facets(p)
+  }
+
+  variant_plots <- list()
+  variant_queries <- .resolve_variant_overlay(attr(df, "variant_overlay", exact = TRUE))
+  for (variant in variant_queries) {
+    if (!(variant %in% colnames(dfp))) next
+    df_variant <- dfp
+    variant_vals <- suppressWarnings(as.integer(df_variant[[variant]]))
+    df_variant$variant_ngt <- factor(
+      ifelse(is.na(variant_vals), NA_character_, as.character(variant_vals)),
+      levels = c("0", "1", "2", "3")
+    )
+    p <- ggplot2::ggplot(df_variant, ggplot2::aes(x = UMAP1, y = UMAP2, color = variant_ngt)) +
+      ggplot2::geom_point(alpha = 0.85, size = point_size) +
+      ggplot2::scale_color_manual(
+        values = c(
+          "0" = "#d9d9d9",
+          "1" = "#fdb863",
+          "2" = "#e66101",
+          "3" = "#8073ac"
+        ),
+        drop = FALSE,
+        na.value = "grey85"
+      ) +
+      ggplot2::labs(title = paste0("UMAP: ", variant, " NGT"), x = "UMAP1", y = "UMAP2", color = "NGT") +
+      ggplot2::theme_minimal(base_size = 12) +
+      ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
+      legend_theme
+    variant_plots[[variant]] <- add_facets(p)
   }
 
   p_clono <- ggplot2::ggplot(dfp, ggplot2::aes(UMAP1, UMAP2, color = clonotype_group)) +
@@ -1129,18 +1759,52 @@ cluster_from_coords <- function(coords, cfg) {
     ggplot2::labs(title = clonotype_title, x = "UMAP1", y = "UMAP2", color = NULL) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
-    legend_theme
+      legend_theme
   p_clono <- add_facets(p_clono)
+
+  make_marker_cell_type_plot <- function(col_name, title) {
+    if (!(col_name %in% colnames(dfp))) return(NULL)
+    marker_levels <- unique(as.character(dfp[[col_name]]))
+    marker_levels <- marker_levels[!is.na(marker_levels) & nzchar(marker_levels)]
+    if (!length(marker_levels)) return(NULL)
+
+    df_plot <- dfp
+    preferred_levels <- c(setdiff(sort(marker_levels), "ambiguous"), intersect("ambiguous", marker_levels))
+    df_plot[[col_name]] <- factor(as.character(df_plot[[col_name]]), levels = preferred_levels)
+    p <- ggplot2::ggplot(df_plot, ggplot2::aes(UMAP1, UMAP2, color = !!rlang::sym(col_name))) +
+      ggplot2::geom_point(alpha = 0.85, size = point_size) +
+      ggplot2::scale_color_hue(na.value = "grey80") +
+      ggplot2::labs(title = title, x = "UMAP1", y = "UMAP2", color = NULL) +
+      ggplot2::theme_minimal(base_size = 12) +
+      ggplot2::theme(plot.title = ggplot2::element_text(face = "bold")) +
+      legend_theme
+    add_facets(p)
+  }
+
+  p_marker_cell_type <- make_marker_cell_type_plot(
+    "marker_cell_type",
+    "UMAP: Marker cell type (cluster)"
+  )
+  p_marker_cell_type_per_cell <- make_marker_cell_type_plot(
+    "marker_cell_type_per_cell",
+    "UMAP: Marker cell type (per cell)"
+  )
 
   plots <- list(
     umap_clusters = p_clusters,
     umap_seeds = p_seed,
-    umap_cd38 = marker_plots[["cd38"]],
-    umap_cd138 = marker_plots[["cd138"]],
-    umap_cd3 = marker_plots[["cd3"]],
-    umap_cd7 = marker_plots[["cd7"]],
+    marker_plots = marker_plots,
+    variant_plots = variant_plots,
+    umap_marker_cell_type = p_marker_cell_type,
+    umap_marker_cell_type_per_cell = p_marker_cell_type_per_cell,
     umap_clonotype = p_clono
   )
+  for (m in markers) {
+    plots[[.marker_plot_name(m)]] <- marker_plots[[m]]
+  }
+  for (variant in variant_queries) {
+    plots[[.variant_plot_name(variant)]] <- variant_plots[[variant]]
+  }
 
   if (isTRUE(include_final)) {
     label_col <- NULL
@@ -1199,13 +1863,29 @@ cluster_from_coords <- function(coords, cfg) {
   if (!is.null(plots$umap_seeds)) {
     panel_plots <- c(panel_plots, list(plots$umap_seeds))
   }
-  panel_plots <- c(panel_plots, list(
-    plots$umap_cd38,
-    plots$umap_cd138,
-    plots$umap_cd3,
-    plots$umap_cd7,
-    plots$umap_clonotype
-  ))
+  marker_panels <- plots$marker_plots
+  if (is.null(marker_panels) || !length(marker_panels)) {
+    marker_panels <- list(
+      plots$umap_cd38,
+      plots$umap_cd138,
+      plots$umap_cd3,
+      plots$umap_cd7
+    )
+  }
+  panel_plots <- c(panel_plots, unname(marker_panels))
+  variant_panels <- plots$variant_plots
+  if (!is.null(variant_panels) && length(variant_panels)) {
+    panel_plots <- c(panel_plots, unname(variant_panels))
+  }
+  if (!is.null(plots$umap_marker_cell_type)) {
+    panel_plots <- c(panel_plots, list(plots$umap_marker_cell_type))
+  }
+  if (!is.null(plots$umap_marker_cell_type_per_cell)) {
+    panel_plots <- c(panel_plots, list(plots$umap_marker_cell_type_per_cell))
+  }
+  if (!is.null(plots$umap_clonotype)) {
+    panel_plots <- c(panel_plots, list(plots$umap_clonotype))
+  }
   if (!is.null(plots$umap_clonotype_heavy)) panel_plots <- c(panel_plots, list(plots$umap_clonotype_heavy))
   if (!is.null(plots$umap_clonotype_light)) panel_plots <- c(panel_plots, list(plots$umap_clonotype_light))
   if (isTRUE(include_final) && !is.null(plots$umap_final_label)) {
@@ -1280,21 +1960,54 @@ build_features_and_seeds <- function(sce, cfg = default_cell_classification_conf
   clones <- coerce_vec_from_meta(meta, vdj_cols)
   clones <- suppressWarnings(as.character(clones))
   clones[is_missing_str(clones)] <- NA_character_
-
-  # Protein marker vectors (ADT or colData)
-  low_ref_markers <- cfg$low_ref_exprs %||% cfg$cd138_rowname %||% cfg$cd38_rowname
-  high_tumor_markers <- cfg$high_tumor_exprs
-  high_ref_markers <- cfg$high_ref_exprs
-  low_ref_expr <- get_marker_vector(sce, cfg, sample, low_ref_markers)
-  high_tumor_expr <- get_marker_vector(sce, cfg, sample, high_tumor_markers)
-  high_ref_expr <- get_marker_vector(sce, cfg, sample, high_ref_markers)
+  clones <- .collapse_clonotype_key(clones, cfg$clonotype_seed_key %||% "VDJ")
 
   seed_method_raw <- cfg$seed_method %||% "vdj"
   seed_method <- tolower(gsub("[ _-]+", "", as.character(seed_method_raw)))
   if (seed_method %in% c("vdj","clonotype","vdjonly")) seed_method <- "vdj"
   if (seed_method %in% c("protein","marker","markers","adt")) seed_method <- "protein"
-  if (!seed_method %in% c("vdj","protein")) {
-    stop("seed_method must be 'vdj' or 'protein'.", call. = FALSE)
+  if (seed_method %in% c("variant","variants","mutation","mutations","ngt")) seed_method <- "variant"
+  if (!seed_method %in% c("vdj","protein","variant")) {
+    stop("seed_method must be 'vdj', 'protein', or 'variant'.", call. = FALSE)
+  }
+
+  protein_seed_markers <- .resolve_protein_seed_markers(cfg)
+  seed_variants <- .resolve_seed_variants(cfg)
+  low_ref_markers <- protein_seed_markers$low_ref_markers
+  high_tumor_markers <- protein_seed_markers$high_tumor_markers
+  high_ref_markers <- protein_seed_markers$high_ref_markers
+  marker_class_seed_mode <- identical(seed_method, "protein") && .use_marker_class_protein_seeding(cfg)
+  if (identical(seed_method, "protein")) {
+    has_legacy_seed_markers <- any(c(
+      length(low_ref_markers),
+      length(high_tumor_markers),
+      length(high_ref_markers)
+    ) > 0)
+    if (!marker_class_seed_mode && !has_legacy_seed_markers) {
+      stop(
+        "seed_method='protein' requires either cell_type_markers with tumor_marker_classes/reference_marker_classes, or explicit high_tumor_exprs/high_ref_exprs/low_ref_exprs. The implicit CD138 fallback is no longer used.",
+        call. = FALSE
+      )
+    }
+  } else if (identical(seed_method, "variant") && !length(seed_variants %||% character(0))) {
+    stop("seed_method='variant' requires seed_variants.", call. = FALSE)
+  }
+
+  # Protein marker vectors (ADT or colData)
+  low_ref_expr <- if (length(low_ref_markers)) {
+    get_marker_vector(sce, cfg, sample, low_ref_markers)
+  } else {
+    rep(NA_real_, ncol(sce))
+  }
+  high_tumor_expr <- if (length(high_tumor_markers)) {
+    get_marker_vector(sce, cfg, sample, high_tumor_markers)
+  } else {
+    rep(NA_real_, ncol(sce))
+  }
+  high_ref_expr <- if (length(high_ref_markers)) {
+    get_marker_vector(sce, cfg, sample, high_ref_markers)
+  } else {
+    rep(NA_real_, ncol(sce))
   }
 
   tumor_seed <- logical(ncol(sce))
@@ -1322,35 +2035,63 @@ build_features_and_seeds <- function(sce, cfg = default_cell_classification_conf
         ref_seed[idx] <- cl_missing | (!cl_missing & !is.na(top) & (cl_raw != top))
       }
     }
-  } else {
-    # Protein-based seeding
-    high_q <- cfg$high_tumor_quantile %||% 0.90
-    low_q <- cfg$low_ref_quantile %||% 0.50
-    high_q <- min(max(as.numeric(high_q), 0), 1)
-    low_q <- min(max(as.numeric(low_q), 0), 1)
-
-    for (smp in unique(sample)) {
-      idx <- which(sample == smp)
-      if (length(idx) < 1) next
-
-      v_tumor <- high_tumor_expr[idx]
-      if (any(is.finite(v_tumor))) {
-        thr_t <- stats::quantile(v_tumor, probs = high_q, na.rm = TRUE, type = 7)
-        tumor_seed[idx] <- is.finite(v_tumor) & (v_tumor >= thr_t)
+  } else if (seed_method == "protein") {
+    if (isTRUE(marker_class_seed_mode)) {
+      tumor_classes <- .normalize_marker_class_names(cfg$tumor_marker_classes)
+      reference_classes <- .normalize_marker_class_names(cfg$reference_marker_classes)
+      overlap <- intersect(tumor_classes %||% character(0), reference_classes %||% character(0))
+      if (length(overlap)) {
+        stop("tumor_marker_classes and reference_marker_classes must be disjoint.", call. = FALSE)
       }
+      marker_seed_ann <- .annotate_marker_cell_types(
+        sce,
+        data.frame(cell = colnames(sce), sample = sample, stringsAsFactors = FALSE),
+        cfg
+      )
+      marker_label <- as.character(marker_seed_ann$per_cell$marker_cell_type)
+      tumor_seed <- marker_label %in% (tumor_classes %||% character(0))
+      ref_seed <- marker_label %in% (reference_classes %||% character(0))
+    } else {
+      # Protein-based seeding using explicit legacy seed markers
+      high_q <- cfg$high_tumor_quantile %||% 0.90
+      low_q <- cfg$low_ref_quantile %||% 0.50
+      high_q <- min(max(as.numeric(high_q), 0), 1)
+      low_q <- min(max(as.numeric(low_q), 0), 1)
 
-      v_ref_hi <- high_ref_expr[idx]
-      if (any(is.finite(v_ref_hi))) {
-        thr_r <- stats::quantile(v_ref_hi, probs = high_q, na.rm = TRUE, type = 7)
-        ref_seed[idx] <- is.finite(v_ref_hi) & (v_ref_hi >= thr_r)
-      } else {
-        v_ref_lo <- low_ref_expr[idx]
-        if (any(is.finite(v_ref_lo))) {
-          thr_r <- stats::quantile(v_ref_lo, probs = low_q, na.rm = TRUE, type = 7)
-          ref_seed[idx] <- is.finite(v_ref_lo) & (v_ref_lo <= thr_r)
+      for (smp in unique(sample)) {
+        idx <- which(sample == smp)
+        if (length(idx) < 1) next
+
+        v_tumor <- high_tumor_expr[idx]
+        if (any(is.finite(v_tumor))) {
+          thr_t <- stats::quantile(v_tumor, probs = high_q, na.rm = TRUE, type = 7)
+          tumor_seed[idx] <- is.finite(v_tumor) & (v_tumor >= thr_t)
+        }
+
+        v_ref_hi <- high_ref_expr[idx]
+        if (any(is.finite(v_ref_hi))) {
+          thr_r <- stats::quantile(v_ref_hi, probs = high_q, na.rm = TRUE, type = 7)
+          ref_seed[idx] <- is.finite(v_ref_hi) & (v_ref_hi >= thr_r)
+        } else {
+          v_ref_lo <- low_ref_expr[idx]
+          if (any(is.finite(v_ref_lo))) {
+            thr_r <- stats::quantile(v_ref_lo, probs = low_q, na.rm = TRUE, type = 7)
+            ref_seed[idx] <- is.finite(v_ref_lo) & (v_ref_lo <= thr_r)
+          }
         }
       }
     }
+  } else {
+    variant_states <- .compute_variant_ngt_vectors(sce, cfg, seed_variants)
+    variant_mat <- do.call(cbind, lapply(variant_states, as.numeric))
+    if (is.null(dim(variant_mat))) {
+      variant_mat <- matrix(variant_mat, ncol = length(variant_states))
+    }
+    if (nrow(variant_mat) != ncol(sce)) {
+      variant_mat <- matrix(variant_mat, nrow = ncol(sce), byrow = FALSE)
+    }
+    tumor_seed <- rowSums((variant_mat == 1) | (variant_mat == 2), na.rm = TRUE) > 0
+    ref_seed <- rowSums(variant_mat == 0, na.rm = TRUE) == ncol(variant_mat)
   }
 
   # Resolve overlaps (tumor wins)
@@ -1667,15 +2408,30 @@ cluster_and_label <- function(
   per_cell$UMAP1 <- NA_real_
   per_cell$UMAP2 <- NA_real_
   per_cell$seed_label <- as.character(feat$init_label)
-  low_ref_markers <- cfg$low_ref_exprs %||% cfg$cd138_rowname %||% cfg$cd38_rowname
-  high_tumor_markers <- cfg$high_tumor_exprs
-  high_ref_markers <- cfg$high_ref_exprs
-  high_tumor_expr_all <- get_marker_vector(sce, cfg, per_cell$sample, high_tumor_markers)
+  seed_method_raw <- cfg$seed_method %||% "vdj"
+  seed_method <- tolower(gsub("[ _-]+", "", as.character(seed_method_raw)))
+  if (seed_method %in% c("vdj","clonotype","vdjonly")) seed_method <- "vdj"
+  if (seed_method %in% c("protein","marker","markers","adt")) seed_method <- "protein"
+  if (seed_method %in% c("variant","variants","mutation","mutations","ngt")) seed_method <- "variant"
+  if (!seed_method %in% c("vdj","protein","variant")) {
+    stop("seed_method must be 'vdj', 'protein', or 'variant'.", call. = FALSE)
+  }
+  protein_seed_markers <- .resolve_protein_seed_markers(cfg)
+  low_ref_markers <- protein_seed_markers$low_ref_markers
+  high_tumor_markers <- protein_seed_markers$high_tumor_markers
+  high_ref_markers <- protein_seed_markers$high_ref_markers
+  marker_class_seed_mode <- identical(seed_method, "protein") && .use_marker_class_protein_seeding(cfg)
+  use_marker_labeling <- identical(seed_method, "protein") && !marker_class_seed_mode
+  high_tumor_expr_all <- if (use_marker_labeling && length(high_tumor_markers)) {
+    get_marker_vector(sce, cfg, per_cell$sample, high_tumor_markers)
+  } else {
+    rep(NA_real_, nrow(per_cell))
+  }
   high_ref_expr_list <- list()
-  if (!is.null(high_ref_markers) && length(high_ref_markers)) {
+  if (use_marker_labeling && !is.null(high_ref_markers) && length(high_ref_markers)) {
     high_ref_expr_list <- lapply(high_ref_markers, function(m) get_marker_vector(sce, cfg, per_cell$sample, m))
   }
-  high_ref_expr_all <- if (!is.null(high_ref_markers) && length(high_ref_markers)) {
+  high_ref_expr_all <- if (use_marker_labeling && !is.null(high_ref_markers) && length(high_ref_markers)) {
     get_marker_vector(sce, cfg, per_cell$sample, high_ref_markers)
   } else {
     rep(NA_real_, nrow(per_cell))
@@ -1726,14 +2482,6 @@ cluster_and_label <- function(
       stringsAsFactors = FALSE
     )
   }
-  seed_method_raw <- cfg$seed_method %||% "vdj"
-  seed_method <- tolower(gsub("[ _-]+", "", as.character(seed_method_raw)))
-  if (seed_method %in% c("vdj","clonotype","vdjonly")) seed_method <- "vdj"
-  if (seed_method %in% c("protein","marker","markers","adt")) seed_method <- "protein"
-  if (!seed_method %in% c("vdj","protein")) {
-    stop("seed_method must be 'vdj' or 'protein'.", call. = FALSE)
-  }
-  use_marker_labeling <- seed_method != "vdj"
   plot_data <- list()
 
   for (smp in unique(per_cell$sample)) {
@@ -2115,6 +2863,12 @@ cluster_and_label <- function(
       }
     }
 
+    lab <- .veto_impure_reference_clusters(
+      lab = lab, cl = cl, sce = sce, cells = cells, clones = as.character(per_cell$clonotype[idx]),
+      sample_id = smp, cfg = cfg, verbose = verbose,
+      tumor_seed = per_cell$tumor_seed[idx]
+    )
+
     per_cell$cluster_assignment[idx] <- lab
     per_cell$ref_seed[idx] <- lab == "reference"
     per_cell$seed_label[idx] <- ifelse(per_cell$tumor_seed[idx], "tumor",
@@ -2416,6 +3170,28 @@ if (isTRUE(write_plots) && length(plot_data) && isTRUE(cfg$qc_embedding_panel)) 
   S4Vectors::metadata(sce)$cell_classification_leiden_resolution <- cfg$leiden_resolution %||% NA_real_
   S4Vectors::metadata(sce)$cell_classification_cluster_embedding <- cfg$cluster_embedding %||% NA_character_
 
+  # Flag samples whose reference arm cannot serve as a germline comparator. The somatic
+  # caller is a tumour-vs-reference contrast throughout, so zero reference cells, an
+  # unseparated embedding or a reference arm carrying the tumour clone all produce
+  # silently wrong or empty calls downstream. Warn here, where the labels are made.
+  if (!isFALSE(cfg$check_reference_arm)) {
+    ref_qc <- tryCatch(
+      check_reference_arm(
+        sce,
+        sample_col = "Sample",
+        class_col = "cell_classification",
+        umap_df = umap_df,
+        warn = TRUE,
+        verbose = isTRUE(verbose)
+      ),
+      error = function(e) {
+        .vmsg(verbose, "  [reference arm] check skipped: ", conditionMessage(e))
+        NULL
+      }
+    )
+    if (!is.null(ref_qc)) S4Vectors::metadata(sce)$reference_arm_qc <- ref_qc
+  }
+
   bio_path <- NULL
   if (isTRUE(write_plots)) {
     qc_dir <- cfg$qc_plot_dir
@@ -2425,10 +3201,15 @@ if (isTRUE(write_plots) && length(plot_data) && isTRUE(cfg$qc_embedding_panel)) 
       # ===========================
       # QC Output #2: Global biology sanity panel (marker + clonotype enrichment)
       # ===========================
-      low_ref_markers <- cfg$low_ref_exprs %||% cfg$cd138_rowname %||% cfg$cd38_rowname
+      low_ref_markers <- .sanitize_vis_markers(cfg$low_ref_exprs)
       high_tumor_markers <- cfg$high_tumor_exprs
       use_low_ref <- length(low_ref_markers) && any(is.finite(feat$low_ref_expr))
       use_high_tumor <- length(high_tumor_markers) && any(is.finite(feat$high_tumor_expr))
+      seed_method_raw <- cfg$seed_method %||% "vdj"
+      seed_method_bio <- tolower(gsub("[ _-]+", "", as.character(seed_method_raw)))
+      if (seed_method_bio %in% c("vdj", "clonotype", "vdjonly")) seed_method_bio <- "vdj"
+      if (seed_method_bio %in% c("protein", "marker", "markers", "adt")) seed_method_bio <- "protein"
+      if (seed_method_bio %in% c("variant", "variants", "mutation", "mutations", "ngt")) seed_method_bio <- "variant"
       marker_label <- if (use_low_ref) {
         paste(low_ref_markers, collapse = ",")
       } else if (use_high_tumor) {
@@ -2463,7 +3244,7 @@ if (isTRUE(write_plots) && length(plot_data) && isTRUE(cfg$qc_embedding_panel)) 
           ggplot2::theme_minimal(base_size = 12) +
           ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"),
                 axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
-      } else {
+      } else if (!identical(seed_method_bio, "variant")) {
         warning("No finite marker expression values found for Biology QC plot; skipping marker panel.", call. = FALSE)
       }
 
@@ -2634,6 +3415,18 @@ classify_cells_simple <- function(sce, cfg = NULL, write_plots = TRUE, out_dir =
 #' @param out_dir character(1) or NULL; output directory for panel plots.
 #' @param protein_assay character(1) or NULL; protein assay override.
 #' @param protein_normalization character(1) or NULL; `"dsb"` or `"clr"`.
+#' @param cluster_assay character(1) or NULL; assay used for embedding/clustering:
+#'   `"vaf"` or `"protein"`.
+#' @param seed_variants character vector or NULL; optional variant or gene names
+#'   used when `cfg$seed_method = "variant"`. Cells with NGT `1` or `2` for any
+#'   matched query are tumor seeds; cells with NGT `0` for all matched queries
+#'   are reference seeds.
+#' @param vis_markers character vector or NULL; markers to show in the UMAP
+#'   expression panels. `NULL` uses the default panel.
+#' @param variant_overlay character vector or NULL; optional variant or gene
+#'   names to overlay on the UMAP using per-cell NGT values `0`, `1`, `2`, and
+#'   `3`. If `NULL`, variant overlay panels are skipped.
+#' @param include_vdj_plots logical(1); include clonotype/VDJ UMAP panels.
 #' @param vdj_chain character(1) or NULL; VDJ chain mode for clonotype-based
 #'   seeding/plots: `"full"`, `"heavy"`, or `"light"`. For visualization only,
 #'   `"all"` adds chain-specific clonotype UMAPs to `plots` as
@@ -2682,6 +3475,11 @@ visualize_cell_types <- function(
   out_dir = NULL,
   protein_assay = NULL,
   protein_normalization = NULL,
+  cluster_assay = NULL,
+  seed_variants = NULL,
+  vis_markers = NULL,
+  variant_overlay = NULL,
+  include_vdj_plots = TRUE,
   marker_zscore = FALSE,
   umap_point_size = NULL,
   umap_min_dist = NULL,
@@ -2710,6 +3508,11 @@ visualize_cell_types <- function(
 
   .validate_sce(sce, "visualize_cell_types")
   if (!is.null(vdj_chain)) .validate_character_scalar(vdj_chain, "vdj_chain")
+  if (!is.null(cluster_assay)) .validate_character_scalar(cluster_assay, "cluster_assay")
+  if (!is.null(seed_variants)) .validate_character_vec(seed_variants, "seed_variants", allow_empty = TRUE, allow_null = TRUE)
+  if (!is.null(vis_markers)) .validate_character_vec(vis_markers, "vis_markers", allow_empty = TRUE, allow_null = TRUE)
+  if (!is.null(variant_overlay)) .validate_character_vec(variant_overlay, "variant_overlay", allow_empty = TRUE, allow_null = TRUE)
+  .validate_logical_scalar(include_vdj_plots, "include_vdj_plots")
   .validate_logical_scalar(marker_zscore, "marker_zscore")
   if (!is.null(umap_point_size)) .validate_numeric_scalar(umap_point_size, "umap_point_size", min = 0)
   .validate_logical_scalar(save_panel, "save_panel")
@@ -2741,6 +3544,16 @@ visualize_cell_types <- function(
   if (!is.null(protein_assay)) {
     cfg$protein_assay <- as.character(protein_assay)
   }
+  cfg$cluster_assay <- .resolve_cluster_assay(cluster_assay %||% cfg$cluster_assay)
+  if (!is.null(seed_variants)) {
+    cfg$seed_variants <- .resolve_seed_variants(list(seed_variants = seed_variants))
+  }
+  if (!is.null(vis_markers)) {
+    cfg$vis_markers <- .sanitize_vis_markers(vis_markers)
+  }
+  if (!is.null(variant_overlay)) {
+    cfg$variant_overlay <- .resolve_variant_overlay(variant_overlay)
+  }
   vdj_chain_effective <- vdj_chain %||% cfg$vdj_chain
   if (!is.null(vdj_chain_effective)) {
     vdj_chain_norm <- tolower(gsub("[ _-]+", "", as.character(vdj_chain_effective[[1]])))
@@ -2765,8 +3578,10 @@ visualize_cell_types <- function(
   if (!is.null(leiden_resolution)) cfg$leiden_resolution <- leiden_resolution
   if (!is.null(cluster_embedding)) cfg$cluster_embedding <- as.character(cluster_embedding)
   if (is.null(cluster_assay_label) || !nzchar(cluster_assay_label)) {
-    cluster_assay_label <- "VAF assay clustering"
+    cluster_assay_label <- .cluster_assay_label(cfg$cluster_assay)
   }
+  cfg$cluster_assay_tag <- .cluster_assay_tag(cfg$cluster_assay)
+  cfg$cluster_assay_label <- cluster_assay_label
 
   sce <- .normalize_sce_cellnames(sce)
 
@@ -2802,22 +3617,53 @@ visualize_cell_types <- function(
     cells <- feat$cell[idx]
     if (length(idx) < 5) next
 
-    coords_umap <- compute_umap_from_vaf(sce, cells, cfg, sample_id = smp, verbose = verbose)
-    if (is.null(coords_umap) || nrow(coords_umap) != length(idx)) next
-    if (!is.matrix(coords_umap)) coords_umap <- as.matrix(coords_umap)
-    if (ncol(coords_umap) < 2) coords_umap <- cbind(coords_umap, 0)
+    coords_umap <- NULL
+    coords_cluster <- NULL
+    cluster_embedding <- tolower(cfg$cluster_embedding %||% "umap")
+    if (cfg$cluster_assay == "protein") {
+      use_pca_before_umap <- isTRUE(cfg$protein_umap_use_pca)
+      pca_components <- suppressWarnings(as.integer(cfg$protein_umap_pca_components %||% 30L))
+      if (!is.finite(pca_components) || pca_components < 2L) pca_components <- 30L
+      coords_umap <- .compute_umap_from_protein(
+        sce,
+        cells = cells,
+        cfg = cfg,
+        assay_candidates = cfg$protein_assay,
+        scale_features = TRUE,
+        pca_before_umap = use_pca_before_umap,
+        pca_components = pca_components
+      )
+      if (is.null(coords_umap) || nrow(coords_umap) != length(idx)) next
+      if (!is.matrix(coords_umap)) coords_umap <- as.matrix(coords_umap)
+      if (ncol(coords_umap) < 2) coords_umap <- cbind(coords_umap, 0)
+      if (cluster_embedding == "pca") {
+        coords_cluster <- .compute_pca_from_protein(
+          sce,
+          cells = cells,
+          cfg = cfg,
+          assay_candidates = cfg$protein_assay,
+          scale_features = TRUE
+        )
+        if (is.null(coords_cluster) || nrow(coords_cluster) != length(idx)) {
+          coords_cluster <- NULL
+        }
+      }
+    } else {
+      coords_umap <- compute_umap_from_vaf(sce, cells, cfg, sample_id = smp, verbose = verbose)
+      if (is.null(coords_umap) || nrow(coords_umap) != length(idx)) next
+      if (!is.matrix(coords_umap)) coords_umap <- as.matrix(coords_umap)
+      if (ncol(coords_umap) < 2) coords_umap <- cbind(coords_umap, 0)
+      if (cluster_embedding == "pca") {
+        coords_cluster <- vaf_pca_embedding(sce, cells, cfg)
+        if (is.null(coords_cluster) || nrow(coords_cluster) != length(idx)) {
+          coords_cluster <- NULL
+        }
+      }
+    }
 
     umap_df$UMAP1[idx] <- coords_umap[, 1]
     umap_df$UMAP2[idx] <- coords_umap[, 2]
 
-    coords_cluster <- NULL
-    cluster_embedding <- tolower(cfg$cluster_embedding %||% "umap")
-    if (cluster_embedding == "pca") {
-      coords_cluster <- vaf_pca_embedding(sce, cells, cfg)
-      if (is.null(coords_cluster) || nrow(coords_cluster) != length(idx)) {
-        coords_cluster <- NULL
-      }
-    }
     if (is.null(coords_cluster)) {
       coords_cluster <- coords_umap
     }
@@ -2858,7 +3704,13 @@ visualize_cell_types <- function(
     cluster_assay_label = cluster_assay_label,
     point_size = point_size
   )
-  if (isTRUE(vdj_chain_all)) {
+  if (!isTRUE(include_vdj_plots)) {
+    plots$umap_clonotype <- NULL
+    plots$umap_clonotype_full <- NULL
+    plots$umap_clonotype_heavy <- NULL
+    plots$umap_clonotype_light <- NULL
+  }
+  if (isTRUE(vdj_chain_all) && isTRUE(include_vdj_plots)) {
     plots$umap_clonotype_full <- plots$umap_clonotype + ggplot2::labs(title = "UMAP: Primary clonotype (full)")
     plots$umap_clonotype <- plots$umap_clonotype_full
 
@@ -2887,7 +3739,7 @@ visualize_cell_types <- function(
   panel_saved <- NULL
   if (isTRUE(save_panel)) {
     if (is.null(panel_path) || !nzchar(panel_path)) {
-      panel_path <- "cell_type_vis_umap_vaf.png"
+      panel_path <- paste0("cell_type_vis_umap_", cfg$cluster_assay_tag %||% "vaf", ".png")
     }
     if (!is.null(out_dir) && nzchar(out_dir) && !grepl("[/\\\\]", panel_path)) {
       out_dir <- .ensure_out_dir(out_dir)
@@ -3014,6 +3866,25 @@ visualize_cell_types <- function(
 #' @param out_dir character(1) or NULL; output directory.
 #' @param protein_assay character(1) or NULL; protein assay override.
 #' @param protein_normalization character(1) or NULL; `"dsb"` or `"clr"`.
+#' @param cluster_assay character(1) or NULL; assay used to derive the supplied
+#'   embedding/clusters: `"vaf"` or `"protein"`.
+#' @param seed_variants character vector or NULL; optional variant or gene names
+#'   used when `cfg$seed_method = "variant"`. Cells with NGT `1` or `2` for any
+#'   matched query are tumor seeds; cells with NGT `0` for all matched queries
+#'   are reference seeds.
+#' @param cell_type_markers named list or NULL; optional marker definitions for
+#'   per-cell marker-based typing. Each entry name becomes an output label and
+#'   each entry should define `positive` and optional `negative` markers. When
+#'   `cfg$seed_method = "protein"` and marker-class mappings are supplied below,
+#'   these marker classes are also used for protein seeding.
+#' @param tumor_marker_classes character vector or NULL; optional marker-based
+#'   cluster classes that should be converted to `final_label = "tumor"`. With
+#'   `cfg$seed_method = "protein"`, these classes also define tumor seeds from
+#'   the per-cell marker calls.
+#' @param reference_marker_classes character vector or NULL; optional
+#'   marker-based cluster classes that should be converted to
+#'   `final_label = "reference"`. With `cfg$seed_method = "protein"`, these
+#'   classes also define reference seeds from the per-cell marker calls.
 #' @param vdj_chain character(1) or NULL; VDJ chain mode for clonotype-based
 #'   seeding/plots: `"full"`, `"heavy"`, or `"light"`.
 #' @param marker_zscore logical(1); z-score marker expression.
@@ -3047,6 +3918,11 @@ assign_cell_types <- function(
   out_dir = NULL,
   protein_assay = NULL,
   protein_normalization = NULL,
+  cluster_assay = NULL,
+  seed_variants = NULL,
+  cell_type_markers = NULL,
+  tumor_marker_classes = NULL,
+  reference_marker_classes = NULL,
   marker_zscore = FALSE,
   umap_point_size = NULL,
   cluster_id_map = NULL,
@@ -3065,6 +3941,10 @@ assign_cell_types <- function(
 
   .validate_sce(sce, "assign_cell_types")
   if (!is.null(vdj_chain)) .validate_character_scalar(vdj_chain, "vdj_chain")
+  if (!is.null(cluster_assay)) .validate_character_scalar(cluster_assay, "cluster_assay")
+  if (!is.null(seed_variants)) .validate_character_vec(seed_variants, "seed_variants", allow_empty = TRUE, allow_null = TRUE)
+  if (!is.null(tumor_marker_classes)) .validate_character_vec(tumor_marker_classes, "tumor_marker_classes", allow_empty = TRUE, allow_null = TRUE)
+  if (!is.null(reference_marker_classes)) .validate_character_vec(reference_marker_classes, "reference_marker_classes", allow_empty = TRUE, allow_null = TRUE)
   .validate_logical_scalar(write_plots, "write_plots")
   .validate_logical_scalar(marker_zscore, "marker_zscore")
   if (!is.null(umap_point_size)) .validate_numeric_scalar(umap_point_size, "umap_point_size", min = 0)
@@ -3096,6 +3976,25 @@ assign_cell_types <- function(
   if (!is.null(protein_assay)) {
     cfg$protein_assay <- as.character(protein_assay)
   }
+  cfg$cluster_assay <- .resolve_cluster_assay(cluster_assay %||% cfg$cluster_assay)
+  if (!is.null(seed_variants)) {
+    cfg$seed_variants <- .resolve_seed_variants(list(seed_variants = seed_variants))
+  }
+  if (!is.null(cell_type_markers)) {
+    cfg$cell_type_markers <- .normalize_cell_type_markers(cell_type_markers)
+  } else if (!is.null(cfg$cell_type_markers)) {
+    cfg$cell_type_markers <- .normalize_cell_type_markers(cfg$cell_type_markers)
+  }
+  if (!is.null(tumor_marker_classes)) {
+    cfg$tumor_marker_classes <- .normalize_marker_class_names(tumor_marker_classes)
+  } else if (!is.null(cfg$tumor_marker_classes)) {
+    cfg$tumor_marker_classes <- .normalize_marker_class_names(cfg$tumor_marker_classes)
+  }
+  if (!is.null(reference_marker_classes)) {
+    cfg$reference_marker_classes <- .normalize_marker_class_names(reference_marker_classes)
+  } else if (!is.null(cfg$reference_marker_classes)) {
+    cfg$reference_marker_classes <- .normalize_marker_class_names(cfg$reference_marker_classes)
+  }
   if (!is.null(vdj_chain)) {
     cfg$vdj_chain <- .resolve_vdj_chain(vdj_chain)
   }
@@ -3103,14 +4002,10 @@ assign_cell_types <- function(
     cfg$umap_point_size <- umap_point_size
   }
   if (is.null(cluster_assay_label) || !nzchar(cluster_assay_label)) {
-    cluster_assay_label <- "VAF assay clustering"
+    cluster_assay_label <- .cluster_assay_label(cfg$cluster_assay)
   }
-  if (is.null(cfg$cluster_assay_label) || !nzchar(cfg$cluster_assay_label)) {
-    cfg$cluster_assay_label <- cluster_assay_label
-  }
-  if (is.null(cfg$cluster_assay_tag) || !nzchar(cfg$cluster_assay_tag)) {
-    cfg$cluster_assay_tag <- "vaf"
-  }
+  cfg$cluster_assay_label <- cluster_assay_label
+  cfg$cluster_assay_tag <- .cluster_assay_tag(cfg$cluster_assay)
 
   sce <- .normalize_sce_cellnames(sce)
 
@@ -3198,6 +4093,13 @@ assign_cell_types <- function(
     )
   }
 
+  marker_ann <- .annotate_marker_cell_types(res$sce, res$per_cell, cfg)
+  res$sce <- marker_ann$sce
+  res$per_cell <- marker_ann$per_cell
+  marker_final <- .apply_marker_class_final_labels(res$sce, res$per_cell, cfg)
+  res$sce <- marker_final$sce
+  res$per_cell <- marker_final$per_cell
+
   plot_df <- .build_umap_plot_df(
     sce, cfg,
     umap_coords = umap_df,
@@ -3208,6 +4110,14 @@ assign_cell_types <- function(
   plot_df$seed_label <- as.character(res$per_cell$seed_label[match(plot_df$cell, res$per_cell$cell)])
   plot_df$final_label <- as.character(res$per_cell$final_label[match(plot_df$cell, res$per_cell$cell)])
   plot_df$cell_classification <- plot_df$final_label
+  if ("marker_cell_type" %in% colnames(res$per_cell)) {
+    plot_df$marker_cell_type_per_cell <- as.character(res$per_cell$marker_cell_type[match(plot_df$cell, res$per_cell$cell)])
+  }
+  if ("marker_cell_type_cluster" %in% colnames(res$per_cell)) {
+    plot_df$marker_cell_type <- as.character(res$per_cell$marker_cell_type_cluster[match(plot_df$cell, res$per_cell$cell)])
+  } else if ("marker_cell_type" %in% colnames(res$per_cell)) {
+    plot_df$marker_cell_type <- as.character(res$per_cell$marker_cell_type[match(plot_df$cell, res$per_cell$cell)])
+  }
   res$plots <- .make_umap_plots(
     plot_df,
     include_final = TRUE,

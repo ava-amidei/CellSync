@@ -118,8 +118,14 @@
 #' @param undo_SD numeric(1); DNAcopy undo.SD value.
 #' @param x_chr integer or character vector; chromosomes to include.
 #' @param include_chrX logical(1); include chrX in plots.
+#' @param write_plots logical(1); write PNG plots to `out_dir`.
+#' @param store_calls logical(1); store segment-derived loss/neutral/gain calls
+#'   in the CNV altExp.
+#' @param calls_assay_name character(1); assay name used when storing calls.
 #' @param verbose logical(1); whether to emit progress messages.
-#' @return Invisible list with `paths` (named by sample) and `skipped` reasons.
+#' @return Invisible list with `paths` (named by sample), `skipped` reasons, and
+#'   `sce`. When `store_calls` is TRUE, `sce` contains a bin-by-cell character
+#'   assay named by `calls_assay_name` in `altExp(sce, cnv_altExp_name)`.
 #' @details Writes PNG files to `out_dir`. Samples without matching cells or
 #'   missing CNV data are skipped with a warning.
 #' @examples
@@ -148,6 +154,9 @@ plot_sc_segmented_cnv_profile <- function(
   undo_SD = 2.0,
   x_chr = 1:22,
   include_chrX = TRUE,
+  write_plots = TRUE,
+  store_calls = TRUE,
+  calls_assay_name = "segmented_cnv_call",
   verbose = TRUE
 ) {
   .require_pkgs(c(
@@ -168,6 +177,9 @@ plot_sc_segmented_cnv_profile <- function(
   .validate_character_scalar(undo_splits, "undo_splits")
   .validate_numeric_scalar(undo_SD, "undo_SD")
   .validate_logical_scalar(include_chrX, "include_chrX")
+  .validate_logical_scalar(write_plots, "write_plots")
+  .validate_logical_scalar(store_calls, "store_calls")
+  .validate_character_scalar(calls_assay_name, "calls_assay_name")
   .validate_logical_scalar(verbose, "verbose")
   verbose <- .get_verbose(verbose)
 
@@ -178,7 +190,7 @@ plot_sc_segmented_cnv_profile <- function(
   cnv_name <- .resolve_altExp_name(sce, cnv_altExp_name, error_if_missing = FALSE)
   if (is.null(cnv_name)) {
     warning("CNV altExp not found; skipping segmented CNV plot.", call. = FALSE)
-    return(invisible(list(paths = list(), skipped = list(all = "CNV altExp missing"))))
+    return(invisible(list(paths = list(), skipped = list(all = "CNV altExp missing"), sce = sce)))
   }
 
   cnv_sce <- SingleCellExperiment::altExp(sce, cnv_name)
@@ -186,7 +198,7 @@ plot_sc_segmented_cnv_profile <- function(
   lr_assay_name <- .resolve_assay_name(cnv_sce, "log2ratio", error_if_missing = FALSE)
   if (is.null(cn_assay_name) || is.null(lr_assay_name)) {
     warning("CNV altExp missing copy_number/log2ratio assays; skipping segmented CNV plot.", call. = FALSE)
-    return(invisible(list(paths = list(), skipped = list(all = "CNV assays missing"))))
+    return(invisible(list(paths = list(), skipped = list(all = "CNV assays missing"), sce = sce)))
   }
 
   rd <- as.data.frame(SummarizedExperiment::rowData(cnv_sce))
@@ -195,7 +207,7 @@ plot_sc_segmented_cnv_profile <- function(
   end_col <- .resolve_colname(rd, c("END", "endPos", "end", "end_pos"), error_if_missing = FALSE)
   if (is.null(chr_col) || is.null(start_col) || is.null(end_col)) {
     warning("CNV rowData missing CHROM/START/END columns; skipping segmented CNV plot.", call. = FALSE)
-    return(invisible(list(paths = list(), skipped = list(all = "CNV rowData missing columns"))))
+    return(invisible(list(paths = list(), skipped = list(all = "CNV rowData missing columns"), sce = sce)))
   }
 
   chrom_df <- .build_hg38_chrom_df(x_chr = x_chr, include_chrX = include_chrX)
@@ -205,20 +217,26 @@ plot_sc_segmented_cnv_profile <- function(
   sample_col <- .resolve_colname(cd, sample_col)
   if (!cell_type_col %in% colnames(cd)) {
     warning("cell_type_col not found in colData; skipping segmented CNV plot.", call. = FALSE)
-    return(invisible(list(paths = list(), skipped = list(all = "cell_type_col missing"))))
+    return(invisible(list(paths = list(), skipped = list(all = "cell_type_col missing"), sce = sce)))
   }
 
   samples <- unique(cd[[sample_col]])
   samples <- samples[!is.na(samples) & nzchar(as.character(samples))]
   if (!length(samples)) {
     warning("No samples found in colData; skipping segmented CNV plot.", call. = FALSE)
-    return(invisible(list(paths = list(), skipped = list(all = "no samples"))))
+    return(invisible(list(paths = list(), skipped = list(all = "no samples"), sce = sce)))
   }
 
   cn_mat <- SummarizedExperiment::assay(cnv_sce, cn_assay_name)
   lr_mat <- SummarizedExperiment::assay(cnv_sce, lr_assay_name)
   cell_types_all <- tolower(as.character(cd[[cell_type_col]]))
   cell_types_target <- tolower(as.character(cell_type_to_plot))
+  call_mat <- matrix(
+    NA_character_,
+    nrow = nrow(cnv_sce),
+    ncol = ncol(cnv_sce),
+    dimnames = dimnames(cn_mat)
+  )
 
   paths <- list()
   skipped <- list()
@@ -249,7 +267,14 @@ plot_sc_segmented_cnv_profile <- function(
     cn_sub <- cn_mat[, cells_use, drop = FALSE]
     lr_sub <- lr_mat[, cells_use, drop = FALSE]
 
-    pb_cn <- rowMeans(cn_sub, na.rm = TRUE)
+    # pb_cn uses the MEDIAN, not the mean. Per-cell copy_number is heavily right-tailed
+    # and capped at cn_cap, so a mean across cells is dragged upward: on TAP-0012 the
+    # mean profile centres at 2.96 while the median centres at 2.09 (diploid). With the
+    # mean, almost nothing falls below the 1.9 loss threshold -- measured against bulk,
+    # recall of bulk losses was 21% with the mean vs 73% with the median, and overall
+    # recall 44.5% vs 61.8%. CNVconcordancePlots.R already used medians for both.
+    # Changed 2026-08-13; previously rowMeans(cn_sub).
+    pb_cn <- matrixStats::rowMedians(cn_sub, na.rm = TRUE)
     pb_lr <- matrixStats::rowMedians(lr_sub, na.rm = TRUE)
     pb_lr_ref <- if (length(ref_cells)) {
       matrixStats::rowMedians(lr_mat[, ref_cells, drop = FALSE], na.rm = TRUE)
@@ -260,6 +285,7 @@ plot_sc_segmented_cnv_profile <- function(
     chrom <- .normalize_chr_name(rd[[chr_col]])
     start <- as.numeric(gsub(",", "", as.character(rd[[start_col]])))
     end <- as.numeric(gsub(",", "", as.character(rd[[end_col]])))
+    row_idx <- seq_len(nrow(cnv_sce))
 
     keep <- !is.na(chrom) & chrom %in% chrom_df$chrom & is.finite(start) & is.finite(end) & start <= end
     if (!any(keep)) {
@@ -275,6 +301,7 @@ plot_sc_segmented_cnv_profile <- function(
     pb_cn <- pb_cn[keep]
     pb_lr <- pb_lr[keep]
     pb_lr_ref <- pb_lr_ref[keep]
+    row_idx <- row_idx[keep]
 
     chrom_num <- .chrom_to_num(chrom)
     ord <- order(chrom_num, start)
@@ -285,6 +312,7 @@ plot_sc_segmented_cnv_profile <- function(
     pb_lr <- pb_lr[ord]
     pb_lr_ref <- pb_lr_ref[ord]
     chrom_num <- chrom_num[ord]
+    row_idx <- row_idx[ord]
 
     valid_lr <- is.finite(pb_lr) & !is.na(chrom_num) & is.finite(start)
     if (sum(valid_lr) < 20) {
@@ -372,6 +400,16 @@ plot_sc_segmented_cnv_profile <- function(
     seg_df$state[is.finite(seg_df$median_cn_agg) & seg_df$median_cn_agg < del_threshold] <- "loss"
     seg_df$state[is.finite(seg_df$median_cn_agg) & seg_df$median_cn_agg > dup_thr] <- "gain"
     seg_df$state <- factor(seg_df$state, levels = c("loss", "neutral", "gain"))
+    if (isTRUE(store_calls) && length(hits)) {
+      call_rows <- row_idx[S4Vectors::subjectHits(hits)]
+      call_values <- as.character(seg_df$state[S4Vectors::queryHits(hits)])
+      call_mat[call_rows, cells_use] <- matrix(
+        rep(call_values, length(cells_use)),
+        nrow = length(call_values),
+        ncol = length(cells_use),
+        dimnames = list(NULL, cells_use)
+      )
+    }
 
     bin_df$genome_pos <- chrom_offsets[bin_df$chrom] + (bin_df$start + bin_df$end) / 2
     bin_df <- bin_df[is.finite(bin_df$pb_lr), , drop = FALSE]
@@ -436,14 +474,21 @@ plot_sc_segmented_cnv_profile <- function(
 
     plot_out <- p1 / p2 + patchwork::plot_layout(heights = c(4, 1), guides = "collect")
 
-    cell_type_tag <- paste(cell_type_to_plot, collapse = "_")
-    file_name <- paste0(samp, "_SC_Segmented_CNV_Profile_", cell_type_tag, ".png")
-    out_path <- file.path(out_dir, file_name)
-    dims <- .cap_plot_dims(12, 6)
-    ggplot2::ggsave(out_path, plot_out, width = dims$width, height = dims$height, dpi = 300, bg = "white")
-    paths[[as.character(samp)]] <- out_path
-    .vmsg(verbose, "Saved segmented CNV profile: ", out_path)
+    if (isTRUE(write_plots)) {
+      cell_type_tag <- paste(cell_type_to_plot, collapse = "_")
+      file_name <- paste0(samp, "_SC_Segmented_CNV_Profile_", cell_type_tag, ".png")
+      out_path <- file.path(out_dir, file_name)
+      dims <- .cap_plot_dims(12, 6)
+      ggplot2::ggsave(out_path, plot_out, width = dims$width, height = dims$height, dpi = 300, bg = "white")
+      paths[[as.character(samp)]] <- out_path
+      .vmsg(verbose, "Saved segmented CNV profile: ", out_path)
+    }
   }
 
-  invisible(list(paths = paths, skipped = skipped))
+  if (isTRUE(store_calls)) {
+    SummarizedExperiment::assay(cnv_sce, calls_assay_name, withDimnames = FALSE) <- call_mat
+    SingleCellExperiment::altExp(sce, cnv_name) <- cnv_sce
+  }
+
+  invisible(list(paths = paths, skipped = skipped, sce = sce))
 }

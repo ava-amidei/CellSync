@@ -75,7 +75,7 @@ Writes CSV and plot files to `out_dir`. Adds `rowData(sce_obj)$variant_type`
 }
 \examples{
 if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce_path <- system.file("extdata", "TAP-0000.sce.rds", package = "SCynergy")
+  sce_path <- system.file("extdata", "TAP-0000.sce.rds", package = "CellSync")
   sce <- readRDS(sce_path)
   n_cells <- ncol(SummarizedExperiment::assay(sce, "VAF"))
   SummarizedExperiment::colData(sce)$cell_classification <-

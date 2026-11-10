@@ -10,6 +10,7 @@
   per_cell,
   cl_info = NULL,
   cl_plot_paths = NULL,
+  umap_df = NULL,
   cfg,
   write_plots = TRUE,
   verbose = TRUE
@@ -25,6 +26,9 @@
 \item{cl_info}{data.frame or NULL; cluster diagnostics.}
 
 \item{cl_plot_paths}{character vector or NULL; paths to cluster plots.}
+
+\item{umap_df}{data.frame or NULL; exact UMAP coordinates used for cell
+classification with columns `cell`, `UMAP1`, and `UMAP2`.}
 
 \item{cfg}{list; configuration list.}
 

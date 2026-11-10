@@ -15,6 +15,11 @@ assign_cell_types(
   out_dir = NULL,
   protein_assay = NULL,
   protein_normalization = NULL,
+  cluster_assay = NULL,
+  seed_variants = NULL,
+  cell_type_markers = NULL,
+  tumor_marker_classes = NULL,
+  reference_marker_classes = NULL,
   marker_zscore = FALSE,
   umap_point_size = NULL,
   cluster_id_map = NULL,
@@ -49,6 +54,30 @@ assign_cell_types(
 \item{protein_assay}{character(1) or NULL; protein assay override.}
 
 \item{protein_normalization}{character(1) or NULL; `"dsb"` or `"clr"`.}
+
+\item{cluster_assay}{character(1) or NULL; assay used to derive the supplied
+embedding/clusters: `"vaf"` or `"protein"`.}
+
+\item{seed_variants}{character vector or NULL; optional variant or gene names
+used when `cfg$seed_method = "variant"`. Cells with NGT `1` or `2` for any
+matched query are tumor seeds; cells with NGT `0` for all matched queries
+are reference seeds.}
+
+\item{cell_type_markers}{named list or NULL; optional marker definitions for
+per-cell marker-based typing. Each entry name becomes an output label and
+each entry should define `positive` and optional `negative` markers. When
+`cfg$seed_method = "protein"` and marker-class mappings are supplied below,
+these marker classes are also used for protein seeding.}
+
+\item{tumor_marker_classes}{character vector or NULL; optional marker-based
+cluster classes that should be converted to `final_label = "tumor"`. With
+`cfg$seed_method = "protein"`, these classes also define tumor seeds from
+the per-cell marker calls.}
+
+\item{reference_marker_classes}{character vector or NULL; optional
+marker-based cluster classes that should be converted to
+`final_label = "reference"`. With `cfg$seed_method = "protein"`, these
+classes also define reference seeds from the per-cell marker calls.}
 
 \item{marker_zscore}{logical(1); z-score marker expression.}
 

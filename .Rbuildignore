@@ -13,3 +13,23 @@
 ^missed_variant_diagnostics_output$
 ^vignettes/figures$
 ^tmp$
+^moved_from_R$
+^\.claude$
+^\.claude_runs$
+^AUDIT_.*\.md$
+^CHANGES_.*\.md$
+^CLASSIFICATION_SWITCHES\.md$
+^DIAGNOSIS_.*\.md$
+^TUMOR_ONLY_CALLING\.md$
+^Generate_Oncoplot\.R$
+^missed_missionbio_variant_diagnostics\.R$
+^cell_type_assign_umap_vaf\.png$
+^Data$
+^Figures$
+^SHINY APP$
+^github_wiki$
+^clone_review_.*$
+^zero_clone_diagnostics_.*$
+^inst/scripts/rerun_all_clones_2026-09-07\.R$
+^\.Rhistory$
+^vignettes/\.Rhistory$

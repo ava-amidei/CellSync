@@ -4,7 +4,7 @@
 #'
 #' Return `a` if it is not NULL; otherwise return `b`.
 #'
-#' @name scynergy-null-coalesce
+#' @name cellsync-null-coalesce
 #' @aliases %||%
 #'
 #' @param a any R object (any length); primary value.
@@ -40,7 +40,174 @@
 
 # Internal: default results directory outside the package root.
 .default_results_dir <- function() {
-  file.path(path.expand("~"), "scynergy_results")
+  getOption("cellsync.results_dir", file.path(tempdir(), "cellsync_results"))
+}
+
+# Internal: draw a sorted sample without disturbing the caller's RNG stream.
+#
+# set.seed() inside a function silently resets the sequence the user gets for
+# everything they do afterwards, which makes downstream results depend on
+# whether an unrelated import happened first. Save and restore .Random.seed so
+# the draw is reproducible without that side effect. Sorted because HDF5
+# hyperslab reads require increasing indices.
+.sample_preserving_rng <- function(x, size, seed) {
+  has_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  old_seed <- if (has_seed) get(".Random.seed", envir = globalenv()) else NULL
+  on.exit({
+    if (has_seed) {
+      assign(".Random.seed", old_seed, envir = globalenv())
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  }, add = TRUE)
+  set.seed(seed)
+  sort(sample(x, size = size))
+}
+
+# Internal: read one H5 layer either densely or as a lazy HDF5Array.
+#
+# `col_idx` selects cells. The dense path goes through the open handle; the
+# delayed path must use the file path, because HDF5Array manages its own.
+.h5_read_layer <- function(file_path, h5_obj, path, col_idx = NULL, delayed = FALSE) {
+  if (isTRUE(delayed)) {
+    # rhdf5 warns whenever a second handle to the same file is opened, which is
+    # unavoidable here: the caller holds a read-only handle for the metadata
+    # reads while HDF5Array opens its own. Nothing writes to the file, so this
+    # specific warning is expected. Matched narrowly so every other warning
+    # still reaches the user.
+    out <- withCallingHandlers(
+      HDF5Array::HDF5Array(file_path, path),
+      warning = function(w) {
+        if (grepl("open HDF5 file handle exists", conditionMessage(w), fixed = TRUE)) {
+          invokeRestart("muffleWarning")
+        }
+      }
+    )
+    if (!is.null(col_idx)) out <- out[, col_idx, drop = FALSE]
+    return(out)
+  }
+  rhdf5::h5read(h5_obj, path, index = list(NULL, col_idx))
+}
+
+# Internal: turn NA into FALSE in a logical matrix, lazily.
+#
+# The direct form `x[is.na(x)] <- FALSE` needs logical-matrix subassignment,
+# which a DelayedMatrix does not support. `x & !is.na(x)` is equivalent for
+# every element - NA & FALSE is FALSE in R, so NAs collapse to FALSE - and stays
+# a lazy operation, so it works on both dense and delayed input.
+.na_false <- function(x) x & !is.na(x)
+
+# Internal: matrix reductions that also accept a DelayedMatrix.
+#
+# DelayedArray supplies these as S4 methods that only mask the base functions
+# once the package is attached, so code that merely loads the namespace falls
+# through to base::colSums() and fails with "must be an array of at least two
+# dimensions". Dispatching explicitly keeps the delayed path working regardless
+# of the search path. Non-delayed input takes the original code path unchanged,
+# so dense and sparse behaviour is untouched.
+.col_sums <- function(x, na.rm = FALSE) {
+  if (methods::is(x, "DelayedArray")) return(DelayedArray::colSums(x, na.rm = na.rm))
+  colSums(x, na.rm = na.rm)
+}
+
+.row_sums <- function(x, na.rm = FALSE) {
+  if (methods::is(x, "DelayedArray")) return(DelayedArray::rowSums(x, na.rm = na.rm))
+  rowSums(x, na.rm = na.rm)
+}
+
+.row_means <- function(x, na.rm = FALSE) {
+  if (methods::is(x, "DelayedArray")) return(DelayedArray::rowMeans(x, na.rm = na.rm))
+  rowMeans(x, na.rm = na.rm)
+}
+
+# Internal: column medians for dense or DelayedMatrix input.
+#
+# matrixStats rejects a DelayedMatrix outright ("must be an array of at least
+# two dimensions"), so dispatch to DelayedMatrixStats when the input is delayed.
+# If that package is not installed, fall back to realizing the matrix: slower and
+# memory-hungry, but correct rather than an error.
+.col_medians <- function(x, na.rm = TRUE) {
+  if (methods::is(x, "DelayedMatrix")) {
+    if (requireNamespace("DelayedMatrixStats", quietly = TRUE)) {
+      return(DelayedMatrixStats::colMedians(x, na.rm = na.rm))
+    }
+    x <- as.matrix(x)
+  }
+  matrixStats::colMedians(x, na.rm = na.rm)
+}
+
+# Internal: coerce to character, taking the first element of any list entry.
+#
+# AnnotationDbi::mapIds() returns a *list* rather than a vector as soon as one
+# key is NA or unmapped, and plain as.character() renders those NULL elements as
+# the literal four-character string "NULL". That string then passes both
+# is.na() and nzchar(), so it survives every downstream filter and shows up as a
+# phantom gene. Anything list-like is reduced here to its first element, with a
+# real NA when the entry is empty.
+.first_chr <- function(x) {
+  if (is.null(x)) return(character(0))
+  if (is.atomic(x)) return(as.character(x))
+  unname(vapply(
+    as.list(x),
+    function(z) if (length(z)) as.character(z)[[1L]] else NA_character_,
+    character(1)
+  ))
+}
+
+# Internal: map a free-text genome build label onto a canonical UCSC build name.
+# Accepts the spellings that appear in Mission Bio H5 metadata and in common use
+# (e.g. "hg19", "GRCh37", "ucsc_hg19.fa", "GRCh38"). Returns NA_character_ when
+# the label is absent, empty, or not recognisable, so callers can distinguish
+# "unknown build" from "known but different build".
+.normalize_genome_build <- function(x) {
+  if (is.null(x) || !length(x)) return(NA_character_)
+  x <- as.character(x)[1L]
+  if (is.na(x)) return(NA_character_)
+  x <- tolower(trimws(x))
+  if (!nzchar(x)) return(NA_character_)
+  if (grepl("hg38|grch38|hs38|b38", x)) return("hg38")
+  if (grepl("hg19|grch37|hs37|b37", x)) return("hg19")
+  NA_character_
+}
+
+# Internal: canonical genome build recorded on an SCE, or NA when not recorded.
+.get_sce_genome_build <- function(sce) {
+  md <- tryCatch(S4Vectors::metadata(sce), error = function(e) NULL)
+  if (is.null(md) || !length(md)) return(NA_character_)
+  .normalize_genome_build(md$genome_build)
+}
+
+# Internal: stop when the build recorded on `sce` conflicts with `required`.
+#
+# Deliberately permissive when the build is unknown: an object built by hand, or
+# imported from an H5 that carries no genome_version, has nothing to check
+# against, and erroring there would break every workflow that does not start at
+# create_sce_from_h5(). Only a *known* conflict is an error.
+.assert_genome_build <- function(sce, required, fn, what) {
+  required_norm <- .normalize_genome_build(required)
+  found <- .get_sce_genome_build(sce)
+  if (is.na(found) || is.na(required_norm) || identical(found, required_norm)) {
+    return(invisible(found))
+  }
+  raw <- tryCatch(S4Vectors::metadata(sce)$genome_build_raw, error = function(e) NULL)
+  raw_txt <- if (!is.null(raw) && length(raw) && !is.na(raw[1L])) {
+    sprintf(" (recorded in the source file as '%s')", as.character(raw)[1L])
+  } else {
+    ""
+  }
+  stop(sprintf(
+    paste0(
+      "%s: genome build mismatch.\n",
+      "  Variant coordinates in this object are %s%s, but %s is %s.\n",
+      "  Annotating across builds does not fail loudly - it returns plausible-looking\n",
+      "  but incorrect genes, protein changes, and arm-level calls.\n",
+      "  To fix, lift the coordinates over first:\n",
+      "    sce <- standardize_sce_variants_to_hg38(sce, chain_path = \"hg19ToHg38.over.chain\")\n",
+      "  If the recorded build is wrong, correct it with:\n",
+      "    S4Vectors::metadata(sce)$genome_build <- \"%s\""
+    ),
+    fn, found, raw_txt, what, required_norm, required_norm
+  ), call. = FALSE)
 }
 
 #' @title Emit a message conditionally
@@ -105,9 +272,14 @@
   if (is.null(genome_from) || is.null(genome_to)) {
     stop("Provide chain_path, chain_url, or genome_from/genome_to.", call. = FALSE)
   }
+  # UCSC capitalises the TARGET build in the filename: hg19ToHg38.over.chain.gz, not
+  # hg19Tohg38. Pasting genome_to verbatim produced a 404, so the auto-download path had
+  # never worked -- every Run script happens to pass chain_path explicitly, which is why
+  # this went unnoticed.
+  genome_to_cap <- paste0(toupper(substring(genome_to, 1, 1)), substring(genome_to, 2))
   paste0("https://hgdownload.soe.ucsc.edu/goldenPath/",
          genome_from, "/liftOver/",
-         genome_from, "To", genome_to, ".over.chain.gz")
+         genome_from, "To", genome_to_cap, ".over.chain.gz")
 }
 
 #' @title Download and/or decompress a chain file if needed

@@ -83,7 +83,9 @@ It may significantly increase analysis time; disable with
 
 \item{arm_altExp_name}{character(1); altExp name for arm-level CN.}
 
-\item{arm_boundaries}{data.frame or NULL; custom arm boundaries.}
+\item{arm_boundaries}{data.frame or NULL; custom arm boundaries. When NULL,
+the built-in hg38 table is used and the object's recorded genome build must
+be hg38.}
 
 \item{verbose}{logical(1); whether to emit progress messages.}
 }
@@ -100,6 +102,15 @@ Adds assays `doubly_normalized`, `relative_ploidy`, `log2ratio`, and
   TRUE and CNV rowData contains CHROM/START/END, adds `altExp(sce, arm_altExp_name)`
   with arm-level `copy_number`. Updates `metadata(sce)$CNV_processing` with
   reference selection and parameter info.
+
+  Arm assignment uses hardcoded hg38 boundaries, so when `store_arm_level` is
+  TRUE and `arm_boundaries` is NULL this errors if
+  `metadata(sce)$genome_build` records a build other than hg38 - hg19 bin
+  coordinates would otherwise be placed on the wrong arms. Bin-level CN does
+  not depend on the genome build, so `store_arm_level = FALSE` and
+  user-supplied `arm_boundaries` both bypass the check. Lift coordinates over
+  with `standardize_sce_variants_to_hg38()`, which lifts the CNV altExp
+  alongside the variants.
 }
 \examples{
 if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&

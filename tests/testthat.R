@@ -1,4 +1,4 @@
 library(testthat)
-library(SCynergy)
+library(CellSync)
 
-test_check("SCynergy")
+test_check("CellSync")

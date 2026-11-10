@@ -30,9 +30,9 @@ sample_id_from_path <- function(path) {
   base
 }
 
-load_scynergy <- function() {
-  if (requireNamespace("SCynergy", quietly = TRUE)) {
-    suppressPackageStartupMessages(library(SCynergy))
+load_cellsync <- function() {
+  if (requireNamespace("CellSync", quietly = TRUE)) {
+    suppressPackageStartupMessages(library(CellSync))
     return(invisible(TRUE))
   }
 
@@ -44,7 +44,7 @@ load_scynergy <- function() {
   r_dir <- file.path(package_root, "R")
 
   if (!dir.exists(r_dir)) {
-    stop("SCynergy is not installed and source R/ directory was not found at ", r_dir)
+    stop("CellSync is not installed and source R/ directory was not found at ", r_dir)
   }
 
   if (requireNamespace("devtools", quietly = TRUE)) {
@@ -78,7 +78,7 @@ main <- function() {
   dir.create(somatic_dir, recursive = TRUE, showWarnings = FALSE)
   dir.create(qc_plot_dir, recursive = TRUE, showWarnings = FALSE)
 
-  load_scynergy()
+  load_cellsync()
 
   if (is.null(input_dir) || identical(input_dir, "")) {
     stop("Provide --input <dir> pointing to a directory of Mission Bio .h5 files.")

@@ -27,7 +27,7 @@ infer_clones(
   d_min = 10,
   analysis_median_dp_min = 10,
   analysis_callable_min = 0.1,
-  calibration_callable_min = 0.1,
+  calibration_callable_min = 0.75,
   calibration_alt_present_min = 0.3,
   median_af_range = c(0.2, 0.8),
   iqr_af_max = 0.6,
@@ -62,12 +62,37 @@ infer_clones(
   write_plots = TRUE,
   protein = FALSE,
   protein_zscore = TRUE,
-  verbose = TRUE
+  verbose = TRUE,
+  gq_assay = c("GQ", "gq"),
+  gq_min = 30,
+  calibration_het_min = 0.75,
+  min_calibration_variants = 4,
+  include_vus = FALSE,
+  baseline_clone = TRUE,
+  anchor_free = TRUE,
+  anchor_free_assignment_min = 0.8,
+  cn_fallback = TRUE,
+  cn_fallback_callable_min = 0.75,
+  cn_fallback_min_clone_frac = 0.05,
+  cn_fallback_min_arms = 2,
+  cn_fallback_max_k = 4,
+  joint_inference = TRUE,
+  clone_candidate_min_cells = 10,
+  clone_resolution_jaccard_min = 0.5,
+  clone_defining_variants = NULL,
+  shared_amplicon_dropout = TRUE,
+  locus_loss = c("auto", "none"),
+  locus_loss_min_expected = 8,
+  locus_loss_min_frac = 0.1,
+  doublet_filter = TRUE,
+  doublet_depth_ratio = 1.3,
+  doublet_max_frac = 0.15,
+  mixture_flag = FALSE
 )
 }
 \arguments{
 \item{sce}{SingleCellExperiment; for ADO method must include assays `VAF`, `DP`,
-and (optionally) `NGT`, plus a CNV altExp with `copy_number` and rowData
+and optionally `NGT`/`GQ`, plus a CNV altExp with `copy_number` and rowData
 CHROM/START/END columns. For simple method, only `VAF`/`DP` are required.}
 
 \item{method}{character(1); `"ado"` or `"simple"`.}
@@ -107,19 +132,24 @@ When set to `"SOMATIC"` (default), LOH categories are also retained.}
 
 \item{cnv_end_col}{character vector; CNV rowData end column candidates.}
 
-\item{d_min}{integer(1); legacy parameter retained for backward compatibility.}
+\item{d_min}{integer(1); minimum per-cell depth for a callable genotype.}
 
-\item{analysis_median_dp_min}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{analysis_median_dp_min}{numeric(1); minimum median callable depth for an
+analysis variant.}
 
-\item{analysis_callable_min}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{analysis_callable_min}{numeric(1); minimum callable tumor-cell fraction
+for an analysis variant.}
 
-\item{calibration_callable_min}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{calibration_callable_min}{numeric(1); minimum callable reference-cell
+fraction for an ADO calibration variant.}
 
-\item{calibration_alt_present_min}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{calibration_alt_present_min}{numeric(1); minimum fraction of callable
+reference cells with AF above the low-extreme cutoff.}
 
-\item{median_af_range}{numeric vector length 2; legacy parameter retained for backward compatibility.}
+\item{median_af_range}{numeric vector length 2; acceptable median AF range for
+germline heterozygous calibration variants, on the 0--1 scale.}
 
-\item{iqr_af_max}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{iqr_af_max}{numeric(1); maximum AF IQR for calibration variants.}
 
 \item{cn_neutral_min}{numeric(1); minimum neutral CN.}
 
@@ -145,13 +175,16 @@ When set to `"SOMATIC"` (default), LOH categories are also retained.}
 
 \item{cn_amp_min}{numeric(1); CN threshold for amplification.}
 
-\item{conf_min}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{conf_min}{numeric(1); minimum posterior confidence for a genotype call.}
 
-\item{max_missing_ratio}{numeric(1); legacy parameter retained for backward compatibility.}
+\item{max_missing_ratio}{numeric(1); maximum fraction of missing analysis
+genotypes for a tumor cell to remain eligible for clone assignment.}
 
 \item{delta_ll_missing_assign}{numeric(1); LL threshold for missing assignments.}
 
-\item{delta_ll_merge_threshold}{numeric(1); LL threshold for clone merging.}
+\item{delta_ll_merge_threshold}{numeric(1); added per-clone log-likelihood
+penalty in joint selection (score = BIC + 2 * threshold * (K - 1)); legacy
+mode uses this as the pairwise merge threshold.}
 
 \item{min_cells_group}{integer(1); minimum cells per clone group.}
 
@@ -165,7 +198,7 @@ When set to `"SOMATIC"` (default), LOH categories are also retained.}
 
 \item{min_variant_prevalence}{numeric(1); simple-method prevalence threshold.}
 
-\item{max_k}{integer(1); simple-method maximum clusters.}
+\item{max_k}{integer(1); maximum clusters in simple or joint inference.}
 
 \item{genotype_majority}{numeric(1); simple-method genotype threshold.}
 
@@ -188,6 +221,90 @@ normalized values directly (prefer CLR assay, then DSB; if unavailable,
 fall back to centered log1p from raw counts).}
 
 \item{verbose}{logical(1); whether to emit progress messages.}
+
+\item{gq_assay}{character vector; candidate assay names for genotype quality.}
+
+\item{gq_min}{numeric(1); minimum genotype quality when a GQ assay is available.}
+
+\item{calibration_het_min}{numeric(1); minimum heterozygous fraction among
+callable reference cells for an ADO calibration variant.}
+
+\item{min_calibration_variants}{integer(1); minimum number of qualifying
+germline heterozygous variants required for empirical ADO calibration.}
+
+\item{include_vus}{logical(1); whether variants labeled VUS/likely CHIP may
+define clones. Defaults to FALSE; such variants are also excluded from ADO
+calibration even when they are not used for clone definition.}
+
+\item{baseline_clone}{logical(1); return a single explicitly unresolved null
+clone when tumor cells exist but no supported subdivision can be inferred.}
+
+\item{anchor_free}{logical(1); allow likelihood-based inference of clone
+genotype anchors when all eligible tumor-cell genotypes are partial.}
+
+\item{anchor_free_assignment_min}{numeric(1); minimum posterior mixture
+responsibility for assigning a cell to an anchor-free clone.}
+
+\item{cn_fallback}{logical(1); when no somatic/LOH variants are available,
+allow conservative clone definition from recurrent chromosome-arm CN states.}
+
+\item{cn_fallback_callable_min}{numeric(1); minimum finite-cell fraction for a
+chromosome arm to participate in the CN fallback.}
+
+\item{cn_fallback_min_clone_frac}{numeric(1); minimum tumor-cell fraction for
+a recurrent CN profile.}
+
+\item{cn_fallback_min_arms}{integer(1); minimum number of chromosome-arm state
+differences required to distinguish CN fallback clones.}
+
+\item{cn_fallback_max_k}{integer(1); maximum number of CN fallback clones.}
+
+\item{joint_inference}{logical(1); use joint read-level clone selection for
+all eligible cells (default TRUE). FALSE retains the legacy hard-key engine.}
+
+\item{clone_candidate_min_cells}{integer(1); subdivisions below this count
+are retained as candidates rather than resolved clones (default 10).}
+
+\item{clone_resolution_jaccard_min}{numeric(1); minimum cell-membership
+Jaccard overlap required to recover a clone in an available dropout
+sensitivity fit. Defaults to 0.50 so only major membership instability,
+rather than small sensitivity shifts, makes a clone unresolved.}
+
+\item{clone_defining_variants}{character or NULL; variant IDs that define
+clones in the joint model. Other analysis variants (for example synonymous
+or non-coding passengers) are genotyped per clone afterwards, shown in the
+plot with a "[p]" tag, and never move cells between clones. NULL uses all.}
+
+\item{shared_amplicon_dropout}{logical(1); score variants on one amplicon
+jointly with one dropout event per cell and amplicon (exact for a shared
+template). FALSE restores the composite likelihood with total weight one.}
+
+\item{locus_loss}{character(1); "auto" adds a HOMDEL (biallelic locus loss)
+state for amplicons where tumour cells, but not reference cells, often have
+zero reads despite adequate library depth; "none" disables it.}
+
+\item{locus_loss_min_expected}{numeric(1); minimum expected reads (from the
+cell's library size and reference-cell depth) for zero reads to count as
+evidence of locus loss.}
+
+\item{locus_loss_min_frac}{numeric(1); minimum tumour fraction of zero-read
+informative cells (and at least twice the reference rate plus 0.05) for an
+amplicon to receive the HOMDEL state.}
+
+\item{doublet_filter}{logical(1); remove fitted components whose cells carry
+at least `doublet_depth_ratio` times the median reads and whose genotype is
+a 50:50 blend of a larger clone with a normal cell or another clone, then
+refit without them. Removed cells are "unassigned_doublet_suspect".}
+
+\item{doublet_depth_ratio}{numeric(1); minimum depth ratio for a doublet component.}
+
+\item{doublet_max_frac}{numeric(1); maximum fraction of assigned cells a doublet
+component may hold.}
+
+\item{mixture_flag}{logical(1); off by default (MIXED is never shown unless asked for).
+When TRUE, label a clone-variant cell "MIXED" in the plot
+when the clone's cells are bimodal at that variant beyond what calibrated
+allele dropout explains (two populations merged under one genotype).}
 }
 \value{
 list with `sce` (updated with `colData$clone_id`) and `clone_info`.
@@ -197,8 +314,35 @@ Perform clone inference using an allelic-dropout (ADO) model or a simple
 clustering heuristic.
 }
 \details{
-The returned `clone_info` includes per-sample summaries, clone
-  genotypes, clone fractions, and a cell-to-clone mapping.
+Joint inference uses AD counts when present, otherwise rounded VAF * DP.
+Directional dropout, reference error, allelic bias and dispersion are estimated
+from reference cells with shrinkage; 5th/95th percentile dropout scenarios
+assess assignment sensitivity. These are sensitivity bounds, not p values.
+Shared amplicons receive total evidence weight one when amplicon metadata is
+available; this is a conservative composite likelihood, not haplotype phasing.
+Candidate models are initialized deterministically, scored with penalized BIC,
+and every pairwise merge is refitted over all loci. CN refinement requires
+recurrent profiles separated on at least two arms, at least 20 cells per
+population, and 90 percent state agreement and parent-cell coverage.
+Small subdivisions or clones with less than `clone_resolution_jaccard_min`
+membership recovery in an available dropout-sensitivity fit have
+is_resolved = FALSE and status candidate_subclone. A sensitivity fit that is
+unavailable does not by itself make every clone unresolved. n_clones includes
+candidates; n_resolved_subclones excludes them. The saved clone_audit Rda
+records model comparisons and supporting data.
+Missing plot values are gray; neutral CN is white. LOH marker annotations
+show the underlying genotype on a second line, not independent clone-level
+validation of LOH. Plot rows always use ordinary numeric clone labels;
+resolution status is retained in the saved tables and audit object.
+min_clone_frac applies only to the simple method.
+
+The ADO method treats calls below the DP/GQ thresholds or with an
+  NGT missing code (`3`) as missing. Empirical ADO calibration requires enough
+  callable, CN-neutral, germline-heterozygous loci in reference cells; if
+  those controls are insufficient, the method reports that status and uses
+  the beta-prior mean rather than estimating dropout from tumor cells. The
+  returned `clone_info` includes per-sample summaries, clone genotypes, clone
+  fractions, and a cell-to-clone mapping.
 }
 \examples{
 if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&

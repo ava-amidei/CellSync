@@ -134,8 +134,8 @@ if (is.null(variants_df) || nrow(variants_df) == 0) {
   som <- variants_df[toupper(variants_df$Category) == "SOMATIC" | variants_df$Category == "Somatic", , drop = FALSE]
   loh <- variants_df[toupper(variants_df$Category) == "LOH" | variants_df$Category == "LOH", , drop = FALSE]
 
-  som_tbl <- SCynergy:::.report_prepare_variant_table(som, n = 15)
-  loh_tbl <- SCynergy:::.report_prepare_variant_table(loh, n = 15)
+  som_tbl <- CellSync:::.report_prepare_variant_table(som, n = 15)
+  loh_tbl <- CellSync:::.report_prepare_variant_table(loh, n = 15)
 
   if (!is.null(som_tbl)) {
     cat("## Somatic variants\n\n")

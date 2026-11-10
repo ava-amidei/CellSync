@@ -1,6 +1,6 @@
 library(testthat)
 
-make_likely_chip_sce <- function() {
+make_vus_sce <- function() {
   n_tumor <- 20L
   n_ref <- 20L
   tumor_ids <- paste0("tumor_", seq_len(n_tumor))
@@ -54,9 +54,9 @@ make_likely_chip_sce <- function() {
   sce
 }
 
-test_that("Likely CHIP variants are reclassified and labeled without changing somatic calls", {
-  res <- SCynergy::classify_variants_and_collect(
-    sce = make_likely_chip_sce(),
+test_that("VUS variants are reclassified and labeled without changing somatic calls", {
+  res <- CellSync::classify_variants_and_collect(
+    sce = make_vus_sce(),
     sample_col = "sample",
     class_col = "cell_classification",
     dp.threshold = 0,
@@ -88,18 +88,18 @@ test_that("Likely CHIP variants are reclassified and labeled without changing so
   chip_row <- res$plot.df["chip_var", , drop = FALSE]
   som_row <- res$plot.df["som_var", , drop = FALSE]
 
-  expect_equal(as.character(rd$variant_type[rownames(rd) == "chip_var"]), "Likely CHIP")
+  expect_equal(as.character(rd$variant_type[rownames(rd) == "chip_var"]), "VUS")
   expect_equal(as.character(rd$variant_type[rownames(rd) == "som_var"]), "Somatic")
-  expect_equal(vt_mat["chip_var", "S1"], "likely_chip")
-  expect_true(isTRUE(chip_row$LikelyCHIPCall[[1]]))
-  expect_equal(chip_row$Type[[1]], "Likely CHIP")
-  expect_equal(chip_row$LikelyCHIPMedianDepth[[1]], 20)
-  expect_equal(chip_row$LikelyCHIPHighVAFCells[[1]], 12L)
+  expect_equal(vt_mat["chip_var", "S1"], "vus")
+  expect_true(isTRUE(chip_row$VUSCall[[1]]))
+  expect_equal(chip_row$Type[[1]], "VUS")
+  expect_equal(chip_row$VUSMedianDepth[[1]], 20)
+  expect_equal(chip_row$VUSHighVAFCells[[1]], 12L)
   expect_false(isTRUE(chip_row$SomaticCall[[1]]))
   expect_true(isTRUE(som_row$SomaticCall[[1]]))
-  expect_false(isTRUE(som_row$LikelyCHIPCall[[1]]))
+  expect_false(isTRUE(som_row$VUSCall[[1]]))
 
-  plot_out <- SCynergy::make_variant_enrichment_plot(
+  plot_out <- CellSync::make_variant_enrichment_plot(
     res$plot.df,
     somatic_ratio_threshold = 2,
     label_somatic = FALSE,
@@ -107,7 +107,7 @@ test_that("Likely CHIP variants are reclassified and labeled without changing so
     verbose = FALSE
   )
 
-  expect_true(isTRUE(plot_out$data["chip_var", "LikelyCHIPFlag"]))
+  expect_true(isTRUE(plot_out$data["chip_var", "VUSFlag"]))
   label_layers <- Filter(function(layer) identical(class(layer$geom)[1], "GeomTextRepel"), plot_out$plot$layers)
   layer_labels <- unlist(lapply(label_layers, function(layer) {
     if (is.null(layer$data) || !"Label" %in% colnames(layer$data)) return(character(0))

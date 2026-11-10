@@ -47,7 +47,7 @@ run_cohort_assign_for_threshold <- function(ambiguous_max_frac) {
     clonotypes = c(rep("TOP", 3), paste0("A", seq_len(10)))
   )
 
-  res <- SCynergy::cohort_assign_cell_types(
+  res <- CellSync::cohort_assign_cell_types(
     vis_dir = vis_dir,
     out_dir = out_dir,
     plot_dir = plot_dir,
@@ -84,7 +84,7 @@ run_cohort_rescue_for_threshold <- function(ambiguous_max_frac) {
     clonotypes = c(rep("TOP", 3), paste0("B", seq_len(10)))
   )
 
-  res <- SCynergy::cohort_rescue_recluster(
+  res <- CellSync::cohort_rescue_recluster(
     vis_dir = vis_dir,
     out_dir = out_dir,
     plot_dir = plot_dir,

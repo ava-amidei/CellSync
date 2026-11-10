@@ -14,7 +14,7 @@ test_that("variant table formatting resets rownames and includes AA change", {
   )
   rownames(tbl) <- tbl$variant_id
 
-  out <- SCynergy:::.report_prepare_variant_table(tbl, n = 15)
+  out <- CellSync:::.report_prepare_variant_table(tbl, n = 15)
 
   expect_true(all(rownames(out) == as.character(seq_len(nrow(out)))))
   expect_equal(sum(names(out) == "Variant ID"), 1)

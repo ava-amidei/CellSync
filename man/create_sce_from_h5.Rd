@@ -19,6 +19,10 @@ create_sce_from_h5(
   empty_dna_quantile = NULL,
   empty_max_barcodes = 50000,
   empty_chunk_size = 50000L,
+  max_cells = Inf,
+  downsample_frac = NULL,
+  downsample_seed = 42L,
+  use_delayed_array = FALSE,
   run_qc = TRUE,
   verbose = TRUE,
   qc_args = list(),
@@ -43,7 +47,7 @@ single `.h5` file path.}
 `/assays/dna_variants/ra/filtered` equals `prefilter_h5_filtered_value`
 before importing matrices.}
 
-\item{prefilter_h5_filtered_value}{integer(1); value in `{0,1}` used when
+\item{prefilter_h5_filtered_value}{integer(1); value (0 or 1) used when
 `prefilter_h5_filtered = TRUE`.}
 
 \item{include_protein}{logical(1); load Protein altExp if present.}
@@ -57,6 +61,25 @@ before importing matrices.}
 \item{empty_max_barcodes}{integer(1); cap on barcodes for empty computation.}
 
 \item{empty_chunk_size}{integer(1); chunk size for streaming H5 reads.}
+
+\item{max_cells}{numeric(1); maximum number of cells to keep. When the file
+has more than this after filtering, cells are subsampled down to
+`max_cells` and a warning is emitted. Defaults to `Inf` (keep every cell).}
+
+\item{downsample_frac}{numeric(1) in (0, 1] or NULL; keep this fraction of
+cells. Applied before `max_cells`, so setting both keeps
+`min(max_cells, n * downsample_frac)` cells. Defaults to NULL (no
+fractional downsampling).}
+
+\item{downsample_seed}{integer(1); seed used when subsampling. The caller's
+RNG stream is saved and restored, so this does not perturb downstream
+randomness.}
+
+\item{use_delayed_array}{logical(1); when TRUE, load the large SNV layers
+(`VAF`, `DP`, `GQ`, `NGT`) and CNV `read_counts` as on-disk
+`HDF5Array`-backed `DelayedMatrix` objects instead of dense in-memory
+matrices. Requires the `HDF5Array` package. Trades speed for memory; see
+Details.}
 
 \item{run_qc}{logical(1); call `qc_compute()` after import.}
 
@@ -82,11 +105,37 @@ Creates assays `VAF`, `DP`, `GQ`, `DP_mask`, `GQ_mask`, `AF_mask`, and
   `altExp(sce, "Protein")`/`altExp(sce, "VDJ")` with count matrices. Metadata
   includes `file_path`, `import_mode`, and empty-background entries when
   `compute_empty = TRUE`.
+
+  The reference genome build is read from the H5 (trying
+  `/assays/dna_variants/metadata/genome_version`, then the `dna_read_counts`
+  equivalents) and recorded as `metadata(sce)$genome_build` (canonical
+  `"hg19"`/`"hg38"`, or `NA` when absent or unrecognised), alongside
+  `genome_build_raw` and `genome_build_source`. Downstream steps that depend
+  on a specific build - `annotate_variants_basic()` and
+  `calculate_SC_CN_PaperMethod_Centered()` - use this to refuse to run against
+  mismatched references instead of producing silently incorrect annotations.
+  Use `standardize_sce_variants_to_hg38()` to lift hg19 coordinates over.
+
+  All cells are kept by default. `max_cells` and `downsample_frac` are the
+  only ways to reduce the cell count, both are opt-in, and both `warning()`
+  when they take effect so a reduced object is never mistaken for a complete
+  one. `metadata(sce)$import_downsampled` records whether subsampling
+  occurred, alongside `import_n_cells_total` and `import_n_cells_kept`.
+
+  `use_delayed_array = TRUE` keeps the large matrices on disk and reads
+  blocks on demand, so peak memory becomes roughly independent of cell count.
+  The affected assays become `DelayedMatrix` objects. Import and `qc_compute()`
+  are supported on this path and return results identical to the dense one;
+  `DelayedMatrixStats` is used when installed and is worth having. Other
+  downstream steps have not been converted and may need a dense matrix -
+  realize one with `as.matrix(assay(sce, "VAF"))`, or import without this
+  option. Expect slower elementwise work in exchange for the memory saving.
+  Protein and VDJ layers are small and always loaded densely.
 }
 \examples{
 if (requireNamespace("rhdf5", quietly = TRUE) &&
     requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  h5 <- system.file("extdata", "TAP-0000.h5", package = "SCynergy")
+  h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
   sce <- create_sce_from_h5(
     h5_path = h5,
     include_protein = FALSE,

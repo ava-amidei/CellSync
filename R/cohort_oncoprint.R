@@ -690,38 +690,82 @@ cohort_oncoprint <- function(
     gene_vec <- .safe_rowdata_vec(sce, c("Gene.refGene", "Gene.refGene_annovar", "Gene", "gene", "gene_name"))
     var_type <- .safe_rowdata_vec(sce, c("variant_type", "VariantType", "Type"), default = NA_character_)
     exonic_vec <- .safe_rowdata_vec(sce, c("ExonicFunc.refGene", "ExonicFunc.refGene_annovar", "ExonicFunc"), default = NA_character_)
+    exonic_vec <- trimws(as.character(exonic_vec))
+    ref_vec <- toupper(trimws(as.character(.safe_rowdata_vec(sce, c("REF", "Ref"), default = NA_character_))))
+    alt_vec <- toupper(trimws(as.character(.safe_rowdata_vec(sce, c("ALT", "Alt"), default = NA_character_))))
     non_impactful <- c("synonymous SNV", "intronic", "unknown", "")
+    classify_snv_type <- function(exonic_label, ref, alt) {
+      if (is.na(exonic_label) || exonic_label != "nonsynonymous SNV") return(exonic_label)
+      if (is.na(ref) || is.na(alt) || nchar(ref) != 1L || nchar(alt) != 1L) return(exonic_label)
+      if (paste0(ref, alt) %in% c("AG", "GA", "CT", "TC")) {
+        return("missense transition")
+      }
+      "missense transversion"
+    }
 
     keep <- gene_vec %in% genes &
       !tolower(var_type) %in% "germline" &
       !tolower(exonic_vec) %in% tolower(non_impactful)
-    if (!any(keep)) return(tibble::tibble(SampleID = character(), Gene = character(), Mutation = logical()))
+    if (!any(keep)) {
+      return(tibble::tibble(
+        SampleID = character(),
+        Gene = character(),
+        SNVType = character(),
+        CellCount = integer()
+      ))
+    }
 
     ngt_name <- .resolve_assay_name(sce, ngt_assay, error_if_missing = FALSE)
-    if (is.null(ngt_name)) return(tibble::tibble(SampleID = character(), Gene = character(), Mutation = logical()))
+    if (is.null(ngt_name)) {
+      return(tibble::tibble(
+        SampleID = character(),
+        Gene = character(),
+        SNVType = character(),
+        CellCount = integer()
+      ))
+    }
 
     ngt <- SummarizedExperiment::assay(sce, ngt_name)[keep, , drop = FALSE]
     cells_with_mut <- which(ngt > 0, arr.ind = TRUE)
-    if (!nrow(cells_with_mut)) return(tibble::tibble(SampleID = character(), Gene = character(), Mutation = logical()))
+    if (!nrow(cells_with_mut)) {
+      return(tibble::tibble(
+        SampleID = character(),
+        Gene = character(),
+        SNVType = character(),
+        CellCount = integer()
+      ))
+    }
 
     sample_vec <- .oncoprint_sample_vec(sce)
     tibble::tibble(
       CellID = colnames(ngt)[cells_with_mut[, 2]],
-      Gene = gene_vec[keep][cells_with_mut[, 1]]
+      Gene = gene_vec[keep][cells_with_mut[, 1]],
+      SNVType = vapply(
+        seq_len(nrow(cells_with_mut)),
+        function(i) classify_snv_type(
+          exonic_vec[keep][cells_with_mut[i, 1]],
+          ref_vec[keep][cells_with_mut[i, 1]],
+          alt_vec[keep][cells_with_mut[i, 1]]
+        ),
+        FUN.VALUE = character(1)
+      )
     ) |>
       dplyr::mutate(
-        SampleID = sample_vec[match(CellID, colnames(sce))],
-        Mutation = TRUE
+        SampleID = sample_vec[match(CellID, colnames(sce))]
       ) |>
       dplyr::filter(!is.na(SampleID)) |>
-      dplyr::distinct(SampleID, Gene, .keep_all = TRUE) |>
-      dplyr::select(SampleID, Gene, Mutation)
+      dplyr::distinct(SampleID, Gene, SNVType, CellID, .keep_all = TRUE) |>
+      dplyr::count(SampleID, Gene, SNVType, name = "CellCount")
   }
 
   cnv_data <- dplyr::bind_rows(lapply(sce_list, process_cnv, genes = genes)) |>
     dplyr::distinct(SampleID, Gene, .keep_all = TRUE)
   mutation_data <- dplyr::bind_rows(lapply(sce_list, process_snv, genes = genes)) |>
-    dplyr::distinct(SampleID, Gene, .keep_all = TRUE)
+    dplyr::group_by(SampleID, Gene, SNVType) |>
+    dplyr::summarise(CellCount = sum(CellCount), .groups = "drop_last") |>
+    dplyr::arrange(dplyr::desc(CellCount), SNVType) |>
+    dplyr::slice_head(n = 1L) |>
+    dplyr::ungroup()
 
   patient_history <- patient_history |>
     dplyr::mutate(SampleID = factor(SampleID, levels = sample_order))
@@ -736,10 +780,26 @@ cohort_oncoprint <- function(
     dplyr::mutate(
       SampleID = factor(SampleID, levels = sample_order),
       CNV = tidyr::replace_na(CNV, "Neutral"),
-      Mutation = tidyr::replace_na(Mutation, FALSE)
+      SNVType = tidyr::replace_na(SNVType, "No SNV"),
+      CellCount = tidyr::replace_na(CellCount, 0L),
+      Mutation = SNVType != "No SNV"
     )
 
   cnv_cols     <- c(Amplification = "#d53e4f", Deletion = "#3288bd", Neutral = "#dcdcdc")
+  snv_levels <- sort(unique(as.character(onco_df$SNVType)))
+  snv_levels <- snv_levels[!is.na(snv_levels) & nzchar(snv_levels) & snv_levels != "No SNV"]
+  snv_named_cols <- c(
+    `missense transition` = "#baffc9",
+    `missense transversion` = "#bae1ff",
+    stopgain = "#ffb3ba"
+  )
+  remaining_snv <- setdiff(snv_levels, names(snv_named_cols))
+  if (length(remaining_snv)) {
+    fallback_pal <- c("#bae1ff", "#ffffba", "#ffb3ba")
+    fallback_pal <- rep(fallback_pal, length.out = length(remaining_snv))
+    snv_named_cols <- c(snv_named_cols, stats::setNames(fallback_pal, remaining_snv))
+  }
+  snv_cols <- c(snv_named_cols[snv_levels], `No SNV` = "#dcdcdc")
   binary_cols  <- c(`Black` = "black", `Gray` = "#bdbdbd")
   therapy_cols <- c(Exposed = "black", `Not Exposed` = "#bdbdbd", Unknown = "#bdbdbd")
   vital_cols   <- c(Alive = "#bdbdbd", Dead = "black", Unknown = "#bdbdbd")
@@ -842,7 +902,7 @@ cohort_oncoprint <- function(
 
   if (!is.null(custom_fish_rows) && length(custom_fish_rows$keys)) {
     fish_panels <- lapply(seq_along(custom_fish_rows$keys), function(i) {
-      maybe_tile_panel(custom_fish_rows$labels[i], custom_fish_rows$keys[i], binary_cols, require_any = "Black")
+      maybe_tile_panel(custom_fish_rows$labels[i], custom_fish_rows$keys[i], binary_cols)
     })
   } else {
     fish_panels <- lapply(seq_len(nrow(default_fish_specs)), function(i) {
@@ -888,9 +948,9 @@ cohort_oncoprint <- function(
     )
 
   main_onco <- ggplot2::ggplot(onco_df, ggplot2::aes(x = SampleID, y = Gene)) +
-    ggplot2::geom_tile(ggplot2::aes(fill = CNV), color = "white", linewidth = .4) +
+    ggplot2::geom_tile(ggplot2::aes(fill = SNVType), color = "white", linewidth = .4) +
     ggplot2::geom_point(data = subset(onco_df, Mutation), shape = 21, size = 2.5, fill = "black", colour = "white") +
-    ggplot2::scale_fill_manual(values = cnv_cols) +
+    ggplot2::scale_fill_manual(values = snv_cols) +
     ggplot2::theme_minimal(base_size = 9) +
     ggplot2::theme(axis.text.x = ggplot2::element_blank(),
                    axis.ticks.x = ggplot2::element_blank(),

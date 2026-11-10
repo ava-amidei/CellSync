@@ -37,6 +37,60 @@ parse_variant_id <- function(variant_id_vec) {
   )
 }
 
+#' @title Normalise a variant key to a minimal, convention-independent form
+#'
+#' @description
+#'
+#' Reduce a variant key to a minimal representation so that keys written in VCF convention
+#' and keys written in ANNOVAR convention compare equal when they describe the same event.
+#'
+#' @param key character vector; keys of the form `chr:pos:REF/ALT`. Either allele may be
+#'   `"-"` (ANNOVAR style) or carry a shared anchor base (VCF style).
+#' @return character vector of normalised keys, `chr:pos:REF>ALT`, with `-` for an empty side.
+#' @details
+#'   Bulk callers write a deletion in VCF convention with a shared anchor base
+#'   (`chr8:127738253:TC/T`); the single-cell path stores it in ANNOVAR convention with the
+#'   anchor stripped (`chr8:127738254:C/-`). Both describe deleting the same single base, but
+#'   the literal keys differ, so an exact-string join reports a false mismatch. Right-trimming
+#'   the shared suffix and then left-trimming the shared prefix collapses both to
+#'   `chr8:127738254:C>-`.
+#'
+#'   Trim order matters: `TCA>TA` is a deletion of C, which prefix-trimming alone would
+#'   mis-render as the substitution `CA>A`.
+#' @examples
+#' normalize_variant_key(c("chr8:127738253:TC/T", "chr8:127738254:C/-"))
+#' @export
+normalize_variant_key <- function(key) {
+  .validate_character_vec(key, "key", allow_null = TRUE, allow_empty = TRUE)
+  if (!length(key)) return(character(0))
+  chrom <- sub("^([^:]+):.*$", "\\1", key)
+  pos   <- suppressWarnings(as.integer(sub("^[^:]+:([0-9]+):.*$", "\\1", key)))
+  ra    <- sub("^[^:]+:[0-9]+:", "", key)
+  refv  <- toupper(sub("/.*$", "", ra))
+  altv  <- toupper(sub("^[^/]*/", "", ra))
+  refv[refv == "-"] <- ""; altv[altv == "-"] <- ""
+  out <- rep(NA_character_, length(key))
+  for (i in seq_along(key)) {
+    if (is.na(pos[i])) { out[i] <- key[i]; next }
+    r <- refv[i]; a <- altv[i]; p <- pos[i]
+    # was this already in ANNOVAR insertion form? that convention anchors the position on
+    # the base BEFORE the inserted sequence, whereas trimming a VCF anchor advances past it,
+    # so the two need different handling to land on the same canonical position
+    ref_was_empty <- nchar(r) == 0
+    while (nchar(r) > 1 && nchar(a) > 1 &&
+           substring(r, nchar(r)) == substring(a, nchar(a))) {
+      r <- substring(r, 1, nchar(r) - 1); a <- substring(a, 1, nchar(a) - 1)
+    }
+    while (nchar(r) > 0 && nchar(a) > 0 && substring(r, 1, 1) == substring(a, 1, 1)) {
+      r <- substring(r, 2); a <- substring(a, 2); p <- p + 1L
+    }
+    if (nchar(r) == 0 && !ref_was_empty) p <- p - 1L   # VCF insertion: step back to the anchor
+    out[i] <- sprintf("%s:%d:%s>%s", chrom[i], p,
+                      ifelse(nchar(r) == 0, "-", r), ifelse(nchar(a) == 0, "-", a))
+  }
+  out
+}
+
 #' @title Convert variant fields to ANNOVAR-style coordinates
 #'
 #' @description
@@ -60,29 +114,103 @@ to_annovar_fields <- function(chr, pos, ref, alt) {
   if (!(length(chr) == length(pos) && length(pos) == length(ref) && length(ref) == length(alt))) {
     stop("chr/pos/ref/alt must have identical lengths.", call. = FALSE)
   }
-  start <- pos
-  end   <- pos + nchar(ref) - 1
+  # A VCF indel carries a shared ANCHOR base on both sides: chr8:127738253 TC>T deletes only
+  # the C at 127738254. The previous implementation left ref untouched and merely set
+  # alt = "-", producing "127738253-127738254 TC -" -- a TWO-base deletion that does not
+  # exist. ANNOVAR then annotated a phantom event, the annotation failed to join back, and
+  # every indel ended up with Func.refGene = NA. Since protein_coding_only requires a
+  # Func.refGene match and NA fails it, the annotation filter silently discarded ALL indels:
+  # measured at 0% annotation coverage for indels versus 100% for SNVs, ~12,878 indels lost
+  # in a single sample, and 3 INDEL calls across the whole 49-sample cohort.
+  #
+  # Correct conversion is standard VCF normalisation: right-trim the shared suffix, then
+  # left-trim the shared prefix (advancing the position), and only then decide whether what
+  # remains is a deletion, an insertion or a block substitution. Trimming the suffix first
+  # matters: TCA>TA is a deletion of C, which prefix-trimming alone would mis-render as the
+  # substitution CA>A.
+  n <- length(chr)
+  start <- as.numeric(pos)
+  out_ref <- as.character(ref)
+  out_alt <- as.character(alt)
+  out_end <- start + nchar(out_ref) - 1
 
-  deletion  <- nchar(ref) > nchar(alt) & !is.na(alt) & alt != "*"
-  insertion <- nchar(ref) < nchar(alt) & !is.na(alt) & alt != "*"
-  star_alt  <- !is.na(alt) & alt == "*"
-
-  out_ref <- ref
-  out_alt <- alt
-  out_end <- end
-
-  # deletions
-  out_alt[deletion] <- "-"
-  out_end[deletion] <- start[deletion] + nchar(ref[deletion]) - 1
-
-  # insertions
-  out_ref[insertion] <- "-"
-  out_end[insertion] <- start[insertion]
-
-  # symbolic
+  # symbolic alt: no allele to normalise
+  star_alt <- !is.na(out_alt) & out_alt == "*"
   out_alt[star_alt] <- "-"
 
+  # Anything needing work: both alleles present, neither already in ANNOVAR "-" form, and
+  # not a plain single-base substitution (the overwhelming majority, left untouched).
+  todo <- which(!is.na(out_ref) & !is.na(out_alt) & !star_alt &
+                  out_ref != "-" & out_alt != "-" &
+                  !(nchar(out_ref) == 1 & nchar(out_alt) == 1))
+
+  for (i in todo) {
+    r <- out_ref[i]; a <- out_alt[i]; p <- start[i]
+    # right-trim shared suffix, keeping at least one base on each side
+    while (nchar(r) > 1 && nchar(a) > 1 &&
+           substring(r, nchar(r)) == substring(a, nchar(a))) {
+      r <- substring(r, 1, nchar(r) - 1)
+      a <- substring(a, 1, nchar(a) - 1)
+    }
+    # left-trim shared prefix, advancing the position; either side may become empty
+    while (nchar(r) > 0 && nchar(a) > 0 &&
+           substring(r, 1, 1) == substring(a, 1, 1)) {
+      r <- substring(r, 2); a <- substring(a, 2); p <- p + 1
+    }
+    if (nchar(r) == 0 && nchar(a) == 0) {
+      # ref and alt were identical -- not a variant; leave the input alone
+      next
+    } else if (nchar(r) == 0) {
+      # insertion: ANNOVAR anchors on the base BEFORE the inserted sequence
+      start[i] <- p - 1; out_end[i] <- p - 1; out_ref[i] <- "-"; out_alt[i] <- a
+    } else if (nchar(a) == 0) {
+      # deletion: start/end span exactly the deleted bases
+      start[i] <- p; out_end[i] <- p + nchar(r) - 1; out_ref[i] <- r; out_alt[i] <- "-"
+    } else {
+      # block substitution / delins: both sides retain sequence
+      start[i] <- p; out_end[i] <- p + nchar(r) - 1; out_ref[i] <- r; out_alt[i] <- a
+    }
+  }
+
   list(start = start, end = out_end, ref = out_ref, alt = out_alt)
+}
+
+.normalize_missionbio_plus_indels <- function(start, end, ref, alt) {
+  out_start <- start
+  out_end <- end
+  out_ref <- ref
+  out_alt <- alt
+
+  candidate <- !is.na(out_ref) & !is.na(out_alt) &
+    grepl("\\+", out_alt) & !grepl("\\*", out_alt) &
+    !grepl("\\+", out_ref) & !grepl("\\*", out_ref)
+
+  if (any(candidate)) {
+    idx_candidate <- which(candidate)
+    ref_candidate <- as.character(out_ref[idx_candidate])
+    alt_clean <- gsub("\\+", "", as.character(out_alt[idx_candidate]))
+    valid_re <- "^[ACGTURYKMSWBDHVN]+$"
+    ref_upper <- toupper(ref_candidate)
+    alt_upper <- toupper(alt_clean)
+    starts_with_ref <- substring(alt_upper, 1L, nchar(ref_upper)) == ref_upper
+    can_normalize <- grepl(valid_re, ref_candidate, ignore.case = TRUE) &
+      grepl(valid_re, alt_clean, ignore.case = TRUE) &
+      starts_with_ref &
+      nchar(alt_clean) > nchar(ref_candidate)
+
+    if (any(can_normalize)) {
+      idx <- idx_candidate[can_normalize]
+      inserted <- substring(
+        alt_clean[can_normalize],
+        nchar(ref_candidate[can_normalize]) + 1L
+      )
+      out_ref[idx] <- "-"
+      out_alt[idx] <- inserted
+      out_end[idx] <- out_start[idx]
+    }
+  }
+
+  list(start = out_start, end = out_end, ref = out_ref, alt = out_alt)
 }
 
 # ---- main ----
@@ -437,8 +565,14 @@ write_annovar_input <- function(
   end   <- start + nchar(rd$REF[good]) - 1
 
   # adjust insertions/deletions for ANNOVAR conventions
-  ref <- rd$REF[good]
-  alt <- rd$ALT[good]
+  ref <- as.character(rd$REF[good])
+  alt <- as.character(rd$ALT[good])
+
+  mb_norm <- .normalize_missionbio_plus_indels(start, end, ref, alt)
+  start <- mb_norm$start
+  end <- mb_norm$end
+  ref <- mb_norm$ref
+  alt <- mb_norm$alt
 
   deletion  <- nchar(ref) > nchar(alt) & alt != "*" & !is.na(alt)
   insertion <- nchar(ref) < nchar(alt) & alt != "*" & !is.na(alt)
@@ -601,13 +735,31 @@ parse_sce_variant_id <- function(variant_id_vec) {
     ra <- cbind(ra[, 1], NA_character_)
   }
 
+  ref_chr <- as.character(ra[, 1])
+  alt_chr <- as.character(ra[, 2])
+
+  # End is NOT always equal to Start. In ANNOVAR coordinates a deletion or block
+  # substitution spans its whole Ref: End = Start + nchar(Ref) - 1. Only SNVs and insertions
+  # (Ref == "-") have End == Start.
+  #
+  # This function's output is used to rebuild `annovar_key` for the join back onto the SCE,
+  # so hardcoding End = pos made the key wrong for every multi-base Ref. A deletion written
+  # "8_127738252_127738252_CT_-" here never matched ANNOVAR's own
+  # "8_127738252_127738253_CT_-", the left-join missed, and Func.refGene came back NA. Since
+  # protein_coding_only rejects NA, that silently discarded EVERY indel: measured at 0%
+  # annotation coverage for indels against 100% for SNVs, ~12,878 indels lost in one sample,
+  # and 3 INDEL calls across the entire 49-sample cohort.
+  end <- ifelse(is.na(ref_chr) | ref_chr == "-" | is.na(pos),
+                pos,
+                pos + nchar(ref_chr) - 1L)
+
   out <- tibble::tibble(
     sce_variant_id = variant_id_vec,
     Chr  = as.character(chr),
     Start = pos,
-    End   = pos,
-    Ref  = as.character(ra[, 1]),
-    Alt  = as.character(ra[, 2])
+    End   = as.integer(end),
+    Ref  = ref_chr,
+    Alt  = alt_chr
   )
 
   # normalize chromosome: ANNOVAR often uses "1" not "chr1"
@@ -659,6 +811,28 @@ alpha_class <- function(x) {
   out
 }
 
+# Internal: when ANNOVAR supplies a canonical/MANE AAChange column, prefer it
+# over the default refGene AAChange so protein changes follow the canonical
+# transcript.
+.prefer_mane_aachange <- function(ann_out, canonical_col = "Canonical_AAChange", aa_col = "AAChange.refGene", verbose = TRUE) {
+  if (!(canonical_col %in% colnames(ann_out))) {
+    return(ann_out)
+  }
+
+  canonical_vals <- trimws(as.character(ann_out[[canonical_col]]))
+  has_canonical <- !is.na(canonical_vals) & nzchar(canonical_vals) & canonical_vals != "."
+
+  if (!(aa_col %in% colnames(ann_out))) {
+    ann_out[[aa_col]] <- NA_character_
+  } else {
+    ann_out[[aa_col]] <- as.character(ann_out[[aa_col]])
+  }
+
+  ann_out[[aa_col]][has_canonical] <- canonical_vals[has_canonical]
+  .vmsg(verbose, "Using ", canonical_col, " as ", aa_col, " for ", sum(has_canonical), " variants.")
+  ann_out
+}
+
 #' @title Add ANNOVAR annotations to a SingleCellExperiment
 #'
 #' @description
@@ -707,25 +881,6 @@ alpha_class <- function(x) {
 #'     columns_to_keep = c("Func.refGene")
 #'   )
 #' }
-.prefer_mane_aachange <- function(ann_out, canonical_col = "Canonical_AAChange", aa_col = "AAChange.refGene", verbose = TRUE) {
-  if (!(canonical_col %in% colnames(ann_out))) {
-    return(ann_out)
-  }
-
-  canonical_vals <- trimws(as.character(ann_out[[canonical_col]]))
-  has_canonical <- !is.na(canonical_vals) & nzchar(canonical_vals) & canonical_vals != "."
-
-  if (!(aa_col %in% colnames(ann_out))) {
-    ann_out[[aa_col]] <- NA_character_
-  } else {
-    ann_out[[aa_col]] <- as.character(ann_out[[aa_col]])
-  }
-
-  ann_out[[aa_col]][has_canonical] <- canonical_vals[has_canonical]
-  .vmsg(verbose, "Using ", canonical_col, " as ", aa_col, " for ", sum(has_canonical), " variants.")
-  ann_out
-}
-
 #' @export
 add_annovar_annotations <- function(
     sce,
@@ -943,16 +1098,33 @@ add_annovar_annotations <- function(
 #' @param sce SingleCellExperiment; requires rowData columns `CHROM`, `POS`,
 #'   `REF`, and `ALT`, or a `variant_id` column/rownames in `"chr:POS:REF/ALT"`
 #'   format. Adds annotation columns to rowData.
-#' @param genome_build character(1); genome build label stored in metadata.
+#' @param genome_build character(1); genome build to annotate against, stored in
+#'   metadata. Checked against `metadata(sce)$genome_build` when that is
+#'   recorded; a known mismatch is an error, not a warning. The built-in
+#'   `txdb`/`bsgenome` fallbacks are hg38 only, so any other value requires
+#'   `txdb` and `bsgenome` to be supplied explicitly.
 #' @param txdb TxDb object or NULL; transcript database to use.
 #' @param orgdb OrgDb object or NULL; gene annotation database.
 #' @param bsgenome BSgenome object or NULL; genome for sequence context.
 #' @param overwrite logical(1); whether to overwrite existing annotation columns.
+#' @param annotate_alphamissense logical(1); whether to add AlphaMissense
+#'   pathogenicity predictions for matching hg38 SNVs using `AlphaMissenseR`.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return SingleCellExperiment with added rowData annotation columns.
 #' @details Adds `gene_id`, `gene_name`, `region`, `aa_change`, `aa_short`,
-#'   `is_exonic`, and `mutation_label` to `rowData(sce)`, and sets metadata
+#'   `is_exonic`, `mutation_label`, `alphamissense_pathogenicity`,
+#'   `alphamissense_class`, `alphamissense_uniprot_id`,
+#'   `alphamissense_transcript_id`, and `alphamissense_protein_variant` to
+#'   `rowData(sce)` when `annotate_alphamissense = TRUE`, and sets metadata
 #'   `variant_annotation` and `variant_annotation_genome`.
+#'
+#'   Errors when `metadata(sce)$genome_build` records a build other than
+#'   `genome_build`. Annotating hg19 coordinates against hg38 references does not
+#'   fail on its own - it returns populated but incorrect genes and protein
+#'   changes - so the mismatch is treated as fatal. Lift coordinates over with
+#'   `standardize_sce_variants_to_hg38()` first, or correct the recorded build
+#'   with `metadata(sce)$genome_build <- "hg38"` if it is wrong. Objects with no
+#'   recorded build are annotated without complaint.
 #' @examples
 #' \dontrun{
 #' # Requires Bioconductor annotation packages and a SCE with CHROM/POS/REF/ALT.
@@ -966,6 +1138,7 @@ annotate_variants_basic <- function(
     orgdb = NULL,
     bsgenome = NULL,
     overwrite = FALSE,
+    annotate_alphamissense = TRUE,
     verbose = TRUE
 ) {
   .require_pkgs(c(
@@ -978,8 +1151,38 @@ annotate_variants_basic <- function(
   .validate_sce(sce, "annotate_variants_basic")
   .validate_character_scalar(genome_build, "genome_build")
   .validate_logical_scalar(overwrite, "overwrite")
+  .validate_logical_scalar(annotate_alphamissense, "annotate_alphamissense")
   .validate_logical_scalar(verbose, "verbose")
   verbose <- .get_verbose(verbose)
+
+  if (isTRUE(annotate_alphamissense)) {
+    .require_pkgs(c("AlphaMissenseR", "BiocFileCache", "dplyr", "tibble"), attach = FALSE)
+  }
+
+  # Refuse to annotate across genome builds. Coordinates that are silently one
+  # build off still produce populated gene names and regions, so this has to be
+  # an error rather than a warning.
+  .assert_genome_build(
+    sce, genome_build, "annotate_variants_basic",
+    "the requested annotation build"
+  )
+
+  # The built-in TxDb/BSgenome fallbacks below are hg38 only, so a non-hg38
+  # request must come with matching resources rather than silently picking hg38.
+  build_requested <- .normalize_genome_build(genome_build)
+  if (!is.na(build_requested) && !identical(build_requested, "hg38") &&
+      (is.null(txdb) || is.null(bsgenome))) {
+    stop(sprintf(
+      paste0(
+        "annotate_variants_basic: genome_build = '%s', but the built-in annotation\n",
+        "  resources are hg38 only (TxDb.Hsapiens.UCSC.hg38.knownGene,\n",
+        "  BSgenome.Hsapiens.UCSC.hg38).\n",
+        "  Either supply matching resources explicitly via txdb = and bsgenome = ,\n",
+        "  or lift the coordinates to hg38 first with standardize_sce_variants_to_hg38()."
+      ),
+      genome_build
+    ), call. = FALSE)
+  }
 
   if (is.null(txdb)) {
     ns <- tryCatch(suppressWarnings(suppressMessages(asNamespace("TxDb.Hsapiens.UCSC.hg38.knownGene"))), error = function(e) NULL)
@@ -1043,6 +1246,13 @@ annotate_variants_basic <- function(
     rd$aa_short <- NA_character_
     rd$is_exonic <- FALSE
     rd$mutation_label <- NA_character_
+    if (isTRUE(annotate_alphamissense)) {
+      rd$alphamissense_pathogenicity <- NA_real_
+      rd$alphamissense_class <- NA_character_
+      rd$alphamissense_uniprot_id <- NA_character_
+      rd$alphamissense_transcript_id <- NA_character_
+      rd$alphamissense_protein_variant <- NA_character_
+    }
     SummarizedExperiment::rowData(sce) <- S4Vectors::DataFrame(rd)
     return(sce)
   }
@@ -1068,6 +1278,13 @@ annotate_variants_basic <- function(
     rd$aa_short <- NA_character_
     rd$is_exonic <- FALSE
     rd$mutation_label <- NA_character_
+    if (isTRUE(annotate_alphamissense)) {
+      rd$alphamissense_pathogenicity <- NA_real_
+      rd$alphamissense_class <- NA_character_
+      rd$alphamissense_uniprot_id <- NA_character_
+      rd$alphamissense_transcript_id <- NA_character_
+      rd$alphamissense_protein_variant <- NA_character_
+    }
     SummarizedExperiment::rowData(sce) <- S4Vectors::DataFrame(rd)
     return(sce)
   }
@@ -1139,15 +1356,21 @@ annotate_variants_basic <- function(
     loc_df <- as.data.frame(loc)
     loc_df <- loc_df[!duplicated(loc_df$QUERYID), ]
     gene_ids <- as.character(loc_df$GENEID)
-    sym_map <- .suppress_select_msgs(AnnotationDbi::mapIds(
-      orgdb,
-      keys = unique(gene_ids),
-      keytype = "ENTREZID",
-      column = "SYMBOL",
-      multiVals = "first"
-    ))
-    gene_name <- sym_map[gene_ids]
-    loc_df$gene_name <- gene_name
+    # Intergenic variants have no GENEID; passing NA keys makes mapIds() return a
+    # list, whose NULL elements as.character() would render as the string "NULL".
+    sym_keys <- unique(gene_ids[!is.na(gene_ids)])
+    sym_map <- if (length(sym_keys)) {
+      .suppress_select_msgs(AnnotationDbi::mapIds(
+        orgdb,
+        keys = sym_keys,
+        keytype = "ENTREZID",
+        column = "SYMBOL",
+        multiVals = "first"
+      ))
+    } else {
+      stats::setNames(character(0), character(0))
+    }
+    loc_df$gene_name <- .first_chr(sym_map[gene_ids])
   } else {
     loc_df <- data.frame(QUERYID = integer(0))
   }
@@ -1166,12 +1389,17 @@ annotate_variants_basic <- function(
   region <- rep(NA_character_, n)
   aa_change <- rep(NA_character_, n)
   aa_short <- rep(NA_character_, n)
+  alphamissense_pathogenicity <- rep(NA_real_, n)
+  alphamissense_class <- rep(NA_character_, n)
+  alphamissense_uniprot_id <- rep(NA_character_, n)
+  alphamissense_transcript_id <- rep(NA_character_, n)
+  alphamissense_protein_variant <- rep(NA_character_, n)
 
   if (nrow(loc_df)) {
     idx <- idx_keep[loc_df$QUERYID]
-    gene_id[idx] <- as.character(loc_df$GENEID)
-    gene_name[idx] <- as.character(loc_df$gene_name)
-    region[idx] <- as.character(loc_df$LOCATION)
+    gene_id[idx] <- .first_chr(loc_df$GENEID)
+    gene_name[idx] <- .first_chr(loc_df$gene_name)
+    region[idx] <- .first_chr(loc_df$LOCATION)
   }
   if (nrow(pc_df)) {
     idx <- idx_keep[pc_df$QUERYID]
@@ -1184,20 +1412,142 @@ annotate_variants_basic <- function(
                            paste0(gene_name, " ", aa_short),
                            gene_name)
 
+  if (isTRUE(annotate_alphamissense)) {
+    .fetch_alphamissense <- function(query_df) {
+      build_norm <- tolower(genome_build)
+      if (!build_norm %in% c("hg38", "grch38")) {
+        warning(sprintf(
+          "AlphaMissense annotation only supports hg38/GRCh38; skipping for genome_build='%s'.",
+          genome_build
+        ), call. = FALSE)
+        return(NULL)
+      }
+
+      .make_bfc <- function(cache = NULL) {
+        if (!is.null(cache)) {
+          dir.create(cache, recursive = TRUE, showWarnings = FALSE)
+          return(BiocFileCache::BiocFileCache(cache = cache, ask = FALSE))
+        }
+        BiocFileCache::BiocFileCache(ask = FALSE)
+      }
+
+      bfc <- tryCatch(
+        .make_bfc(),
+        error = function(e) {
+          cache_dir <- file.path(tempdir(), "CellSync_AlphaMissenseR_cache")
+          .vmsg(verbose, sprintf(
+            "Default AlphaMissense cache unavailable; using temporary cache at '%s'.",
+            cache_dir
+          ))
+          .make_bfc(cache = cache_dir)
+        }
+      )
+
+      alpha_tbl <- AlphaMissenseR::am_data("hg38", bfc = bfc)
+      dplyr::semi_join(
+        alpha_tbl,
+        tibble::as_tibble(query_df),
+        by = c("CHROM", "POS", "REF", "ALT"),
+        copy = TRUE
+      ) |>
+        dplyr::select(
+          dplyr::all_of(c(
+            "CHROM", "POS", "REF", "ALT", "uniprot_id", "transcript_id",
+            "protein_variant", "am_pathogenicity", "am_class"
+          ))
+        ) |>
+        dplyr::collect()
+    }
+
+    alpha_query <- unique(data.frame(
+      CHROM = rd$CHROM[idx_keep],
+      POS = as.integer(rd$POS[idx_keep]),
+      REF = toupper(as.character(rd$REF[idx_keep])),
+      ALT = toupper(as.character(rd$ALT[idx_keep])),
+      stringsAsFactors = FALSE
+    ))
+    alpha_query <- alpha_query[
+      nchar(alpha_query$REF) == 1L & nchar(alpha_query$ALT) == 1L,
+      ,
+      drop = FALSE
+    ]
+
+    if (nrow(alpha_query)) {
+      .vmsg(verbose, "Annotating AlphaMissense predictions...")
+      alpha_df <- tryCatch(
+        .fetch_alphamissense(alpha_query),
+        error = function(e) {
+          warning(sprintf("AlphaMissense annotation skipped: %s", conditionMessage(e)), call. = FALSE)
+          NULL
+        }
+      )
+
+      if (!is.null(alpha_df) && nrow(alpha_df)) {
+        alpha_df$CHROM <- as.character(alpha_df$CHROM)
+        alpha_df$POS <- as.integer(alpha_df$POS)
+        alpha_df$REF <- toupper(as.character(alpha_df$REF))
+        alpha_df$ALT <- toupper(as.character(alpha_df$ALT))
+        alpha_df$protein_variant <- as.character(alpha_df$protein_variant)
+
+        alpha_key_variant <- paste(
+          alpha_df$CHROM, alpha_df$POS, alpha_df$REF, alpha_df$ALT, alpha_df$protein_variant,
+          sep = ":"
+        )
+        alpha_key_genomic <- paste(alpha_df$CHROM, alpha_df$POS, alpha_df$REF, alpha_df$ALT, sep = ":")
+
+        rd_key_variant <- paste(
+          rd$CHROM, as.integer(rd$POS), toupper(as.character(rd$REF)), toupper(as.character(rd$ALT)),
+          aa_short,
+          sep = ":"
+        )
+        rd_key_genomic <- paste(
+          rd$CHROM, as.integer(rd$POS), toupper(as.character(rd$REF)), toupper(as.character(rd$ALT)),
+          sep = ":"
+        )
+
+        match_variant <- match(rd_key_variant, alpha_key_variant)
+        match_genomic <- match(rd_key_genomic, alpha_key_genomic)
+        match_idx <- ifelse(!is.na(match_variant), match_variant, match_genomic)
+        hit <- !is.na(match_idx)
+
+        alphamissense_pathogenicity[hit] <- alpha_df$am_pathogenicity[match_idx[hit]]
+        alphamissense_class[hit] <- as.character(alpha_df$am_class[match_idx[hit]])
+        alphamissense_uniprot_id[hit] <- as.character(alpha_df$uniprot_id[match_idx[hit]])
+        alphamissense_transcript_id[hit] <- as.character(alpha_df$transcript_id[match_idx[hit]])
+        alphamissense_protein_variant[hit] <- as.character(alpha_df$protein_variant[match_idx[hit]])
+      }
+    }
+  }
+
   n_total <- nrow(rd)
   n_valid <- length(idx_keep)
   n_gene <- sum(!is.na(gene_name) & nzchar(gene_name))
   n_aa <- sum(!is.na(aa_change) & nzchar(aa_change))
+  n_alpha <- sum(!is.na(alphamissense_pathogenicity))
   n_any <- sum((!is.na(gene_name) & nzchar(gene_name)) |
                  (!is.na(region) & nzchar(region)) |
                  (!is.na(aa_change) & nzchar(aa_change)) |
                  (!is.na(aa_short) & nzchar(aa_short)))
-  .vmsg(verbose, sprintf(
+  summary_msg <- sprintf(
     "Variant annotation summary: %d/%d annotated (valid coords: %d). Genes: %d; AA changes: %d.",
     n_any, n_total, n_valid, n_gene, n_aa
-  ))
+  )
+  if (isTRUE(annotate_alphamissense)) {
+    summary_msg <- paste0(summary_msg, sprintf(" AlphaMissense hits: %d.", n_alpha))
+  }
+  .vmsg(verbose, summary_msg)
 
   target_cols <- c("gene_id", "gene_name", "region", "aa_change", "aa_short", "is_exonic", "mutation_label")
+  if (isTRUE(annotate_alphamissense)) {
+    target_cols <- c(
+      target_cols,
+      "alphamissense_pathogenicity",
+      "alphamissense_class",
+      "alphamissense_uniprot_id",
+      "alphamissense_transcript_id",
+      "alphamissense_protein_variant"
+    )
+  }
   if (!overwrite && any(target_cols %in% colnames(rd))) {
     stop("Annotation columns already present. Use overwrite=TRUE to replace.", call. = FALSE)
   }
@@ -1209,6 +1559,13 @@ annotate_variants_basic <- function(
   rd$aa_short <- aa_short
   rd$is_exonic <- is_exonic
   rd$mutation_label <- mutation_label
+  if (isTRUE(annotate_alphamissense)) {
+    rd$alphamissense_pathogenicity <- alphamissense_pathogenicity
+    rd$alphamissense_class <- alphamissense_class
+    rd$alphamissense_uniprot_id <- alphamissense_uniprot_id
+    rd$alphamissense_transcript_id <- alphamissense_transcript_id
+    rd$alphamissense_protein_variant <- alphamissense_protein_variant
+  }
 
   SummarizedExperiment::rowData(sce) <- S4Vectors::DataFrame(rd)
   sce@metadata$variant_annotation <- "basic_r"

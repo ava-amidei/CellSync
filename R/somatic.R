@@ -59,6 +59,7 @@
   if ("variant_id" %in% colnames(rd)) id_vec <- as.character(rd$variant_id)
   if (is.null(id_vec) && "ID" %in% colnames(rd)) id_vec <- as.character(rd$ID)
   if (is.null(id_vec)) id_vec <- rownames(rd)
+  if (is.null(id_vec)) return(key)
 
   key <- ifelse(grepl(":", id_vec) & grepl("/", id_vec), id_vec, NA_character_)
 
@@ -526,6 +527,9 @@ prop_with_one_cell <- function(ngt_group_mat) {
 #' @param q_relaxed numeric(1); significance cutoff for underpowered tests
 #'   (applied to the selected `statistic`).
 #' @param pvalue_method character(1); p-value test to use ("wilcox" or "fisher").
+#'   When `"fisher"`, the test uses all tumor/reference cells with observed
+#'   genotype calls for each variant, excluding missing/unknown NGT calls but
+#'   ignoring DP/GQ thresholds. DP/GQ thresholds still apply to somatic gating.
 #' @param statistic character(1); significance metric for somatic gating:
 #'   `"q"` (default, uses `p_adj`) or `"p"` (uses raw `p_value`).
 #' @param germline_barrier numeric(1); half-width of the germline band around
@@ -536,6 +540,9 @@ prop_with_one_cell <- function(ngt_group_mat) {
 #'   columns `variant_key`, `beta-binomial_a`, `beta-binomial_b`, and `Mean error`.
 #'   If NULL, the beta-binomial filter is disabled.
 #' @param bb_q_cutoff numeric(1); FDR cutoff for beta-binomial error filter.
+#' @param het_vaf_threshold numeric(1) in [0, 1]; VAF (as a fraction) at or above
+#'   which a tumor cell counts as het-like in the descriptive `CellsAtHetVAF` and
+#'   `AltConcentration` columns. Not used for calling.
 #' @param panel character vector or NULL; optional gene list to restrict calls.
 #' @param restrict_to_panel logical(1); if TRUE, restrict analysis to `panel` genes.
 #' @param loh_panel character vector or NULL; ignored (kept for backwards compatibility).
@@ -549,9 +556,34 @@ prop_with_one_cell <- function(ngt_group_mat) {
 #' @param amp_artifact_min_cells integer(1); minimum number of cells with
 #'   VAF >= `amp_artifact_vaf_threshold` required to retain somatic status in
 #'   amplified regions.
+#' @param artifact_gene_filter logical(1); when TRUE, demote weak somatic calls
+#'   in genes with more than `noise_gene_threshold` near-threshold noise variants.
+#' @param noise_prop_ratio_min numeric(1); minimum tumor/reference proportion
+#'   ratio for a failed variant to count toward gene-level noise burden.
+#' @param noise_p_value_max numeric(1); maximum p-value for a failed variant to
+#'   count toward gene-level noise burden.
+#' @param noise_min_mut_cells_tumor integer(1); minimum tumor mutated cells for
+#'   a failed variant to count toward gene-level noise burden.
+#' @param noise_min_tumor_dp numeric(1); minimum tumor mean DP for a failed
+#'   variant to count toward gene-level noise burden.
+#' @param noise_min_ref_dp numeric(1); minimum reference mean DP for a failed
+#'   variant to count toward gene-level noise burden.
+#' @param noise_gene_threshold integer(1); genes with more than this many noise
+#'   variants are marked artifact-prone.
+#' @param strong_somatic_min_mut_cells_tumor integer(1); tumor mutated cell count
+#'   sufficient to preserve a somatic call in an artifact-prone gene.
+#' @param strong_somatic_p_value_max numeric(1); p-value sufficient to preserve a
+#'   somatic call in an artifact-prone gene.
+#' @param strong_somatic_prop_ratio_min numeric(1); tumor/reference ratio
+#'   sufficient to preserve a somatic call in an artifact-prone gene.
 #' @param exclude_intronic logical(1); drop variants labeled intronic.
 #' @param exclude_synonymous logical(1); drop synonymous variants (default TRUE).
 #' @param protein_coding_only logical(1); keep only exonic/splicing variants (default TRUE).
+#' @param annotation_action character(1); what to do with variants that fail
+#'   `exclude_intronic`, `protein_coding_only` or `exclude_synonymous`. `"label"`
+#'   (default) keeps them in the output, with the reason in `anno_filter_reason`, but
+#'   excludes them from multiple-testing correction and from somatic and LOH calls;
+#'   `"filter"` removes them before testing; `"call"` treats them like any other variant.
 #' @param store_plot_df_in_metadata logical(1); store `plot.df` in `sce` metadata
 #'   (default TRUE). Set FALSE to reduce memory use.
 #' @param verbose logical(1); whether to emit progress messages.
@@ -629,6 +661,10 @@ classify_variants_and_collect <- function(
   # NEW: beta-binomial background error filter
   bb_error_df                   = NULL,
   bb_q_cutoff                   = 0.01,
+  # Read-level diagnostics reported alongside each variant. These are descriptive only --
+  # see the note on read pooling above bb_pass below for why they must not be used as a
+  # calling rule.
+  het_vaf_threshold             = 0.20,
   # NEW: panel configuration
   panel                         = NULL,
   restrict_to_panel             = FALSE,
@@ -638,9 +674,41 @@ classify_variants_and_collect <- function(
   amp_artifact_cn_threshold     = 3,
   amp_artifact_vaf_threshold    = 20,
   amp_artifact_min_cells        = 5,
+  artifact_gene_filter          = TRUE,
+  noise_prop_ratio_min          = 2,
+  noise_p_value_max             = 0.20,
+  noise_min_mut_cells_tumor     = 2,
+  noise_min_tumor_dp            = 40,
+  noise_min_ref_dp              = 30,
+  noise_gene_threshold          = 3,
+  strong_somatic_min_mut_cells_tumor = 8,
+  strong_somatic_p_value_max    = 0.01,
+  strong_somatic_prop_ratio_min = 8,
   exclude_intronic              = FALSE,
   exclude_synonymous            = TRUE,
   protein_coding_only           = TRUE,
+  # What the three switches above DO to a variant that fails them:
+  #   "label"  -- (DEFAULT) keep it, record why it failed in rowData, compute all its
+  #               statistics, but still do not call it somatic. Call-identical to "filter";
+  #               the difference is that the rejected variants remain visible and
+  #               inspectable instead of disappearing.
+  #   "filter" -- remove it from the SCE before any statistic is computed (the historical
+  #               behaviour). The variant vanishes: absent from plot.df and from the
+  #               returned object, so afterwards there is no way to tell it was ever there.
+  #   "call"   -- keep it and allow it to be called.
+  #
+  # Why "label" is the default. Measured on TAP-0117, "filter" discards ~85% of the
+  # variants Mission Bio genotyped, including intronic variants in panel genes that bulk
+  # calls. Bulk applies no equivalent filter, so under "filter" every such variant is an
+  # automatic false negative that leaves no trace. Verified on TAP-0012 rebuilt from its
+  # h5: "filter" and "label" make the identical 3 calls, so switching the default changes
+  # no result -- it only stops the loss being silent. The cost is memory and output size,
+  # since ~2.25x as many variants are carried through.
+  #
+  # "call" is NOT the default. It recovers two genuine XBP1 intronic variants in TAP-0012
+  # (p ~ 1e-12, zero shuffled-label false positives), but that is one sample; it needs the
+  # cohort-wide shuffled-label control before being promoted.
+  annotation_action             = c("label", "filter", "call"),
   store_plot_df_in_metadata     = TRUE,
   verbose                       = TRUE
 ) {
@@ -678,6 +746,16 @@ classify_variants_and_collect <- function(
   .validate_numeric_scalar(amp_artifact_cn_threshold, "amp_artifact_cn_threshold", min = 0)
   .validate_numeric_scalar(amp_artifact_vaf_threshold, "amp_artifact_vaf_threshold", min = 0)
   .validate_integer_scalar(amp_artifact_min_cells, "amp_artifact_min_cells", min = 0)
+  .validate_logical_scalar(artifact_gene_filter, "artifact_gene_filter")
+  .validate_numeric_scalar(noise_prop_ratio_min, "noise_prop_ratio_min", min = 0)
+  .validate_numeric_scalar(noise_p_value_max, "noise_p_value_max", min = 0, max = 1)
+  .validate_integer_scalar(noise_min_mut_cells_tumor, "noise_min_mut_cells_tumor", min = 0)
+  .validate_numeric_scalar(noise_min_tumor_dp, "noise_min_tumor_dp", min = 0)
+  .validate_numeric_scalar(noise_min_ref_dp, "noise_min_ref_dp", min = 0)
+  .validate_integer_scalar(noise_gene_threshold, "noise_gene_threshold", min = 0)
+  .validate_integer_scalar(strong_somatic_min_mut_cells_tumor, "strong_somatic_min_mut_cells_tumor", min = 0)
+  .validate_numeric_scalar(strong_somatic_p_value_max, "strong_somatic_p_value_max", min = 0, max = 1)
+  .validate_numeric_scalar(strong_somatic_prop_ratio_min, "strong_somatic_prop_ratio_min", min = 0)
   .validate_logical_scalar(exclude_intronic, "exclude_intronic")
   .validate_logical_scalar(exclude_synonymous, "exclude_synonymous")
   .validate_logical_scalar(protein_coding_only, "protein_coding_only")
@@ -685,6 +763,11 @@ classify_variants_and_collect <- function(
   .validate_logical_scalar(verbose, "verbose")
   pvalue_method <- match.arg(pvalue_method, choices = c("wilcox", "fisher"))
   statistic <- match.arg(tolower(statistic), choices = c("q", "p"))
+  .validate_numeric_scalar(het_vaf_threshold, "het_vaf_threshold", min = 0, max = 1)
+  # choices must be listed in the same order as the formal default, or match.arg() rejects
+  # the unmodified default vector with "'arg' must be of length 1"
+  annotation_action <- match.arg(tolower(annotation_action),
+                                choices = c("label", "filter", "call"))
   verbose <- .get_verbose(verbose)
   .vmsg(verbose, "Classifying variants and collecting metrics...")
 
@@ -769,7 +852,31 @@ classify_variants_and_collect <- function(
       }
     }
 
-    if (!any(keep)) {
+    # Record the verdict and its reason on every variant BEFORE anything is removed, so
+    # that under annotation_action != "filter" the loss is inspectable rather than silent.
+    anno_reason <- rep(NA_character_, nrow(sce))
+    if (isTRUE(exclude_intronic)) {
+      hit <- grepl("intronic|intron", tolower(func_vec))
+      anno_reason[hit] <- paste0(ifelse(is.na(anno_reason[hit]), "", paste0(anno_reason[hit], ";")),
+                                 "intronic")
+    }
+    if (isTRUE(protein_coding_only)) {
+      hit <- !grepl("exonic|splicing|coding", tolower(func_vec))
+      anno_reason[hit] <- paste0(ifelse(is.na(anno_reason[hit]), "", paste0(anno_reason[hit], ";")),
+                                 "not_protein_coding")
+    }
+    if (isTRUE(exclude_synonymous) && any(!is.na(exonic_vec) & exonic_vec != "")) {
+      el <- tolower(exonic_vec)
+      hit <- !is.na(el) & grepl("\\bsynonymous\\b", el) & !grepl("\\bnon\\s*-?\\s*synonymous\\b", el)
+      anno_reason[hit] <- paste0(ifelse(is.na(anno_reason[hit]), "", paste0(anno_reason[hit], ";")),
+                                 "synonymous")
+    }
+    SummarizedExperiment::rowData(sce)$anno_filter_pass <- keep
+    SummarizedExperiment::rowData(sce)$anno_filter_reason <- anno_reason
+    SummarizedExperiment::rowData(sce)$anno_func <- func_vec
+    SummarizedExperiment::rowData(sce)$anno_exonic_func <- exonic_vec
+
+    if (!any(keep) && identical(annotation_action, "filter")) {
       warning("Variant filtering removed all variants; returning empty results.", call. = FALSE)
       sce <- sce[keep, , drop = FALSE]
       samples <- unique(na.omit(as.character(SummarizedExperiment::colData(sce)[[sample_col]])))
@@ -779,10 +886,19 @@ classify_variants_and_collect <- function(
       S4Vectors::metadata(sce)$variant_type_matrix <- variant.type.mat
       return(list(sce = sce, variant.type.mat = variant.type.mat, plot.df = data.frame()))
     }
-    if (sum(!keep) > 0) {
-      .vmsg(verbose, sprintf("Filtered %d variants; %d retained.", sum(!keep), sum(keep)))
+
+    if (identical(annotation_action, "filter")) {
+      if (sum(!keep) > 0) {
+        .vmsg(verbose, sprintf("Filtered %d variants; %d retained.", sum(!keep), sum(keep)))
+      }
+      sce <- sce[keep, , drop = FALSE]
+    } else {
+      # Keep the failures. The panel subsetting a few lines below still bounds peak RAM,
+      # so the working set grows only to the on-panel variants rather than to everything.
+      .vmsg(verbose, sprintf(
+        "annotation_action='%s': keeping %d annotation-failing variants alongside %d passing (nothing removed).",
+        annotation_action, sum(!keep), sum(keep)))
     }
-    sce <- sce[keep, , drop = FALSE]
   }
 
   classes_all <- tolower(as.character(SummarizedExperiment::colData(sce)[[class_col]]))
@@ -811,14 +927,30 @@ classify_variants_and_collect <- function(
     }
   }
 
-  # Save full SCE, then temporarily subset rows to lower peak RAM in matrix steps
-  sce_orig <- NULL
+  # Subset rows to on-panel variants for the matrix steps.
+  #
+  # NOTE ON WHAT IS NOT RETURNED: off-panel variants are dropped here and are NOT put back,
+  # so the returned object holds only the on-panel set. That is deliberate and long-standing
+  # behaviour. A restore was implemented and then reverted: it is structurally sound (row
+  # counts, variant.type.mat alignment and rownames all verified on a fresh h5 run) but it
+  # grows the returned object roughly six- to sevenfold -- TAP-0463 30k -> 191k rows,
+  # TAP-0117 40k -> 273k -- which inflates every saved .sce.rda and every downstream step
+  # for variants that restrict_to_panel = TRUE makes ineligible for a call anyway.
+  # If you ever want the full set back, the variants are recoverable from the h5.
   if (isTRUE(restrict_to_panel) && !all(gene_on_panel_all)) {
-    sce_orig <- sce
     sce <- sce[gene_on_panel_all, , drop = FALSE]
     gene_vec <- gene_vec[gene_on_panel_all]
     gene_on_panel_all <- rep(TRUE, nrow(sce))
     gc(verbose = FALSE)
+  }
+
+  # The annotation restriction, as a gate rather than a deletion. Under "filter" every
+  # surviving variant passed by construction, so this is all TRUE and nothing changes.
+  annotation_gate <- rep(TRUE, nrow(sce))
+  if (identical(annotation_action, "label")) {
+    ap <- SummarizedExperiment::rowData(sce)$anno_filter_pass
+    if (!is.null(ap)) annotation_gate <- as.logical(ap)
+    annotation_gate[is.na(annotation_gate)] <- TRUE
   }
 
   loh_label_first <- vapply(gene_vec, .first_gene, character(1))
@@ -969,6 +1101,24 @@ classify_variants_and_collect <- function(
     call_tumor[is.na(call_tumor)] <- FALSE
     call_ref[is.na(call_ref)] <- FALSE
 
+    # MEDIAN DEPTH AMONG COVERED CELLS -- the depth descriptive to read.
+    # dp.malignant / dp.non.malignant above are MEANS over every cell in the arm, and cells
+    # with no coverage at a locus contribute 0, so those means measure what fraction of
+    # cells are covered rather than how deep the coverage is where it exists. On TAP-0117
+    # chr3:3156213 that gave a tumour mean of 2.6 across 3,770 cells while 681 cells carried
+    # the variant and 676 were at high VAF -- the variant was rejected on a number that
+    # described coverage breadth, not depth. These medians are taken over the cells that
+    # actually passed DP/GQ/called-genotype, so they say what they appear to say.
+    dp_t_cov <- dp.mat.sample[, malignant.cells,     drop = FALSE]
+    dp_r_cov <- dp.mat.sample[, non.malignant.cells, drop = FALSE]
+    dp_t_cov[!call_tumor] <- NA_real_
+    dp_r_cov[!call_ref]   <- NA_real_
+    dp.malignant.covered     <- suppressWarnings(matrixStats::rowMedians(dp_t_cov, na.rm = TRUE))
+    dp.non.malignant.covered <- suppressWarnings(matrixStats::rowMedians(dp_r_cov, na.rm = TRUE))
+    dp.malignant.covered[!is.finite(dp.malignant.covered)]         <- NA_real_
+    dp.non.malignant.covered[!is.finite(dp.non.malignant.covered)] <- NA_real_
+    rm(dp_t_cov, dp_r_cov)
+
     n_vaf_tumor <- rowSums(call_tumor)
     n_vaf_ref   <- rowSums(call_ref)
 
@@ -991,8 +1141,16 @@ classify_variants_and_collect <- function(
     likely_chip_high_vaf_cells <- rowSums(likely_chip_sc_vaf_high, na.rm = TRUE)
 
     p_vals <- if (identical(pvalue_method, "fisher")) {
-      n_tot_tumor <- n_vaf_tumor
-      n_tot_ref <- n_vaf_ref
+      ngt_tumor <- ngt.mat.sample[, malignant.cells, drop = FALSE]
+      ngt_ref <- ngt.mat.sample[, non.malignant.cells, drop = FALSE]
+      fisher_tumor_observed <- !is.na(ngt_tumor) & (ngt_tumor != 3)
+      fisher_ref_observed <- !is.na(ngt_ref) & (ngt_ref != 3)
+      fisher_tumor_observed[is.na(fisher_tumor_observed)] <- FALSE
+      fisher_ref_observed[is.na(fisher_ref_observed)] <- FALSE
+      n_tot_tumor <- rowSums(fisher_tumor_observed)
+      n_tot_ref <- rowSums(fisher_ref_observed)
+      n_mut_tumor_test <- rowSums(is_mut[, malignant.cells, drop = FALSE] & fisher_tumor_observed, na.rm = TRUE)
+      n_mut_ref_test <- rowSums(is_mut[, non.malignant.cells, drop = FALSE] & fisher_ref_observed, na.rm = TRUE)
       fisher_p <- function(mut_t, tot_t, mut_r, tot_r) {
         if (!is.finite(mut_t) || !is.finite(tot_t) || !is.finite(mut_r) || !is.finite(tot_r)) return(1)
         if (tot_t <= 0 || tot_r <= 0) return(1)
@@ -1006,7 +1164,7 @@ classify_variants_and_collect <- function(
         if (inherits(out, "try-error") || is.na(out)) 1 else out
       }
       vapply(seq_len(nrow(ngt.mat.sample)), function(i) {
-        fisher_p(n_mut_tumor[i], n_tot_tumor[i], n_mut_ref[i], n_tot_ref[i])
+        fisher_p(n_mut_tumor_test[i], n_tot_tumor[i], n_mut_ref_test[i], n_tot_ref[i])
       }, numeric(1))
     } else {
       vapply(seq_len(nrow(vaf_tumor_mat)), function(i) {
@@ -1069,7 +1227,8 @@ classify_variants_and_collect <- function(
       regression_pass &
       (prop_ratio >= somatic_ratio_threshold) &
       (n_mut_tumor >= min_mut_cells_tumor) &
-      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE)
+      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE) &
+      annotation_gate
     p_adj <- rep(1, length(p_vals))
     if (any(candidate_for_adj)) {
       p_adj[candidate_for_adj] <- p.adjust(p_vals[candidate_for_adj], method = "BH")
@@ -1096,12 +1255,18 @@ classify_variants_and_collect <- function(
       (prop_ratio >= somatic_ratio_threshold) &
       regression_pass &
       is_statsig &
-      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE)
+      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE) &
+      annotation_gate
 
     # ---- beta-binomial background error gate ----
     bb_pval <- rep(NA_real_, nrow(sce))
     bb_qval <- rep(NA_real_, nrow(sce))
     bb_pass <- rep(TRUE, nrow(sce))
+    n_cells_het_vaf <- rep(NA_integer_, nrow(sce))
+    alt_concentration <- rep(NA_real_, nrow(sce))
+    ref_read_vaf <- rep(NA_real_, nrow(sce))
+    tumor_read_vaf <- rep(NA_real_, nrow(sce))
+
     if (use_bb_filter) {
       vaf_scale <- ifelse(max(vaf.mat.sample, na.rm = TRUE) <= 1, 1, 100)
       alt_mat <- round((vaf.mat.sample / vaf_scale) * dp.mat.sample)
@@ -1111,7 +1276,40 @@ classify_variants_and_collect <- function(
 
       alt_sum_tumor <- rowSums(alt_mat[, malignant.cells, drop = FALSE], na.rm = TRUE)
       dp_sum_tumor  <- rowSums(dp_mat[, malignant.cells, drop = FALSE], na.rm = TRUE)
+      alt_sum_ref   <- rowSums(alt_mat[, non.malignant.cells, drop = FALSE], na.rm = TRUE)
+      dp_sum_ref    <- rowSums(dp_mat[, non.malignant.cells, drop = FALSE], na.rm = TRUE)
+      tumor_read_vaf <- ifelse(dp_sum_tumor > 0, alt_sum_tumor / dp_sum_tumor, NA_real_)
+      ref_read_vaf   <- ifelse(dp_sum_ref   > 0, alt_sum_ref   / dp_sum_ref,   NA_real_)
 
+      # Per-cell concentration of the alt reads -- descriptive only. Kept because it is
+      # useful when inspecting a call (a real variant puts its alt reads in a minority of
+      # cells at het-like VAF; a smeared artifact does not), but see below.
+      vaf_thr_assay <- if (vaf_scale == 1) het_vaf_threshold else het_vaf_threshold * 100
+      vaf_t <- vaf.mat.sample[, malignant.cells, drop = FALSE]
+      dp_t  <- dp.mat.sample[,  malignant.cells, drop = FALSE]
+      het_like <- !is.na(vaf_t) & !is.na(dp_t) & (dp_t >= dp.tumor.min) & (vaf_t >= vaf_thr_assay)
+      n_cells_het_vaf <- rowSums(het_like)
+      alt_in_het <- rowSums(alt_mat[, malignant.cells, drop = FALSE] * het_like, na.rm = TRUE)
+      alt_concentration <- ifelse(alt_sum_tumor > 0, alt_in_het / alt_sum_tumor, NA_real_)
+
+      # DO NOT BUILD A CALLING RULE ON POOLED READS.
+      # Two attempts were made to let read-level evidence admit a somatic call, on the
+      # grounds that pooled tumour depth (10^5-10^6 reads) carries far more information
+      # than the 66-150 reference cells the cell-level Fisher test is limited by. Both
+      # failed outright against a shuffled-label control (tumour/reference labels permuted,
+      # so every call is false by construction):
+      #
+      #   rule tested against global sequencing error : 9,547 real calls / 9,692 shuffled
+      #   rule tested against locus reference reads   : 8,044 real calls / 8,283 shuffled
+      #
+      # The reason is pseudo-replication: the unit of independence is the CELL, not the
+      # read. One cell contributes ~100 correlated reads, so 3,770 tumour cells look like
+      # 377,000 observations while carrying at most 3,770. Any test that pools reads and
+      # treats them as exchangeable is anti-conservative by about that factor. The extra
+      # power was never real. The reference arm being small is a genuine information limit.
+      #
+      # The beta-binomial gate below is therefore a VETO on cell-level calls -- which is
+      # how it was originally wired, and it is correct there.
       bb_pval <- rep(1, nrow(sce))
       bb_idx <- which(is_somatic_base & is.finite(bb_a_all) & is.finite(bb_b_all) & dp_sum_tumor > 0)
       if (length(bb_idx)) {
@@ -1123,11 +1321,62 @@ classify_variants_and_collect <- function(
         )
       }
       bb_pval[!is.finite(bb_pval)] <- 1
-      bb_qval <- p.adjust(bb_pval, method = "BH")
+      # BH-adjust within the tested set only; untested variants carry
+      # a placeholder p of 1 and are not part of this family of tests.
+      bb_qval <- rep(1, nrow(sce))
+      if (length(bb_idx)) bb_qval[bb_idx] <- p.adjust(bb_pval[bb_idx], method = "BH")
       bb_pass <- bb_qval <= bb_q_cutoff
+
     }
 
     is_somatic <- is_somatic_base & bb_pass
+
+    # -----------------------
+    # GENE-LEVEL NOISE BURDEN DEMOTION (POST-SOMATIC)
+    # -----------------------
+    noise_variant <- !is_somatic &
+      regression_pass &
+      is.finite(prop_ratio) &
+      (prop_ratio >= noise_prop_ratio_min) &
+      (n_mut_tumor >= noise_min_mut_cells_tumor) &
+      (dp.malignant >= noise_min_tumor_dp) &
+      (dp.non.malignant >= noise_min_ref_dp) &
+      is.finite(p_vals) &
+      (p_vals <= noise_p_value_max) &
+      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE) &
+      annotation_gate
+    noise_variant[is.na(noise_variant)] <- FALSE
+
+    artifact_gene <- rep(FALSE, nrow(sce))
+    noise_gene_count <- rep(0L, nrow(sce))
+    gene_for_artifact <- vapply(gene_vec, .first_gene, character(1))
+    valid_noise_gene <- !is.na(gene_for_artifact) & nzchar(gene_for_artifact)
+    if (any(valid_noise_gene)) {
+      noise_counts <- rowsum(
+        as.integer(noise_variant[valid_noise_gene]),
+        group = gene_for_artifact[valid_noise_gene],
+        reorder = FALSE
+      )
+      noise_counts_vec <- as.integer(noise_counts[, 1])
+      names(noise_counts_vec) <- rownames(noise_counts)
+      noise_gene_count[valid_noise_gene] <- noise_counts_vec[gene_for_artifact[valid_noise_gene]]
+      artifact_gene <- valid_noise_gene & (noise_gene_count > noise_gene_threshold)
+    }
+
+    strong_somatic <- is_somatic &
+      (
+        (n_mut_tumor >= strong_somatic_min_mut_cells_tumor) |
+          (is.finite(p_vals) & (p_vals <= strong_somatic_p_value_max)) |
+          (is.finite(prop_ratio) & (prop_ratio >= strong_somatic_prop_ratio_min))
+      )
+    strong_somatic[is.na(strong_somatic)] <- FALSE
+
+    artifact_gene_demoted <- rep(FALSE, nrow(sce))
+    if (isTRUE(artifact_gene_filter)) {
+      artifact_gene_demoted <- is_somatic & artifact_gene & !strong_somatic
+      artifact_gene_demoted[is.na(artifact_gene_demoted)] <- FALSE
+      if (any(artifact_gene_demoted)) is_somatic[artifact_gene_demoted] <- FALSE
+    }
 
     # -----------------------
     # AMPLIFICATION ARTIFACT DEMOTION (POST-SOMATIC)
@@ -1167,7 +1416,8 @@ classify_variants_and_collect <- function(
     loh_call <- (n_het_ref >= min_mut_cells_ref) & 
       (!is.na(regression_upper_bound) & (x_ref > regression_upper_bound)) &
       is.finite(LFC) & (LFC <= -3) &
-      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE)
+      (if (isTRUE(restrict_to_panel)) gene_on_panel_all else TRUE) &
+      annotation_gate
     loh_cn_tumor <- cnv_tumor_median_by_variant
     loh.idx <- which(loh_call)
     if (length(loh.idx) > 0) {
@@ -1191,7 +1441,7 @@ classify_variants_and_collect <- function(
       (likely_chip_median_dp > likely_chip_min_depth) &
       (likely_chip_high_vaf_cells > likely_chip_min_high_vaf_cells)
     likely_chip.idx <- which(likely_chip_call)
-    if (length(likely_chip.idx) > 0) variant.type.mat[likely_chip.idx, s] <- "likely_chip"
+    if (length(likely_chip.idx) > 0) variant.type.mat[likely_chip.idx, s] <- "vus"
 
     # Per-sample plotting/export DF (UNCHANGED)
     gene_name_vec <- .safe_rowdata_vec(sce, c("gene_name", "Gene.refGene", "Gene.refGene_annovar", "Gene", "gene"))
@@ -1202,6 +1452,15 @@ classify_variants_and_collect <- function(
       malignant_proportion     = prop.mut.malignant,
       non_malignant_proportion = prop.mut.non.malignant,
       malignant_vaf            = vaf.malignant,
+      # depth: read the *_covered medians. They are the median over cells that actually
+      # passed DP/GQ and got a genotype called. malignant_dp / reference_dp are the older
+      # means over EVERY cell in the arm, retained because the depth gate still uses them
+      # and removing them would change results -- but as a description of depth they are
+      # misleading, because uncovered cells enter the mean as zeros.
+      malignant_dp_covered     = dp.malignant.covered,
+      reference_dp_covered     = dp.non.malignant.covered,
+      n_covered_tumor          = as.integer(n_vaf_tumor),
+      n_covered_ref            = as.integer(n_vaf_ref),
       malignant_dp             = dp.malignant,
       reference_dp             = dp.non.malignant,
       malignant_gq             = gq.malignant,
@@ -1230,12 +1489,12 @@ classify_variants_and_collect <- function(
       stat_pass                = is_statsig,
       q_cutoff_used            = stat_cutoff_used,
       neglog10p                = pmin(neglog10p, 7),
-      Type                     = ifelse(is_somatic, "Somatic", ifelse(likely_chip_call, "Likely CHIP", "Germline")),
+      Type                     = ifelse(is_somatic, "Somatic", ifelse(likely_chip_call, "VUS", "Germline")),
       SomaticCall              = is_somatic,
-      LikelyCHIPCall           = likely_chip_call,
-      LikelyCHIPMedianDepth    = likely_chip_median_dp,
-      LikelyCHIPVAFThreshold   = likely_chip_vaf_threshold,
-      LikelyCHIPHighVAFCells   = as.integer(likely_chip_high_vaf_cells),
+      VUSCall                  = likely_chip_call,
+      VUSMedianDepth           = likely_chip_median_dp,
+      VUSVAFThreshold          = likely_chip_vaf_threshold,
+      VUSHighVAFCells          = as.integer(likely_chip_high_vaf_cells),
       AmpArtifactEligible      = amp_artifact_eligible,
       AmpArtifactCall          = amp_artifact_call,
       AmpArtifactCN            = cnv_tumor_median_by_variant,
@@ -1246,6 +1505,42 @@ classify_variants_and_collect <- function(
       bb_pval                  = bb_pval,
       bb_qval                  = bb_qval,
       bb_pass                  = bb_pass,
+      # ---- why a variant was rejected -------------------------------------------------
+      # These were computed but never reported, which made rejections untraceable: a
+      # variant could fail the germline-regression barrier or a depth gate and the output
+      # gave no way to tell which. Diagnosing TAP-0117 chr3:3156213 (681/3770 tumour cells,
+      # p = 3.8e-10, not called) needed all of them.
+      regression_lower_bound   = regression_lower_bound,
+      regression_upper_bound   = regression_upper_bound,
+      regression_pass          = regression_pass,
+      # the depth gates use the MEAN depth over EVERY cell in the arm, including cells with
+      # no coverage at this locus. A variant covered well in 700 of 3,770 cells therefore
+      # gets a low mean and is rejected -- the gate measures what fraction of cells have
+      # coverage, not whether the coverage is adequate where it exists. Reported so the
+      # distinction is visible; n_vaf_tumor / n_vaf_ref count the adequately-covered cells.
+      gate_dp_tumor_pass       = dp.malignant >= dp.tumor.min,
+      gate_dp_ref_pass         = dp.non.malignant >= dp.ref.min,
+      dp_tumor_min_used        = dp.tumor.min,
+      dp_ref_min_used          = dp.ref.min,
+      # annotation verdict, carried through so a variant the switches rejected is visible
+      # in the output instead of having silently vanished from the object
+      annotation_action        = annotation_action,
+      anno_filter_pass         = .safe_rowdata_vec(sce, c("anno_filter_pass"), default = NA_character_),
+      anno_filter_reason       = .safe_rowdata_vec(sce, c("anno_filter_reason"), default = NA_character_),
+      anno_func                = .safe_rowdata_vec(sce, c("anno_func"), default = NA_character_),
+      anno_exonic_func         = .safe_rowdata_vec(sce, c("anno_exonic_func"), default = NA_character_),
+      # read-level descriptors, for inspecting a call -- never a calling rule, see the
+      # pseudo-replication note in the bb block above
+      tumor_read_vaf           = tumor_read_vaf,
+      ref_read_vaf             = ref_read_vaf,
+      bg_error_rate            = bb_a_all / (bb_a_all + bb_b_all),
+      CellsAtHetVAF            = as.integer(n_cells_het_vaf),
+      AltConcentration         = alt_concentration,
+      NoiseVariant             = noise_variant,
+      NoiseGeneCount           = as.integer(noise_gene_count),
+      ArtifactGene             = artifact_gene,
+      StrongSomatic            = strong_somatic,
+      ArtifactGeneDemoted      = artifact_gene_demoted,
       Gene.refGene             = gene_vec,
       gene_name                = gene_name_vec,
       ID.hg38                  = .safe_rowdata_vec(sce, c("ID.hg38", "ID", "ID_annovar"), use_rownames = TRUE),
@@ -1264,12 +1559,13 @@ classify_variants_and_collect <- function(
 
   has_somatic <- apply(variant.type.mat, 1, function(x) any(tolower(x) == "somatic", na.rm = TRUE))
   has_loh <- apply(variant.type.mat, 1, function(x) any(grepl("^LOH(_[A-Z]+)?:", x), na.rm = TRUE))
-  has_likely_chip <- apply(variant.type.mat, 1, function(x) any(tolower(x) == "likely_chip", na.rm = TRUE))
+  has_likely_chip <- apply(variant.type.mat, 1, function(x) any(tolower(x) %in% c("vus", "likely_chip"), na.rm = TRUE))
   variant_type <- rep("Germline", nrow(sce))
   variant_type[has_somatic] <- "Somatic"
-  variant_type[!has_somatic & !has_loh & has_likely_chip] <- "Likely CHIP"
+  variant_type[!has_somatic & !has_loh & has_likely_chip] <- "VUS"
   SummarizedExperiment::rowData(sce)$variant_type <- variant_type
   S4Vectors::metadata(sce)$variant_type_matrix <- variant.type.mat
+  S4Vectors::metadata(sce)$somatic_p_adjust_method <- "BH"
   if (isTRUE(store_plot_df_in_metadata)) {
     S4Vectors::metadata(sce)$variant_plot_df <- plot.df
   }
@@ -1460,14 +1756,16 @@ make_variant_enrichment_plot <- function(
   } else {
     df$LOHFlag <- is.finite(df$LFC) & (df$LFC <= -3)
   }
-  if ("LikelyCHIPCall" %in% names(df)) {
-    df$LikelyCHIPFlag <- as.logical(df$LikelyCHIPCall)
+  if ("VUSCall" %in% names(df)) {
+    df$VUSFlag <- as.logical(df$VUSCall)
+  } else if ("LikelyCHIPCall" %in% names(df)) {
+    df$VUSFlag <- as.logical(df$LikelyCHIPCall)
   } else if ("Type" %in% names(df)) {
-    df$LikelyCHIPFlag <- tolower(as.character(df$Type)) == "likely chip"
+    df$VUSFlag <- tolower(as.character(df$Type)) %in% c("vus", "likely chip")
   } else {
-    df$LikelyCHIPFlag <- FALSE
+    df$VUSFlag <- FALSE
   }
-  df$LikelyCHIPFlag[is.na(df$LikelyCHIPFlag)] <- FALSE
+  df$VUSFlag[is.na(df$VUSFlag)] <- FALSE
 
   barrier_use <- germline_barrier
   if (is.null(barrier_use) &&
@@ -1550,16 +1848,29 @@ make_variant_enrichment_plot <- function(
       }
     } +
     ggplot2::geom_point(alpha = 0.5, stroke = 0.2) +
-    ggplot2::geom_smooth(
-      mapping = ggplot2::aes(x = pct_tumor, y = pct_ref, group = 1),
-      inherit.aes = FALSE,
-      method = "lm",
-      formula = y ~ x,
-      se = FALSE,
-      color = "blue",
-      linewidth = 0.45,
-      na.rm = TRUE
-    ) +
+    {
+      if (!is.null(pi_band_df) && nrow(pi_band_df) > 0) {
+        ggplot2::geom_line(
+          data = pi_band_df,
+          mapping = ggplot2::aes(x = pct_tumor, y = fit),
+          inherit.aes = FALSE,
+          color = "blue",
+          linewidth = 0.45,
+          na.rm = TRUE
+        )
+      } else {
+        ggplot2::geom_smooth(
+          mapping = ggplot2::aes(x = pct_tumor, y = pct_ref, group = 1),
+          inherit.aes = FALSE,
+          method = "lm",
+          formula = y ~ x,
+          se = FALSE,
+          color = "blue",
+          linewidth = 0.45,
+          na.rm = TRUE
+        )
+      }
+    } +
     ggplot2::scale_x_continuous(limits = c(0, 100),
       breaks = c(0, 10, 25, 50, 75, 100),
       labels = scales::percent_format(scale = 1)
@@ -1587,9 +1898,9 @@ make_variant_enrichment_plot <- function(
       shape = 21, fill = NA, stroke = 0.3, size = 2.9
     )
   }
-  if (any(df$LikelyCHIPFlag, na.rm = TRUE)) {
+  if (any(df$VUSFlag, na.rm = TRUE)) {
     p <- p + ggplot2::geom_point(
-      data = df[df$LikelyCHIPFlag & !df$SomaticFlag & !df$LOHFlag, ],
+      data = df[df$VUSFlag & !df$SomaticFlag & !df$LOHFlag, ],
       mapping = ggplot2::aes(x = pct_tumor, y = pct_ref),
       inherit.aes = FALSE,
       shape = 23, fill = "#D9A300", color = "black", stroke = 0.25, size = 2.5, alpha = 0.95
@@ -1665,8 +1976,8 @@ make_variant_enrichment_plot <- function(
       )
     }
   }
-  if (any(df$LikelyCHIPFlag, na.rm = TRUE)) {
-    label_rows3 <- df$LikelyCHIPFlag & !df$SomaticFlag & !df$LOHFlag & !is.na(df$Label) & df$Label != ""
+  if (any(df$VUSFlag, na.rm = TRUE)) {
+    label_rows3 <- df$VUSFlag & !df$SomaticFlag & !df$LOHFlag & !is.na(df$Label) & df$Label != ""
     if (any(label_rows3)) {
       p <- p + ggrepel::geom_text_repel(
         data = df[label_rows3, ],
@@ -1765,7 +2076,7 @@ make_variant_enrichment_plot <- function(
 #'   and `metadata(sce_obj)$variant_type_matrix`.
 #' @examples
 #' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-#'   sce_path <- system.file("extdata", "TAP-0000.sce.rds", package = "SCynergy")
+#'   sce_path <- system.file("extdata", "TAP-0000.sce.rds", package = "CellSync")
 #'   sce <- readRDS(sce_path)
 #'   n_cells <- ncol(SummarizedExperiment::assay(sce, "VAF"))
 #'   SummarizedExperiment::colData(sce)$cell_classification <-

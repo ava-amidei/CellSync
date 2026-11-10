@@ -47,8 +47,9 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
   vaf <- matrix(50, nrow = 2, ncol = 3)
   dp <- matrix(20, nrow = 2, ncol = 3)
   gq <- matrix(40, nrow = 2, ncol = 3)
+  ngt <- matrix(c(1, 0, 1, 1, 0, 0), nrow = 2)
   sce <- SingleCellExperiment::SingleCellExperiment(
-    assays = list(VAF = vaf, DP = dp, GQ = gq)
+    assays = list(VAF = vaf, DP = dp, GQ = gq, NGT = ngt)
   )
   qc_plots(sce)
 }

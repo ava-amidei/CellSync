@@ -67,7 +67,7 @@ make_amp_artifact_sce <- function(vaf_scale = 100, include_cnv = TRUE) {
 }
 
 run_amp_artifact_call <- function(sce, amp_artifact_filter = TRUE) {
-  SCynergy::classify_variants_and_collect(
+  CellSync::classify_variants_and_collect(
     sce = sce,
     sample_col = "sample",
     class_col = "cell_classification",

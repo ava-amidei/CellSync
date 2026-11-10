@@ -1,16 +1,20 @@
-Package: SCynergy
+Package: CellSync
 Type: Package
 Title: Single-Cell Genomics Analysis Utilities
-Version: 0.0.1
+Version: 0.99.0
 Authors@R: person("Ava", "Amidei", role = c("aut", "cre"), email = "ala175@miami.edu")
-Author: Ava Amidei
-Maintainer: Ava Amidei <ala175@miami.edu>
 Description: Utility functions and pipelines for single-cell genomics analysis of Mission Bio data.
 License: MIT + file LICENSE
-Depends: R (>= 4.1.0)
+biocViews: Software, SingleCell, DNASeq, SomaticMutation, CopyNumberVariation,
+    VariantAnnotation, Clustering, Visualization
+URL: https://github.com/ava-amidei/CellSync
+BugReports: https://github.com/ava-amidei/CellSync/issues
+Depends: R (>= 4.6.0)
 Imports:
+    AlphaMissenseR,
     AnnotationDbi,
     BSgenome,
+    BiocFileCache,
     Biostrings,
     DNAcopy,
     FNN,
@@ -47,6 +51,9 @@ Imports:
     utils
 Suggests:
     BSgenome.Hsapiens.UCSC.hg38,
+    DelayedArray,
+    DelayedMatrixStats,
+    HDF5Array,
     hexbin,
     knitr,
     purrr,
@@ -57,7 +64,6 @@ Suggests:
     TxDb.Hsapiens.UCSC.hg38.knownGene,
     org.Hs.eg.db
 Encoding: UTF-8
-LazyData: true
 RoxygenNote: 7.3.3
 Config/testthat/edition: 3
 VignetteBuilder: knitr

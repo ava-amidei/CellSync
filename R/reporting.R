@@ -444,7 +444,7 @@ DEFAULT_REPORT_CLASS_COLS <- c("final_label", "cell_classification2", "cell_clas
 #'
 #' @description
 #'
-#' Render a PDF patient report using results already computed by the SCynergy pipeline
+#' Render a PDF patient report using results already computed by the CellSync pipeline
 #' (cell classification, CNV, somatic/LOH, clone inference). The report template
 #' mirrors the existing Patient Reports layout but uses pipeline outputs instead
 #' of re-running analyses.
@@ -512,7 +512,7 @@ render_patient_report <- function(
 
   out_dir <- .ensure_out_dir(out_dir)
   if (is.null(report_template)) {
-    report_template <- system.file("report_templates", "patient_report.Rmd", package = "SCynergy")
+    report_template <- system.file("report_templates", "patient_report.Rmd", package = "CellSync")
   }
   if (!file.exists(report_template)) {
     stop("Report template not found: ", report_template, call. = FALSE)
@@ -884,20 +884,24 @@ render_patient_report <- function(
   }
   if (is.null(chip_tbl) || !nrow(chip_tbl)) {
     txt <- paste(
-      "No CHIP variants detected.",
+      "No VUS (variant of undetermined significance) variants detected.",
       "",
       "Definition:",
       definition_lines,
       sep = "\n"
     )
-    return(.chip_report_placeholder(paste0(sample_label, " CHIP summary"), txt))
+    return(.chip_report_placeholder(paste0(sample_label, " VUS summary"), txt))
   }
 
   shown <- chip_tbl[chip_tbl$show, , drop = FALSE]
   extra_n <- nrow(chip_tbl) - nrow(shown)
   lines <- c(
-    sprintf("Showing top %d of %d CHIP variants by mutated-cell count.", nrow(shown), nrow(chip_tbl)),
-    if (extra_n > 0L) sprintf("%d additional CHIP variants not shown in detail.", extra_n) else NULL,
+    sprintf(
+      "Showing top %d of %d VUS (variant of undetermined significance) variants by mutated-cell count.",
+      nrow(shown),
+      nrow(chip_tbl)
+    ),
+    if (extra_n > 0L) sprintf("%d additional VUS variants not shown in detail.", extra_n) else NULL,
     "",
     "Definition:",
     definition_lines,
@@ -909,7 +913,7 @@ render_patient_report <- function(
             i, shown$label[i], shown$mutated_cells[i], shown$high_vaf_cells[i], shown$high_vaf_depth_cells[i])
   }, character(1))
   txt <- paste(c(lines, var_lines), collapse = "\n")
-  .chip_report_placeholder(paste0(sample_label, " CHIP summary"), txt)
+  .chip_report_placeholder(paste0(sample_label, " VUS summary"), txt)
 }
 
 .chip_report_discrete_umap <- function(df, color_col, title_txt, colors = NULL, point_size = 0.55) {
@@ -1025,7 +1029,7 @@ render_patient_report <- function(
         )
     }
   }
-  p + ggplot2::labs(title = "Somatic enrichment with CHIP labels")
+  p + ggplot2::labs(title = "Somatic enrichment with VUS labels")
 }
 
 .chip_report_single_cell_plots <- function(sce, variant_id, class_col = NULL) {
@@ -1216,11 +1220,11 @@ render_patient_report <- function(
     ncol = 2,
     byrow = TRUE
   ) + patchwork::plot_annotation(
-    title = paste0(sample_label, " CHIP report"),
+    title = paste0(sample_label, " VUS report"),
     subtitle = if (nrow(chip_tbl)) {
-      sprintf("Top %d CHIP variants shown in detail; total CHIP variants detected: %d", nrow(chip_show), nrow(chip_tbl))
+      sprintf("Top %d VUS variants shown in detail; total VUS variants detected: %d", nrow(chip_show), nrow(chip_tbl))
     } else {
-      "No CHIP variants detected"
+      "No VUS variants detected"
     }
   )
 

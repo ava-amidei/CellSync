@@ -50,7 +50,7 @@ make_regression_pi_sce <- function(ref_counts, tumor_counts, ref_cells = 100L, t
 }
 
 run_regression_pi_call <- function(sce, somatic_ratio_threshold = 3, statistic = "p") {
-  SCynergy::classify_variants_and_collect(
+  CellSync::classify_variants_and_collect(
     sce = sce,
     sample_col = "sample",
     class_col = "cell_classification",
@@ -148,7 +148,7 @@ test_that("variant enrichment plot uses regression smooth and no static abline",
     statistic = "p"
   )
 
-  plot_out <- SCynergy::make_variant_enrichment_plot(
+  plot_out <- CellSync::make_variant_enrichment_plot(
     res$plot.df,
     somatic_ratio_threshold = 10,
     label_somatic = FALSE,
@@ -160,15 +160,8 @@ test_that("variant enrichment plot uses regression smooth and no static abline",
   expect_true("GeomRibbon" %in% geom_classes)
 })
 
-test_that("regression fit uses all variants even when coding filters retain one variant", {
-  ref_counts <- c(10L, 20L, 30L, 40L, 5L)
-  tumor_counts <- c(10L, 20L, 30L, 40L, 50L)
-  sce <- make_regression_pi_sce(ref_counts = ref_counts, tumor_counts = tumor_counts)
-
-  SummarizedExperiment::rowData(sce)$Func.refGene <- c(rep("intronic", 4), "exonic")
-  SummarizedExperiment::rowData(sce)$ExonicFunc.refGene <- c(rep("", 4), "nonsynonymous SNV")
-
-  res <- SCynergy::classify_variants_and_collect(
+run_coding_filter_call <- function(sce, ...) {
+  CellSync::classify_variants_and_collect(
     sce = sce,
     sample_col = "sample",
     class_col = "cell_classification",
@@ -193,12 +186,53 @@ test_that("regression fit uses all variants even when coding filters retain one 
     protein_coding_only = TRUE,
     restrict_to_panel = FALSE,
     amp_artifact_filter = FALSE,
-    verbose = FALSE
+    verbose = FALSE,
+    ...
   )
+}
+
+make_one_coding_variant_sce <- function() {
+  ref_counts <- c(10L, 20L, 30L, 40L, 5L)
+  tumor_counts <- c(10L, 20L, 30L, 40L, 50L)
+  sce <- make_regression_pi_sce(ref_counts = ref_counts, tumor_counts = tumor_counts)
+  SummarizedExperiment::rowData(sce)$Func.refGene <- c(rep("intronic", 4), "exonic")
+  SummarizedExperiment::rowData(sce)$ExonicFunc.refGene <- c(rep("", 4), "nonsynonymous SNV")
+  sce
+}
+
+test_that("default annotation_action = 'label' keeps non-coding variants visible but uncalled", {
+  # "label" is the documented default: variants failing the coding filters stay in
+  # plot.df with the reason recorded, but are never called somatic.
+  res <- run_coding_filter_call(make_one_coding_variant_sce())
+
+  df <- res$plot.df
+  expect_equal(nrow(df), 5L)
+  expect_setequal(rownames(df), paste0("var_", 1:5))
+
+  failed <- !is.na(df$anno_filter_reason) & nzchar(df$anno_filter_reason)
+  expect_equal(rownames(df)[failed], paste0("var_", 1:4))
+  expect_false(any(vapply(df$SomaticCall[failed], isTRUE, logical(1))))
+
+  kept <- df["var_5", , drop = FALSE]
+  expect_true(is.finite(kept$regression_lwr[[1]]))
+  expect_true(is.finite(kept$regression_upr[[1]]))
+})
+
+test_that("regression fit uses all variants even when annotation_action = 'filter' retains one variant", {
+  res <- run_coding_filter_call(make_one_coding_variant_sce(), annotation_action = "filter")
 
   df <- res$plot.df
   expect_equal(nrow(df), 1L)
   expect_equal(rownames(df), "var_5")
   expect_true(is.finite(df$regression_lwr[[1]]))
   expect_true(is.finite(df$regression_upr[[1]]))
+})
+
+test_that("'label' and 'filter' make the same somatic calls", {
+  sce <- make_one_coding_variant_sce()
+  lab <- run_coding_filter_call(sce)$plot.df
+  fil <- run_coding_filter_call(sce, annotation_action = "filter")$plot.df
+
+  called <- function(df) rownames(df)[vapply(df$SomaticCall, isTRUE, logical(1))]
+  expect_identical(called(lab), called(fil))
 })

@@ -25,6 +25,9 @@ cohort_cohort_report_all(
 supply `oncoplot_fun` (a function) and `oncoplot_args` (a list) to run
 a custom oncoplot step.}
 }
+\value{
+list with report outputs (see \code{cohort_report_all()}).
+}
 \description{
 Legacy wrapper for `cohort_report_all()`.
 }

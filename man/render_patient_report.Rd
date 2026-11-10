@@ -3,7 +3,7 @@
 \alias{render_patient_report}
 \title{Render a patient report}
 \description{
-Render a PDF patient report using results already computed by the SCynergy pipeline
+Render a PDF patient report using results already computed by the CellSync pipeline
 (cell classification, CNV, somatic/LOH, clone inference). The report template
 mirrors the existing Patient Reports layout but uses pipeline outputs instead
 of re-running analyses.

@@ -19,7 +19,7 @@ make_sce_with_clonotypes <- function(clonotypes, sample_id = "S1") {
 run_vdj_sparsity_case <- function(clonotypes, clusters, cfg_overrides = list()) {
   stopifnot(length(clonotypes) == length(clusters))
   sce <- make_sce_with_clonotypes(clonotypes)
-  cfg <- SCynergy::default_cell_classification_config()
+  cfg <- CellSync::default_cell_classification_config()
   cfg$seed_method <- "vdj"
   cfg$cluster_majority_min <- 0.5
   cfg$cluster_min_seed_n <- 3L
@@ -27,11 +27,11 @@ run_vdj_sparsity_case <- function(clonotypes, clusters, cfg_overrides = list()) 
     for (nm in names(cfg_overrides)) cfg[[nm]] <- cfg_overrides[[nm]]
   }
 
-  feat <- SCynergy::build_features_and_seeds(sce, cfg)
+  feat <- CellSync::build_features_and_seeds(sce, cfg)
   umap <- matrix(c(seq_along(feat$cell), rep(0, length(feat$cell))), ncol = 2)
   rownames(umap) <- feat$cell
 
-  SCynergy::cluster_and_label(
+  CellSync::cluster_and_label(
     sce = sce,
     feat = feat,
     cfg = cfg,
