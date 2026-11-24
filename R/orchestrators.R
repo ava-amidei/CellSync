@@ -36,6 +36,10 @@
 #' @param cnv_args list; arguments for `calculate_SC_CN_PaperMethod_Centered()`.
 #' @param somatic_args list; arguments for `classify_variants_and_collect()`.
 #' @param clone_args list; arguments for `infer_clones()`.
+#' @param run_cn_subclones logical(1); when clones are inferred, also split SNV
+#'   clones by subclonal copy-number losses/LOH with `add_cn_subclones()`
+#'   (default TRUE).
+#' @param cn_subclone_args list; arguments for `add_cn_subclones()`.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @param ... prefixed arguments forwarded to sub-steps (e.g., `qc_`, `annovar_`).
 #' @return list containing the updated `sce`, `paths`, and step-specific outputs.
@@ -78,9 +82,13 @@ run_mm_pipeline <- function(
   cnv_args = list(),
   somatic_args = list(),
   clone_args = list(),
+  run_cn_subclones = TRUE,
+  cn_subclone_args = list(),
   verbose = TRUE,
   ...
 ) {
+  .validate_logical_scalar(run_cn_subclones, "run_cn_subclones")
+  cn_subclone_args <- .coerce_list_arg(cn_subclone_args, "cn_subclone_args")
   .validate_logical_scalar(run_qc, "run_qc")
   .validate_logical_scalar(run_basic_annotation, "run_basic_annotation")
   .validate_logical_scalar(run_annovar, "run_annovar")
@@ -197,6 +205,8 @@ run_mm_pipeline <- function(
         cnv_args = cnv_args,
         somatic_args = somatic_args,
         clone_args = clone_args,
+        run_cn_subclones = run_cn_subclones,
+        cn_subclone_args = cn_subclone_args,
         verbose = verbose
       )
     }
@@ -369,6 +379,9 @@ run_mm_pipeline <- function(
       clone_args$out_dir <- file.path(out_dir, "clones")
     }
     clone_res <- do.call(infer_clones, c(list(sce = sce, verbose = verbose), clone_args))
+    if (isTRUE(run_cn_subclones)) {
+      clone_res <- .run_cn_subclone_step(clone_res, cn_subclone_args, verbose = verbose)
+    }
     result$clones <- clone_res$clone_info
     sce <- clone_res$sce
   }

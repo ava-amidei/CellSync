@@ -36,6 +36,8 @@ run_mm_pipeline(
   cnv_args = list(),
   somatic_args = list(),
   clone_args = list(),
+  run_cn_subclones = TRUE,
+  cn_subclone_args = list(),
   verbose = TRUE,
   ...
 )
@@ -102,6 +104,12 @@ run_mm_pipeline(
 \item{somatic_args}{list; arguments for `classify_variants_and_collect()`.}
 
 \item{clone_args}{list; arguments for `infer_clones()`.}
+
+\item{run_cn_subclones}{logical(1); when clones are inferred, also split SNV
+clones by subclonal copy-number losses/LOH with `add_cn_subclones()`
+(default TRUE).}
+
+\item{cn_subclone_args}{list; arguments for `add_cn_subclones()`.}
 
 \item{verbose}{logical(1); whether to emit progress messages.}
 

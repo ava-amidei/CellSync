@@ -2303,6 +2303,13 @@ cohort_cnv <- function(
 #' @param write_report logical(1); whether to run `cohort_clone_report()` after cloning.
 #' @param report_dir character(1) or NULL; output directory for the clone report.
 #' @param report_args list; extra arguments passed to `cohort_clone_report()`.
+#' @param cn_subclones logical(1); whether to split SNV clones by subclonal
+#'   copy-number losses/LOH with `add_cn_subclones()` after `infer_clones()`
+#'   (default TRUE). The saved result then holds the final clones in
+#'   `clone_info$cell2clone`, the SNV clones in `clone_info$cell2clone_snv`, and
+#'   the CN evidence in `clone_info$cn_subclones`.
+#' @param cn_subclone_args list; extra arguments passed to `add_cn_subclones()`
+#'   (and from there to `infer_cn_subclones()`), e.g. `h5_path` or thresholds.
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
 #' @export
@@ -2316,9 +2323,13 @@ cohort_clones <- function(
   ...,
   write_report = TRUE,
   report_dir = NULL,
-  report_args = list()
+  report_args = list(),
+  cn_subclones = TRUE,
+  cn_subclone_args = list()
 ) {
   .validate_character_scalar(somatic_dir, "somatic_dir")
+  .validate_logical_scalar(cn_subclones, "cn_subclones")
+  cn_subclone_args <- .coerce_list_arg(cn_subclone_args, "cn_subclone_args")
   .validate_character_scalar(out_dir, "out_dir")
   .validate_character_vec(sample_ids, "sample_ids", allow_null = TRUE, allow_empty = TRUE)
   .validate_logical_scalar(overwrite, "overwrite")
@@ -2408,6 +2419,9 @@ cohort_clones <- function(
       clone_args_use <- clone_args
       if (is.null(clone_args_use$out_dir)) clone_args_use$out_dir <- out_dir
       clone_res <- do.call(infer_clones, c(list(sce = sce, verbose = verbose), clone_args_use))
+      if (isTRUE(cn_subclones)) {
+        clone_res <- .run_cn_subclone_step(clone_res, cn_subclone_args, verbose = verbose)
+      }
       saveRDS(clone_res, out_path)
       res <- rbind(res, data.frame(
         sample_id = sample_id,

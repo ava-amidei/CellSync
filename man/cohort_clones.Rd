@@ -14,7 +14,9 @@ cohort_clones(
   ...,
   write_report = TRUE,
   report_dir = NULL,
-  report_args = list()
+  report_args = list(),
+  cn_subclones = TRUE,
+  cn_subclone_args = list()
 )
 }
 \arguments{
@@ -41,6 +43,15 @@ report step.}
 \item{report_dir}{character(1) or NULL; output directory for the clone report.}
 
 \item{report_args}{list; extra arguments passed to `cohort_clone_report()`.}
+
+\item{cn_subclones}{logical(1); whether to split SNV clones by subclonal
+copy-number losses/LOH with `add_cn_subclones()` after `infer_clones()`
+(default TRUE). The saved result then holds the final clones in
+`clone_info$cell2clone`, the SNV clones in `clone_info$cell2clone_snv`, and
+the CN evidence in `clone_info$cn_subclones`.}
+
+\item{cn_subclone_args}{list; extra arguments passed to `add_cn_subclones()`
+(and from there to `infer_cn_subclones()`), e.g. `h5_path` or thresholds.}
 }
 \value{
 data.frame with columns `sample_id`, `input_path`, `output_path`,
