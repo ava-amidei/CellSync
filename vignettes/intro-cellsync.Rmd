@@ -78,7 +78,11 @@ library(CellSync)
 library(dplyr)
 ```
 
-We will use the included dummy dataset:
+We will use the included example dataset. It is fully simulated (no patient
+data): 200 cells, 130 of them myeloma cells carrying a clonal KRAS G12D, a TP53
+R273H subclone, a 1q gain and a chromosome 13 loss. The scripts that generate it
+are in `inst/scripts/simulate_example_h5.py` and `inst/scripts/make_example_sce.R`.
+
 
 ```{r setup-data}
 h5_path <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
@@ -239,8 +243,8 @@ This example file is **hg19**, while the built-in annotation resources
 (`TxDb.Hsapiens.UCSC.hg38.knownGene`, `BSgenome.Hsapiens.UCSC.hg38`) are hg38.
 Annotating across builds is not a harmless mismatch: coordinates land in the
 wrong places and the result is a fully populated table of the wrong genes. On
-this file it loses roughly 90% of the true protein-coding calls. So the package
-refuses rather than guessing:
+real hg19 samples this lost roughly 90% of the true protein-coding calls. So the
+package refuses rather than guessing:
 
 ```{r annotate-refused, error=TRUE}
 sce <- annotate_variants_basic(sce)

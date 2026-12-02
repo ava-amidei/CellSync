@@ -1,0 +1,8479 @@
+{
+"panel": {
+"dna_panel_name": "Multiple_Myeloma_hotspots_wgCNV_839amplicons_hg19",
+"protein_panel_name": "UMI_20_plex_MM_panel",
+"amplicons": {
+"id": [
+"MM_AMP1",
+"MM_AMP102",
+"MM_AMP104",
+"MM_AMP114",
+"MM_AMP116",
+"MM_AMP12",
+"MM_AMP120",
+"MM_AMP128",
+"MM_AMP129",
+"MM_AMP132",
+"MM_AMP135",
+"MM_AMP136",
+"MM_AMP139",
+"MM_AMP141",
+"MM_AMP15",
+"MM_AMP151",
+"MM_AMP158",
+"MM_AMP159",
+"MM_AMP160",
+"MM_AMP162",
+"MM_AMP166",
+"MM_AMP17",
+"MM_AMP170",
+"MM_AMP171",
+"MM_AMP173",
+"MM_AMP177",
+"MM_AMP179",
+"MM_AMP181",
+"MM_AMP187",
+"MM_AMP190",
+"MM_AMP194",
+"MM_AMP197",
+"MM_AMP198",
+"MM_AMP205",
+"MM_AMP212",
+"MM_AMP216",
+"MM_AMP218",
+"MM_AMP223",
+"MM_AMP23",
+"MM_AMP231",
+"MM_AMP233",
+"MM_AMP235",
+"MM_AMP236",
+"MM_AMP237",
+"MM_AMP243",
+"MM_AMP244",
+"MM_AMP253",
+"MM_AMP254",
+"MM_AMP259",
+"MM_AMP262",
+"MM_AMP270",
+"MM_AMP274",
+"MM_AMP290",
+"MM_AMP291",
+"MM_AMP299",
+"MM_AMP302",
+"MM_AMP308",
+"MM_AMP313",
+"MM_AMP314",
+"MM_AMP315",
+"MM_AMP319",
+"MM_AMP321",
+"MM_AMP322",
+"MM_AMP323",
+"MM_AMP324",
+"MM_AMP327",
+"MM_AMP328",
+"MM_AMP329",
+"MM_AMP330",
+"MM_AMP334",
+"MM_AMP335",
+"MM_AMP338",
+"MM_AMP36",
+"MM_AMP42",
+"MM_AMP52",
+"MM_AMP53",
+"MM_AMP54",
+"MM_AMP60",
+"MM_AMP62",
+"MM_AMP65",
+"MM_AMP67",
+"MM_AMP68",
+"MM_AMP69",
+"MM_AMP7",
+"MM_AMP70",
+"MM_AMP71",
+"MM_AMP75",
+"MM_AMP78",
+"MM_AMP81",
+"MM_AMP88",
+"MM_AMP89",
+"MM_AMP9",
+"MM_AMP92",
+"MM_AMP93",
+"MM_AMP94",
+"MM_AMP98",
+"wgCNV_AMP102",
+"wgCNV_AMP104",
+"wgCNV_AMP107",
+"wgCNV_AMP11",
+"wgCNV_AMP112",
+"wgCNV_AMP113",
+"wgCNV_AMP117",
+"wgCNV_AMP121",
+"wgCNV_AMP126",
+"wgCNV_AMP128",
+"wgCNV_AMP130",
+"wgCNV_AMP136",
+"wgCNV_AMP137",
+"wgCNV_AMP139",
+"wgCNV_AMP140",
+"wgCNV_AMP143",
+"wgCNV_AMP149",
+"wgCNV_AMP153",
+"wgCNV_AMP160",
+"wgCNV_AMP163",
+"wgCNV_AMP165",
+"wgCNV_AMP167",
+"wgCNV_AMP171",
+"wgCNV_AMP184",
+"wgCNV_AMP193",
+"wgCNV_AMP194",
+"wgCNV_AMP195",
+"wgCNV_AMP198",
+"wgCNV_AMP206",
+"wgCNV_AMP207",
+"wgCNV_AMP209",
+"wgCNV_AMP210",
+"wgCNV_AMP211",
+"wgCNV_AMP213",
+"wgCNV_AMP217",
+"wgCNV_AMP219",
+"wgCNV_AMP226",
+"wgCNV_AMP227",
+"wgCNV_AMP246",
+"wgCNV_AMP249",
+"wgCNV_AMP255",
+"wgCNV_AMP260",
+"wgCNV_AMP266",
+"wgCNV_AMP273",
+"wgCNV_AMP277",
+"wgCNV_AMP283",
+"wgCNV_AMP289",
+"wgCNV_AMP299",
+"wgCNV_AMP306",
+"wgCNV_AMP310",
+"wgCNV_AMP313",
+"wgCNV_AMP317",
+"wgCNV_AMP321",
+"wgCNV_AMP326",
+"wgCNV_AMP329",
+"wgCNV_AMP34",
+"wgCNV_AMP341",
+"wgCNV_AMP347",
+"wgCNV_AMP349",
+"wgCNV_AMP352",
+"wgCNV_AMP353",
+"wgCNV_AMP355",
+"wgCNV_AMP358",
+"wgCNV_AMP361",
+"wgCNV_AMP363",
+"wgCNV_AMP366",
+"wgCNV_AMP368",
+"wgCNV_AMP371",
+"wgCNV_AMP376",
+"wgCNV_AMP380",
+"wgCNV_AMP382",
+"wgCNV_AMP385",
+"wgCNV_AMP39",
+"wgCNV_AMP408",
+"wgCNV_AMP413",
+"wgCNV_AMP414",
+"wgCNV_AMP417",
+"wgCNV_AMP43",
+"wgCNV_AMP438",
+"wgCNV_AMP44",
+"wgCNV_AMP443",
+"wgCNV_AMP446",
+"wgCNV_AMP447",
+"wgCNV_AMP450",
+"wgCNV_AMP457",
+"wgCNV_AMP462",
+"wgCNV_AMP469",
+"wgCNV_AMP470",
+"wgCNV_AMP477",
+"wgCNV_AMP479",
+"wgCNV_AMP484",
+"wgCNV_AMP492",
+"wgCNV_AMP498",
+"wgCNV_AMP499",
+"wgCNV_AMP53",
+"wgCNV_AMP56",
+"wgCNV_AMP59",
+"wgCNV_AMP67",
+"wgCNV_AMP69",
+"wgCNV_AMP75",
+"wgCNV_AMP77",
+"wgCNV_AMP89",
+"wgCNV_AMP93",
+"wgCNV_AMP97"
+],
+"CHROM": [
+"1",
+"5",
+"6",
+"7",
+"7",
+"1",
+"7",
+"7",
+"7",
+"7",
+"7",
+"7",
+"7",
+"7",
+"1",
+"9",
+"9",
+"9",
+"11",
+"11",
+"11",
+"1",
+"11",
+"11",
+"11",
+"11",
+"12",
+"12",
+"12",
+"12",
+"12",
+"12",
+"12",
+"13",
+"13",
+"13",
+"13",
+"13",
+"1",
+"14",
+"14",
+"14",
+"14",
+"14",
+"14",
+"14",
+"15",
+"15",
+"15",
+"15",
+"16",
+"16",
+"17",
+"17",
+"17",
+"18",
+"18",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"X",
+"1",
+"1",
+"1",
+"1",
+"1",
+"2",
+"2",
+"2",
+"2",
+"2",
+"2",
+"1",
+"2",
+"2",
+"3",
+"3",
+"3",
+"4",
+"4",
+"1",
+"4",
+"4",
+"5",
+"5",
+"4",
+"4",
+"4",
+"1",
+"4",
+"4",
+"4",
+"4",
+"4",
+"4",
+"5",
+"5",
+"5",
+"5",
+"5",
+"5",
+"5",
+"5",
+"6",
+"6",
+"6",
+"6",
+"6",
+"7",
+"7",
+"7",
+"7",
+"7",
+"7",
+"7",
+"8",
+"8",
+"8",
+"8",
+"8",
+"8",
+"8",
+"8",
+"9",
+"9",
+"9",
+"10",
+"10",
+"10",
+"10",
+"10",
+"11",
+"11",
+"11",
+"12",
+"12",
+"12",
+"12",
+"12",
+"12",
+"1",
+"13",
+"13",
+"14",
+"14",
+"14",
+"14",
+"14",
+"14",
+"15",
+"15",
+"15",
+"15",
+"15",
+"16",
+"16",
+"16",
+"2",
+"17",
+"18",
+"18",
+"18",
+"2",
+"19",
+"2",
+"19",
+"20",
+"20",
+"20",
+"20",
+"21",
+"21",
+"21",
+"22",
+"22",
+"X",
+"X",
+"X",
+"X",
+"2",
+"2",
+"2",
+"2",
+"2",
+"3",
+"3",
+"3",
+"3",
+"3"
+],
+"start_pos": [
+51403593,
+142780017,
+393198,
+50358587,
+50444120,
+93352393,
+50455037,
+140481385,
+148506112,
+148511984,
+148514924,
+148515161,
+148526797,
+148544230,
+118038388,
+21900919,
+139793998,
+139815529,
+69456104,
+102069595,
+102351978,
+118134098,
+108165713,
+108178553,
+108199799,
+108216531,
+12796841,
+12870926,
+13095127,
+13102677,
+13151077,
+25380264,
+25398152,
+49012238,
+73337601,
+73345893,
+73346756,
+73351520,
+118167098,
+65543228,
+65560360,
+103336440,
+103336650,
+103338204,
+103371521,
+103371767,
+54592453,
+54630532,
+54838866,
+54918991,
+12061547,
+50784034,
+7576994,
+7577423,
+38510548,
+29429510,
+29522533,
+70767767,
+70776455,
+70776918,
+70782604,
+70787722,
+106797607,
+106803833,
+106808014,
+119660532,
+119663952,
+119666271,
+119668261,
+119675406,
+119677589,
+119679195,
+157497369,
+157512553,
+160708991,
+160717968,
+160719761,
+198266719,
+209112989,
+231102962,
+231134557,
+231157300,
+231158980,
+93004481,
+231174567,
+231175793,
+3195621,
+3209337,
+3216870,
+15835778,
+15839708,
+93170562,
+190874089,
+190876256,
+137801541,
+142679993,
+8605302,
+23859275,
+44860101,
+60167797,
+77560634,
+85762164,
+110909876,
+135304438,
+169086238,
+187122109,
+13718839,
+40998740,
+44504187,
+61694336,
+68418903,
+88333902,
+121906940,
+161118989,
+26392907,
+41754534,
+52513849,
+62284034,
+97613144,
+14025758,
+55214222,
+63529846,
+69901998,
+90835742,
+141464680,
+150263765,
+4021926,
+6478885,
+11730093,
+21862408,
+33369880,
+43111168,
+95419688,
+101117606,
+77415253,
+93581026,
+120770430,
+7071266,
+27687909,
+67160169,
+88710299,
+121551415,
+12229593,
+76104261,
+122586147,
+4315192,
+12483613,
+29423293,
+65838905,
+104340976,
+116840197,
+224331693,
+83144175,
+112749543,
+27510803,
+48959562,
+52481836,
+62462993,
+83256773,
+99268224,
+26918642,
+50137585,
+65676615,
+78565265,
+100503046,
+13690320,
+18861273,
+48932738,
+9434657,
+57990153,
+3067165,
+5047327,
+25033121,
+32476219,
+38524506,
+39050000,
+52343345,
+6065671,
+10638471,
+19602324,
+48036641,
+15331312,
+40191358,
+45381656,
+41903675,
+48940474,
+30144846,
+78978876,
+130415697,
+140856828,
+109807872,
+133539410,
+158443730,
+212146479,
+223352635,
+16428522,
+32030969,
+124746046,
+155313809,
+178560409
+],
+"end_pos": [
+51403769,
+142780216,
+393355,
+50358748,
+50444266,
+93352548,
+50455234,
+140481562,
+148506289,
+148512160,
+148515114,
+148515306,
+148526957,
+148544408,
+118038581,
+21901079,
+139794161,
+139815693,
+69456282,
+102069744,
+102352134,
+118134298,
+108165862,
+108178706,
+108199949,
+108216726,
+12797023,
+12871129,
+13095282,
+13102820,
+13151258,
+25380448,
+25398306,
+49012384,
+73337804,
+73346054,
+73346947,
+73351682,
+118167254,
+65543387,
+65560526,
+103336584,
+103336826,
+103338376,
+103371712,
+103371954,
+54592613,
+54630673,
+54839009,
+54919152,
+12061735,
+50784188,
+7577170,
+7577609,
+38510690,
+29429656,
+29522685,
+70767929,
+70776602,
+70777095,
+70782778,
+70787871,
+106797753,
+106803993,
+106808201,
+119660702,
+119664122,
+119666472,
+119668433,
+119675543,
+119677747,
+119679385,
+157497539,
+157512748,
+160709171,
+160718165,
+160719916,
+198266864,
+209113178,
+231103118,
+231134737,
+231157481,
+231159129,
+93004626,
+231174756,
+231175929,
+3195779,
+3209487,
+3217042,
+15835927,
+15839875,
+93170719,
+190874256,
+190876417,
+137801748,
+142680171,
+8605491,
+23859432,
+44860284,
+60167963,
+77560808,
+85762380,
+110910036,
+135304612,
+169086448,
+187122315,
+13719021,
+40998891,
+44504392,
+61694482,
+68419093,
+88334081,
+121907113,
+161119149,
+26393064,
+41754685,
+52514011,
+62284244,
+97613298,
+14025914,
+55214374,
+63529989,
+69902181,
+90835902,
+141464828,
+150263917,
+4022077,
+6479068,
+11730273,
+21862558,
+33370057,
+43111311,
+95419843,
+101117795,
+77415427,
+93581195,
+120770612,
+7071434,
+27688061,
+67160343,
+88710466,
+121551594,
+12229748,
+76104412,
+122586306,
+4315351,
+12483768,
+29423476,
+65839082,
+104341137,
+116840381,
+224331860,
+83144358,
+112749713,
+27510980,
+48959712,
+52482019,
+62463209,
+83256939,
+99268402,
+26918792,
+50137768,
+65676765,
+78565476,
+100503219,
+13690477,
+18861442,
+48932900,
+9434807,
+57990303,
+3067346,
+5047514,
+25033302,
+32476409,
+38524689,
+39050173,
+52343514,
+6065817,
+10638622,
+19602478,
+48036789,
+15331484,
+40191530,
+45381807,
+41903859,
+48940658,
+30145012,
+78979040,
+130415852,
+140856979,
+109808043,
+133539567,
+158443897,
+212146647,
+223352812,
+16428675,
+32031130,
+124746209,
+155314029,
+178560578
+],
+"gene_name": [
+"FAF1",
+"NR3C1",
+"IRF4",
+"IKZF1",
+"IKZF1",
+"FAM69A",
+"IKZF1",
+"BRAF",
+"EZH2",
+"EZH2",
+"EZH2",
+"EZH2",
+"EZH2",
+"EZH2",
+"MAN1A2",
+"MTAP",
+"TRAF2",
+"TRAF2",
+"CCND1",
+"YAP1",
+"RP11-315O6.2",
+"nan",
+"ATM",
+"ATM",
+"ATM",
+"ATM",
+"CREBL2",
+"CDKN1B",
+"GPRC5D",
+"GPRC5D",
+"HEBP1",
+"KRAS",
+"KRAS",
+"RB1",
+"DIS3",
+"DIS3",
+"DIS3",
+"DIS3",
+"FAM46C",
+"MAX",
+"MAX",
+"TRAF3",
+"TRAF3",
+"TRAF3",
+"TRAF3",
+"TRAF3",
+"UNC13C",
+"UNC13C",
+"UNC13C",
+"UNC13C",
+"TNFRSF17",
+"CYLD",
+"TP53",
+"TP53",
+"RARA",
+"TRAPPC8",
+"TRAPPC8",
+"OGT",
+"OGT",
+"OGT",
+"OGT",
+"OGT",
+"FRMPD3",
+"FRMPD3",
+"FRMPD3",
+"CUL4B",
+"CUL4B",
+"CUL4B",
+"CUL4B",
+"CUL4B",
+"CUL4B",
+"CUL4B",
+"FCRL5",
+"FCRL5",
+"SLAMF7",
+"SLAMF7",
+"SLAMF7",
+"SF3B1",
+"IDH1",
+"SP140",
+"SP140",
+"SP140",
+"SP140",
+"EVI5",
+"SP140",
+"SP140",
+"CRBN",
+"CRBN",
+"CRBN",
+"CD38",
+"CD38",
+"EVI5",
+"FRG1",
+"FRG1",
+"EGR1",
+"NR3C1",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan",
+"nan"
+],
+"purpose": [
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation;focalCNV",
+"mutation;focalCNV",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation",
+"mutation;focalCNV",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"mutation;focalCNV",
+"mutation",
+"mutation",
+"mutation",
+"mutation",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV",
+"gwCNV"
+]
+},
+"antibodies": {
+"id": [
+"CD117(c-kit)",
+"CD138(Syndecan-1)",
+"CD19",
+"CD200(OX2)",
+"CD22",
+"CD269(BCMA)",
+"CD28",
+"CD3",
+"CD307e(FcRL5)",
+"CD33",
+"CD38",
+"CD45",
+"CD47",
+"CD56(NCAM)",
+"CD7",
+"CD81(TAPA-1)",
+"CD83",
+"GPRC5D",
+"HLA-DR",
+"mmIgG"
+],
+"antibody_id": [
+"CD117(c-kit)",
+"CD138(Syndecan-1)",
+"CD19",
+"CD200(OX2)",
+"CD22",
+"CD269(BCMA)",
+"CD28",
+"CD3",
+"CD307e(FcRL5)",
+"CD33",
+"CD38",
+"CD45",
+"CD47",
+"CD56(NCAM)",
+"CD7",
+"CD81(TAPA-1)",
+"CD83",
+"GPRC5D",
+"HLA-DR",
+"mmIgG"
+],
+"antibody_sequence": [
+"AGACTAATAGCTGAC",
+"ACTCTTTCGTTTACG",
+"CTGGGCAATTACTCG",
+"AGTCCTCAGTATCCT",
+"GGGTTGTTGTCTTTG",
+"CAGATGATCCACCAT",
+"TGAGAACGACCCTAA",
+"CTCATTGTAACTCCT",
+"TCACGCAGTCCTCAA",
+"TAACTCAGGGCCTAT",
+"TGTACCCGCTTGTGA",
+"TCCCTTGCGATTTAC",
+"GCATTCTGTCACCTA",
+"TCCTTTCCTGATAGG",
+"TGGATTCCCGGACTT",
+"GTATCCTTCCTTGGC",
+"CCACTCATTTCCGGT",
+"AGGTGGCTAGAAGAC",
+"AATAGCGAGCAAGTA",
+"GCCGGACGACATTAA"
+]
+},
+"vdj": {
+"id": [
+"IGHV1-58",
+"IGHV1-8",
+"IGHV2-70",
+"IGHV3-11",
+"IGHV3-13",
+"IGHV3-15",
+"IGHV3-19",
+"IGHV3-21",
+"IGHV3-23",
+"IGHV3-25",
+"IGHV3-48",
+"IGHV3-49",
+"IGHV3-52",
+"IGHV3-66",
+"IGHV3-7",
+"IGHV3-9",
+"IGHV4-34",
+"IGHV4-39",
+"IGHD1-20",
+"IGHD1-26",
+"IGHD1-7",
+"IGHD2-15",
+"IGHD2-21",
+"IGHD2/OR15-2b",
+"IGHD3-16",
+"IGHD3-3",
+"IGHD4-11",
+"IGHD4-17",
+"IGHD5-12",
+"IGHD6-13",
+"IGHD6-19",
+"IGHD6-6",
+"IGHJ1",
+"IGHJ4",
+"IGKV1-12",
+"IGKV1-37",
+"IGKV1D-16",
+"IGKV1D-17",
+"IGKV2-24",
+"IGKV2-28",
+"IGKV2-30",
+"IGKV2-40",
+"IGKV3-11",
+"IGKV3-15",
+"IGKV3-20",
+"IGKV3D-11",
+"IGKV4-1",
+"IGKV6-21",
+"IGKJ1",
+"IGKJ3",
+"IGKJ4",
+"IGKJ5",
+"IGLV1-36",
+"IGLV1-44",
+"IGLV2-14",
+"IGLV2-5",
+"IGLV3-25",
+"IGLV5-39",
+"IGLJ1",
+"IGLJ3"
+],
+"chain": [
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGH",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGK",
+"IGL",
+"IGL",
+"IGL",
+"IGL",
+"IGL",
+"IGL",
+"IGL",
+"IGL"
+],
+"gene": [
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"D",
+"J",
+"J",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"J",
+"J",
+"J",
+"J",
+"V",
+"V",
+"V",
+"V",
+"V",
+"V",
+"J",
+"J"
+]
+}
+},
+"sites": [
+{
+"CHROM": "12",
+"POS": 25398284,
+"amplicon": "MM_AMP198",
+"role": "KRAS_G12D",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 7577120,
+"amplicon": "MM_AMP290",
+"role": "TP53_R273H",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108216605,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 12229621,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "21",
+"POS": 40191375,
+"amplicon": "wgCNV_AMP469",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 85762337,
+"amplicon": "wgCNV_AMP113",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 25398210,
+"amplicon": "MM_AMP198",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 19602394,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "9",
+"POS": 120770435,
+"amplicon": "wgCNV_AMP255",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "18",
+"POS": 3067294,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 29522613,
+"amplicon": "MM_AMP308",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73337698,
+"amplicon": "MM_AMP212",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "6",
+"POS": 26392978,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 21862521,
+"amplicon": "wgCNV_AMP213",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148515095,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 30144905,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 102069720,
+"amplicon": "MM_AMP162",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 93352482,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 54919143,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 55214250,
+"amplicon": "wgCNV_AMP193",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 26393024,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 76104383,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 67160276,
+"amplicon": "wgCNV_AMP273",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103336800,
+"amplicon": "MM_AMP236",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 76104283,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 93004492,
+"amplicon": "MM_AMP7",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73351629,
+"amplicon": "MM_AMP223",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 51403614,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 50784079,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119675503,
+"amplicon": "MM_AMP334",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 33369935,
+"amplicon": "wgCNV_AMP217",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108165736,
+"amplicon": "MM_AMP170",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 5047416,
+"amplicon": "wgCNV_AMP414",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 41754641,
+"amplicon": "wgCNV_AMP163",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 62284212,
+"amplicon": "wgCNV_AMP167",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119679235,
+"amplicon": "MM_AMP338",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 102352052,
+"amplicon": "MM_AMP166",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 198266762,
+"amplicon": "MM_AMP60",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 44504217,
+"amplicon": "wgCNV_AMP137",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 88710365,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 155313914,
+"amplicon": "wgCNV_AMP93",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231157311,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "16",
+"POS": 12061577,
+"amplicon": "MM_AMP270",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 178560478,
+"amplicon": "wgCNV_AMP97",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 88710456,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 3216975,
+"amplicon": "MM_AMP81",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106803970,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 212146561,
+"amplicon": "wgCNV_AMP67",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 11730228,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 32031010,
+"amplicon": "wgCNV_AMP77",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 93352466,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13102698,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 78978921,
+"amplicon": "wgCNV_AMP492",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 157497484,
+"amplicon": "MM_AMP36",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 158443750,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 21862481,
+"amplicon": "wgCNV_AMP213",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 104340992,
+"amplicon": "wgCNV_AMP326",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73345931,
+"amplicon": "MM_AMP216",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 78978922,
+"amplicon": "wgCNV_AMP492",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 26392942,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 93352494,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 12871092,
+"amplicon": "MM_AMP181",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "21",
+"POS": 15331347,
+"amplicon": "wgCNV_AMP462",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 25398292,
+"amplicon": "MM_AMP198",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 85762325,
+"amplicon": "wgCNV_AMP113",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 29423452,
+"amplicon": "wgCNV_AMP317",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 70787790,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 109807971,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 29429543,
+"amplicon": "MM_AMP302",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "3",
+"POS": 178560488,
+"amplicon": "wgCNV_AMP97",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 12870997,
+"amplicon": "MM_AMP181",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119668370,
+"amplicon": "MM_AMP330",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119666373,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 231157407,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "3",
+"POS": 3209428,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 142780094,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 12229690,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 65543380,
+"amplicon": "MM_AMP231",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 157497398,
+"amplicon": "MM_AMP36",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 150263900,
+"amplicon": "wgCNV_AMP207",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 158443815,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 99268341,
+"amplicon": "wgCNV_AMP361",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 26918734,
+"amplicon": "wgCNV_AMP363",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 118134134,
+"amplicon": "MM_AMP17",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 30144928,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 7577540,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70776515,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 65839008,
+"amplicon": "wgCNV_AMP321",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 62463037,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 93170606,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 101117719,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 49012265,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 169086394,
+"amplicon": "wgCNV_AMP126",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103371589,
+"amplicon": "MM_AMP243",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "18",
+"POS": 3067236,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 224331830,
+"amplicon": "wgCNV_AMP34",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 157497514,
+"amplicon": "MM_AMP36",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 14025768,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 93352475,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 60167923,
+"amplicon": "wgCNV_AMP11",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 158443821,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13095185,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 161119035,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "8",
+"POS": 101117756,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 9434773,
+"amplicon": "wgCNV_AMP39",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 198266833,
+"amplicon": "MM_AMP60",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231157447,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 7577450,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 93352449,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "17",
+"POS": 7577047,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "6",
+"POS": 26392984,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 73337606,
+"amplicon": "MM_AMP212",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 8605478,
+"amplicon": "wgCNV_AMP102",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 16428661,
+"amplicon": "wgCNV_AMP75",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 3195641,
+"amplicon": "MM_AMP75",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 198266744,
+"amplicon": "MM_AMP60",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 108199931,
+"amplicon": "MM_AMP173",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 50137628,
+"amplicon": "wgCNV_AMP366",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 38510584,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 102352090,
+"amplicon": "MM_AMP166",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70776514,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 393347,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148506155,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119677724,
+"amplicon": "MM_AMP335",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 57990244,
+"amplicon": "wgCNV_AMP408",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 120770542,
+"amplicon": "wgCNV_AMP255",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 231103095,
+"amplicon": "MM_AMP65",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 55214296,
+"amplicon": "wgCNV_AMP193",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 106797705,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 65676647,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231159002,
+"amplicon": "MM_AMP69",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 231103098,
+"amplicon": "MM_AMP65",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 95419725,
+"amplicon": "wgCNV_AMP226",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 48959578,
+"amplicon": "wgCNV_AMP352",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 231174716,
+"amplicon": "MM_AMP70",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 148515069,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 65560419,
+"amplicon": "MM_AMP233",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "20",
+"POS": 19602357,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "16",
+"POS": 50784131,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231134622,
+"amplicon": "MM_AMP67",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 70787733,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 157497505,
+"amplicon": "MM_AMP36",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 169086338,
+"amplicon": "wgCNV_AMP126",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "9",
+"POS": 77415333,
+"amplicon": "wgCNV_AMP246",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "9",
+"POS": 21900970,
+"amplicon": "MM_AMP151",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 88333978,
+"amplicon": "wgCNV_AMP143",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 187122190,
+"amplicon": "wgCNV_AMP128",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 25380327,
+"amplicon": "MM_AMP197",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 88710337,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 3209351,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "21",
+"POS": 40191458,
+"amplicon": "wgCNV_AMP469",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 103371552,
+"amplicon": "MM_AMP243",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "4",
+"POS": 169086391,
+"amplicon": "wgCNV_AMP126",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54592543,
+"amplicon": "MM_AMP253",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 15839718,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "8",
+"POS": 95419795,
+"amplicon": "wgCNV_AMP226",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "10",
+"POS": 88710390,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065742,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 73351631,
+"amplicon": "MM_AMP223",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 160718038,
+"amplicon": "MM_AMP53",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 83256801,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106797744,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 52481979,
+"amplicon": "wgCNV_AMP353",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 157497457,
+"amplicon": "MM_AMP36",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 139794050,
+"amplicon": "MM_AMP158",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 54630539,
+"amplicon": "MM_AMP254",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103371618,
+"amplicon": "MM_AMP243",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 231175905,
+"amplicon": "MM_AMP71",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "22",
+"POS": 41903783,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 124746185,
+"amplicon": "wgCNV_AMP89",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 142780168,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148526902,
+"amplicon": "MM_AMP139",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108199821,
+"amplicon": "MM_AMP173",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 157512691,
+"amplicon": "MM_AMP42",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 161119105,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 9434709,
+"amplicon": "wgCNV_AMP39",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 49012355,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 124746178,
+"amplicon": "wgCNV_AMP89",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 7577569,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 61694467,
+"amplicon": "wgCNV_AMP139",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 97613167,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106803943,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 97613187,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 78979004,
+"amplicon": "wgCNV_AMP492",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 112749670,
+"amplicon": "wgCNV_AMP347",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13095135,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 69902126,
+"amplicon": "wgCNV_AMP195",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "16",
+"POS": 18861382,
+"amplicon": "wgCNV_AMP382",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148515216,
+"amplicon": "MM_AMP136",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 69902108,
+"amplicon": "wgCNV_AMP195",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148515181,
+"amplicon": "MM_AMP136",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 112749651,
+"amplicon": "wgCNV_AMP347",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 27510890,
+"amplicon": "wgCNV_AMP349",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 393315,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 27687986,
+"amplicon": "wgCNV_AMP266",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 48959610,
+"amplicon": "wgCNV_AMP352",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 4315199,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 124746087,
+"amplicon": "wgCNV_AMP89",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "19",
+"POS": 38524604,
+"amplicon": "wgCNV_AMP438",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 110909963,
+"amplicon": "wgCNV_AMP117",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 103371598,
+"amplicon": "MM_AMP243",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106797644,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 137801658,
+"amplicon": "MM_AMP94",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 15839852,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 78565423,
+"amplicon": "wgCNV_AMP371",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 120770466,
+"amplicon": "wgCNV_AMP255",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70776536,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 27687974,
+"amplicon": "wgCNV_AMP266",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108178609,
+"amplicon": "MM_AMP171",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 13718869,
+"amplicon": "wgCNV_AMP130",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 12229652,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 32031067,
+"amplicon": "wgCNV_AMP77",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 109808000,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 7577488,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119660661,
+"amplicon": "MM_AMP327",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 70782744,
+"amplicon": "MM_AMP319",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 76104277,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 112749561,
+"amplicon": "wgCNV_AMP347",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 93004616,
+"amplicon": "MM_AMP7",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 16428647,
+"amplicon": "wgCNV_AMP75",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 99268265,
+"amplicon": "wgCNV_AMP361",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 51403677,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 65543357,
+"amplicon": "MM_AMP231",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148526816,
+"amplicon": "MM_AMP139",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119675447,
+"amplicon": "MM_AMP334",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "22",
+"POS": 41903841,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108216600,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065714,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 112749684,
+"amplicon": "wgCNV_AMP347",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 27688006,
+"amplicon": "wgCNV_AMP266",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "21",
+"POS": 15331471,
+"amplicon": "wgCNV_AMP462",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 50137616,
+"amplicon": "wgCNV_AMP366",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70782748,
+"amplicon": "MM_AMP319",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 6478950,
+"amplicon": "wgCNV_AMP210",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 178560519,
+"amplicon": "wgCNV_AMP97",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106808193,
+"amplicon": "MM_AMP324",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "9",
+"POS": 139794009,
+"amplicon": "MM_AMP158",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 12483661,
+"amplicon": "wgCNV_AMP313",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 3216917,
+"amplicon": "MM_AMP81",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 97613221,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 3195659,
+"amplicon": "MM_AMP75",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 169086346,
+"amplicon": "wgCNV_AMP126",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 118167219,
+"amplicon": "MM_AMP23",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119668346,
+"amplicon": "MM_AMP330",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103336784,
+"amplicon": "MM_AMP236",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 83256809,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 39050110,
+"amplicon": "wgCNV_AMP44",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 12796985,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 33369952,
+"amplicon": "wgCNV_AMP217",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 121551571,
+"amplicon": "wgCNV_AMP283",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 100503212,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119679285,
+"amplicon": "MM_AMP338",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 65676687,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 67160198,
+"amplicon": "wgCNV_AMP273",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103371806,
+"amplicon": "MM_AMP244",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "20",
+"POS": 10638582,
+"amplicon": "wgCNV_AMP447",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 118038405,
+"amplicon": "MM_AMP15",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 26918688,
+"amplicon": "wgCNV_AMP363",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 50358722,
+"amplicon": "MM_AMP114",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 110909899,
+"amplicon": "wgCNV_AMP117",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 190874217,
+"amplicon": "MM_AMP92",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "16",
+"POS": 12061570,
+"amplicon": "MM_AMP270",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 65676662,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 57990258,
+"amplicon": "wgCNV_AMP408",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "8",
+"POS": 101117689,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 223352741,
+"amplicon": "wgCNV_AMP69",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 68418939,
+"amplicon": "wgCNV_AMP140",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 62284077,
+"amplicon": "wgCNV_AMP167",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 12796973,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 102352009,
+"amplicon": "MM_AMP166",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 7577433,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 73351527,
+"amplicon": "MM_AMP223",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 65676703,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 12796987,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 43111250,
+"amplicon": "wgCNV_AMP219",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73345953,
+"amplicon": "MM_AMP216",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54919123,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 190876283,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "3",
+"POS": 3195762,
+"amplicon": "MM_AMP75",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119663977,
+"amplicon": "MM_AMP328",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 54919022,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 54630567,
+"amplicon": "MM_AMP254",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 61694347,
+"amplicon": "wgCNV_AMP139",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "6",
+"POS": 393208,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 108216595,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 76104308,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 69902143,
+"amplicon": "wgCNV_AMP195",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 7577495,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103338254,
+"amplicon": "MM_AMP237",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 52513882,
+"amplicon": "wgCNV_AMP165",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119679252,
+"amplicon": "MM_AMP338",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13151117,
+"amplicon": "MM_AMP194",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 16428531,
+"amplicon": "wgCNV_AMP75",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 61694458,
+"amplicon": "wgCNV_AMP139",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 118167131,
+"amplicon": "MM_AMP23",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 140856858,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "22",
+"POS": 41903838,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119677661,
+"amplicon": "MM_AMP335",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 14025903,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 6478979,
+"amplicon": "wgCNV_AMP210",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 38510587,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 140856968,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 161119015,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 26392965,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "20",
+"POS": 48036708,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 122586192,
+"amplicon": "wgCNV_AMP306",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 104341001,
+"amplicon": "wgCNV_AMP326",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 67160189,
+"amplicon": "wgCNV_AMP273",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "8",
+"POS": 11730186,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 3216960,
+"amplicon": "MM_AMP81",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 41754552,
+"amplicon": "wgCNV_AMP163",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065760,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 160719905,
+"amplicon": "MM_AMP54",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 32476235,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 118038562,
+"amplicon": "MM_AMP15",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231157365,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108216660,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 118167174,
+"amplicon": "MM_AMP23",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 121906997,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 108178569,
+"amplicon": "MM_AMP171",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 231134606,
+"amplicon": "MM_AMP67",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 88710310,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103338337,
+"amplicon": "MM_AMP237",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 12229608,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 19602453,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 70767897,
+"amplicon": "MM_AMP313",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 12483655,
+"amplicon": "wgCNV_AMP313",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 49012251,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231134694,
+"amplicon": "MM_AMP67",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 140856857,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 148515019,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 101117725,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 48959660,
+"amplicon": "wgCNV_AMP352",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "22",
+"POS": 48940638,
+"amplicon": "wgCNV_AMP479",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119660587,
+"amplicon": "MM_AMP327",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 88710378,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103336448,
+"amplicon": "MM_AMP235",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 169086248,
+"amplicon": "wgCNV_AMP126",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 3195677,
+"amplicon": "MM_AMP75",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 30144950,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 14025825,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119663981,
+"amplicon": "MM_AMP328",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 77560778,
+"amplicon": "wgCNV_AMP112",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 29429554,
+"amplicon": "MM_AMP302",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231175813,
+"amplicon": "MM_AMP71",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 54919061,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 62284080,
+"amplicon": "wgCNV_AMP167",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 25380334,
+"amplicon": "MM_AMP197",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148512065,
+"amplicon": "MM_AMP132",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13151105,
+"amplicon": "MM_AMP194",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "16",
+"POS": 18861396,
+"amplicon": "wgCNV_AMP382",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 30144917,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 57990179,
+"amplicon": "wgCNV_AMP408",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 124746076,
+"amplicon": "wgCNV_AMP89",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 3067174,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119660600,
+"amplicon": "MM_AMP327",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119664079,
+"amplicon": "MM_AMP328",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 70787830,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 160709165,
+"amplicon": "MM_AMP52",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 4315222,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 77560782,
+"amplicon": "wgCNV_AMP112",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 88710369,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 83144183,
+"amplicon": "wgCNV_AMP341",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 15839819,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 54919056,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 393297,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 7577558,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "9",
+"POS": 93581138,
+"amplicon": "wgCNV_AMP249",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 88333950,
+"amplicon": "wgCNV_AMP143",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119666304,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "18",
+"POS": 25033227,
+"amplicon": "wgCNV_AMP417",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 7071342,
+"amplicon": "wgCNV_AMP260",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 70782698,
+"amplicon": "MM_AMP319",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 73346853,
+"amplicon": "MM_AMP218",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 4315207,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 44860265,
+"amplicon": "wgCNV_AMP107",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 100503130,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 393326,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 12871118,
+"amplicon": "MM_AMP181",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "19",
+"POS": 52343439,
+"amplicon": "wgCNV_AMP443",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 78565367,
+"amplicon": "wgCNV_AMP371",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 158443840,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 106797730,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 88333946,
+"amplicon": "wgCNV_AMP143",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 78978903,
+"amplicon": "wgCNV_AMP492",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 100503206,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70787784,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 32476312,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "16",
+"POS": 50784043,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 32476354,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 38510648,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 106797624,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 49012278,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 55214247,
+"amplicon": "wgCNV_AMP193",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 73351647,
+"amplicon": "MM_AMP223",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 48036704,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 65838942,
+"amplicon": "wgCNV_AMP321",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 65676718,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 13718994,
+"amplicon": "wgCNV_AMP130",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 39050036,
+"amplicon": "wgCNV_AMP44",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148514962,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 102069636,
+"amplicon": "MM_AMP162",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 50784162,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 141464740,
+"amplicon": "wgCNV_AMP206",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 38510582,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 12796868,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 40998854,
+"amplicon": "wgCNV_AMP136",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 209113126,
+"amplicon": "MM_AMP62",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 30144956,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 65543267,
+"amplicon": "MM_AMP231",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 12871035,
+"amplicon": "MM_AMP181",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 12061602,
+"amplicon": "MM_AMP270",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 190876296,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54919042,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 108165827,
+"amplicon": "MM_AMP170",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 121906986,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 141464717,
+"amplicon": "wgCNV_AMP206",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 7577032,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108216686,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108165732,
+"amplicon": "MM_AMP170",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 121907064,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 15839767,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 140481556,
+"amplicon": "MM_AMP128",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 48036780,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 12871018,
+"amplicon": "MM_AMP181",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 50455134,
+"amplicon": "MM_AMP120",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "20",
+"POS": 10638572,
+"amplicon": "wgCNV_AMP447",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 102352106,
+"amplicon": "MM_AMP166",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 4022012,
+"amplicon": "wgCNV_AMP209",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 57990222,
+"amplicon": "wgCNV_AMP408",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 62463102,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 27687985,
+"amplicon": "wgCNV_AMP266",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 18861330,
+"amplicon": "wgCNV_AMP382",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 100503182,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 7577139,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13102809,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 212146588,
+"amplicon": "wgCNV_AMP67",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 39050103,
+"amplicon": "wgCNV_AMP44",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 32476355,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 83256781,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 15839784,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 54919119,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 108199850,
+"amplicon": "MM_AMP173",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "18",
+"POS": 3067252,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 13095256,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 21901027,
+"amplicon": "MM_AMP151",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148526943,
+"amplicon": "MM_AMP139",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 190876286,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 68419048,
+"amplicon": "wgCNV_AMP140",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 142780155,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 121907080,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 212146537,
+"amplicon": "wgCNV_AMP67",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 60167931,
+"amplicon": "wgCNV_AMP11",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119675417,
+"amplicon": "MM_AMP334",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 108178669,
+"amplicon": "MM_AMP171",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 160719909,
+"amplicon": "MM_AMP54",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 78565440,
+"amplicon": "wgCNV_AMP371",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 60167940,
+"amplicon": "wgCNV_AMP11",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 65838984,
+"amplicon": "wgCNV_AMP321",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 118038396,
+"amplicon": "MM_AMP15",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 26393014,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73346910,
+"amplicon": "MM_AMP218",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231157367,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 88710440,
+"amplicon": "wgCNV_AMP277",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "22",
+"POS": 48940495,
+"amplicon": "wgCNV_AMP479",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 106803888,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 43111187,
+"amplicon": "wgCNV_AMP219",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 11730245,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "21",
+"POS": 40191469,
+"amplicon": "wgCNV_AMP469",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 54919097,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13102728,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 57990208,
+"amplicon": "wgCNV_AMP408",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 55214337,
+"amplicon": "wgCNV_AMP193",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 103336519,
+"amplicon": "MM_AMP235",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "4",
+"POS": 190874211,
+"amplicon": "MM_AMP92",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54919137,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70787767,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103338264,
+"amplicon": "MM_AMP237",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "21",
+"POS": 45381668,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 142780067,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 140856897,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 104340995,
+"amplicon": "wgCNV_AMP326",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "22",
+"POS": 48940559,
+"amplicon": "wgCNV_AMP479",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 104341100,
+"amplicon": "wgCNV_AMP326",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "9",
+"POS": 139794106,
+"amplicon": "MM_AMP158",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 65560449,
+"amplicon": "MM_AMP233",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 62284086,
+"amplicon": "wgCNV_AMP167",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 41754585,
+"amplicon": "wgCNV_AMP163",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 95419777,
+"amplicon": "wgCNV_AMP226",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 51403657,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "22",
+"POS": 48940536,
+"amplicon": "wgCNV_AMP479",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 73337740,
+"amplicon": "MM_AMP212",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 30144934,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 12871060,
+"amplicon": "MM_AMP181",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 157512598,
+"amplicon": "MM_AMP42",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 223352759,
+"amplicon": "wgCNV_AMP69",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 393282,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119668415,
+"amplicon": "MM_AMP330",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 29429644,
+"amplicon": "MM_AMP302",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 50137648,
+"amplicon": "wgCNV_AMP366",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 121907018,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 3209444,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 190876401,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148512046,
+"amplicon": "MM_AMP132",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 118134152,
+"amplicon": "MM_AMP17",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 38510554,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 78565273,
+"amplicon": "wgCNV_AMP371",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 27510875,
+"amplicon": "wgCNV_AMP349",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 118167166,
+"amplicon": "MM_AMP23",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 48036665,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 3195669,
+"amplicon": "MM_AMP75",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 103336550,
+"amplicon": "MM_AMP235",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 139794060,
+"amplicon": "MM_AMP158",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 33369921,
+"amplicon": "wgCNV_AMP217",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 101117624,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 68418929,
+"amplicon": "wgCNV_AMP140",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 73337629,
+"amplicon": "MM_AMP212",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 3209407,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 106803871,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 161119050,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 106797689,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 142680052,
+"amplicon": "MM_AMP98",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 231102992,
+"amplicon": "MM_AMP65",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 83256916,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119668300,
+"amplicon": "MM_AMP330",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 85762209,
+"amplicon": "wgCNV_AMP113",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 23859396,
+"amplicon": "wgCNV_AMP104",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "9",
+"POS": 77415349,
+"amplicon": "wgCNV_AMP246",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "21",
+"POS": 45381737,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "20",
+"POS": 19602465,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 187122177,
+"amplicon": "wgCNV_AMP128",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 103336759,
+"amplicon": "MM_AMP236",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 231157309,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 70782671,
+"amplicon": "MM_AMP319",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 70776591,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 13151229,
+"amplicon": "MM_AMP194",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 109807929,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 73346794,
+"amplicon": "MM_AMP218",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108216645,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "18",
+"POS": 29429602,
+"amplicon": "MM_AMP302",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 77560780,
+"amplicon": "wgCNV_AMP112",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70776517,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 137801561,
+"amplicon": "MM_AMP94",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 12483619,
+"amplicon": "wgCNV_AMP313",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "21",
+"POS": 15331368,
+"amplicon": "wgCNV_AMP462",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119668302,
+"amplicon": "MM_AMP330",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "17",
+"POS": 7577097,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "16",
+"POS": 50784105,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119666370,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 139815542,
+"amplicon": "MM_AMP159",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 62463024,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 3217015,
+"amplicon": "MM_AMP81",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 61694460,
+"amplicon": "wgCNV_AMP139",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54630648,
+"amplicon": "MM_AMP254",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108178673,
+"amplicon": "MM_AMP171",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 26918735,
+"amplicon": "wgCNV_AMP363",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "9",
+"POS": 93581080,
+"amplicon": "wgCNV_AMP249",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 12796976,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 78978985,
+"amplicon": "wgCNV_AMP492",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "17",
+"POS": 7577087,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148512103,
+"amplicon": "MM_AMP132",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "22",
+"POS": 41903778,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 223352716,
+"amplicon": "wgCNV_AMP69",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "6",
+"POS": 52513941,
+"amplicon": "wgCNV_AMP165",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 116840304,
+"amplicon": "wgCNV_AMP329",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 104341089,
+"amplicon": "wgCNV_AMP326",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 38510586,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 83256920,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 32476348,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13095239,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 11730261,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 19602417,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 54838980,
+"amplicon": "MM_AMP259",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 54592555,
+"amplicon": "MM_AMP253",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 93170655,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "9",
+"POS": 120770465,
+"amplicon": "wgCNV_AMP255",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 65543303,
+"amplicon": "MM_AMP231",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 85762358,
+"amplicon": "wgCNV_AMP113",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 8605470,
+"amplicon": "wgCNV_AMP102",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 4315203,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 122586173,
+"amplicon": "wgCNV_AMP306",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 140856880,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "19",
+"POS": 52343486,
+"amplicon": "wgCNV_AMP443",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 68418923,
+"amplicon": "wgCNV_AMP140",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148526861,
+"amplicon": "MM_AMP139",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 198266843,
+"amplicon": "MM_AMP60",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 157497495,
+"amplicon": "MM_AMP36",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 101117733,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "10",
+"POS": 67160265,
+"amplicon": "wgCNV_AMP273",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 231134584,
+"amplicon": "MM_AMP67",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13102812,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70767818,
+"amplicon": "MM_AMP313",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 212146542,
+"amplicon": "wgCNV_AMP67",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 110909921,
+"amplicon": "wgCNV_AMP117",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 18861297,
+"amplicon": "wgCNV_AMP382",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065676,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "17",
+"POS": 7577001,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 106797622,
+"amplicon": "MM_AMP322",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 142780029,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 60167936,
+"amplicon": "wgCNV_AMP11",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "21",
+"POS": 15331339,
+"amplicon": "wgCNV_AMP462",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 93581109,
+"amplicon": "wgCNV_AMP249",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 160718138,
+"amplicon": "MM_AMP53",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 68418928,
+"amplicon": "wgCNV_AMP140",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 97613188,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 50444167,
+"amplicon": "MM_AMP116",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231175891,
+"amplicon": "MM_AMP71",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 49012372,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148526930,
+"amplicon": "MM_AMP139",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 7071318,
+"amplicon": "wgCNV_AMP260",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 223352721,
+"amplicon": "wgCNV_AMP69",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 48959571,
+"amplicon": "wgCNV_AMP352",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 41754566,
+"amplicon": "wgCNV_AMP163",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 106808127,
+"amplicon": "MM_AMP324",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 14025807,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 109808025,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 110909991,
+"amplicon": "wgCNV_AMP117",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "19",
+"POS": 52343482,
+"amplicon": "wgCNV_AMP443",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 158443876,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 118167245,
+"amplicon": "MM_AMP23",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065703,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 157512655,
+"amplicon": "MM_AMP42",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 6478968,
+"amplicon": "wgCNV_AMP210",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 40998771,
+"amplicon": "wgCNV_AMP136",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 51403757,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "19",
+"POS": 52343350,
+"amplicon": "wgCNV_AMP443",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 112749680,
+"amplicon": "wgCNV_AMP347",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 187122128,
+"amplicon": "wgCNV_AMP128",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "21",
+"POS": 45381708,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 393236,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 62463161,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 112749550,
+"amplicon": "wgCNV_AMP347",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 109807939,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 231102976,
+"amplicon": "MM_AMP65",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 190876291,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 30145001,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 13690403,
+"amplicon": "wgCNV_AMP380",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 100503117,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73337625,
+"amplicon": "MM_AMP212",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54919058,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 16428653,
+"amplicon": "wgCNV_AMP75",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "18",
+"POS": 3067333,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 104341113,
+"amplicon": "wgCNV_AMP326",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 7071307,
+"amplicon": "wgCNV_AMP260",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 102069691,
+"amplicon": "MM_AMP162",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 135304545,
+"amplicon": "wgCNV_AMP121",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148506154,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 49012360,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 65676714,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 142780097,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 231157431,
+"amplicon": "MM_AMP68",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 11730207,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 70767868,
+"amplicon": "MM_AMP313",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119679273,
+"amplicon": "MM_AMP338",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 12061600,
+"amplicon": "MM_AMP270",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 118038401,
+"amplicon": "MM_AMP15",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "4",
+"POS": 23859282,
+"amplicon": "wgCNV_AMP104",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 103336801,
+"amplicon": "MM_AMP236",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "8",
+"POS": 11730262,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 76104373,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 121907096,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "9",
+"POS": 120770582,
+"amplicon": "wgCNV_AMP255",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 106803841,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "4",
+"POS": 85762351,
+"amplicon": "wgCNV_AMP113",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 14025868,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "21",
+"POS": 45381734,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 4315344,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "20",
+"POS": 48036732,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 106808046,
+"amplicon": "MM_AMP324",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "9",
+"POS": 139794082,
+"amplicon": "MM_AMP158",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "18",
+"POS": 3067326,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 118167242,
+"amplicon": "MM_AMP23",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 50784130,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 93170628,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 121907037,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 224331809,
+"amplicon": "wgCNV_AMP34",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065776,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "20",
+"POS": 48036779,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 25033231,
+"amplicon": "wgCNV_AMP417",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 142680106,
+"amplicon": "MM_AMP98",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 93581118,
+"amplicon": "wgCNV_AMP249",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "22",
+"POS": 48940643,
+"amplicon": "wgCNV_AMP479",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "18",
+"POS": 29429611,
+"amplicon": "MM_AMP302",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 93352517,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 32476358,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13095144,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73346919,
+"amplicon": "MM_AMP218",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 13718850,
+"amplicon": "wgCNV_AMP130",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 43111199,
+"amplicon": "wgCNV_AMP219",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 12229676,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "20",
+"POS": 10638495,
+"amplicon": "wgCNV_AMP447",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 41754540,
+"amplicon": "wgCNV_AMP163",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "4",
+"POS": 77560726,
+"amplicon": "wgCNV_AMP112",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 83144313,
+"amplicon": "wgCNV_AMP341",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "21",
+"POS": 15331344,
+"amplicon": "wgCNV_AMP462",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 78565468,
+"amplicon": "wgCNV_AMP371",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 110909924,
+"amplicon": "wgCNV_AMP117",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 148515011,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 93170692,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 160719806,
+"amplicon": "MM_AMP54",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119677653,
+"amplicon": "MM_AMP335",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 148544284,
+"amplicon": "MM_AMP141",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 14025852,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 7577509,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 209113159,
+"amplicon": "MM_AMP62",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 3209431,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 25398239,
+"amplicon": "MM_AMP198",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 49012263,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 54630643,
+"amplicon": "MM_AMP254",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 57990297,
+"amplicon": "wgCNV_AMP408",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119668396,
+"amplicon": "MM_AMP330",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 65543352,
+"amplicon": "MM_AMP231",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 157512675,
+"amplicon": "MM_AMP42",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 50358700,
+"amplicon": "MM_AMP114",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 52481926,
+"amplicon": "wgCNV_AMP353",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70782726,
+"amplicon": "MM_AMP319",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 223352668,
+"amplicon": "wgCNV_AMP69",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 16428563,
+"amplicon": "wgCNV_AMP75",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "16",
+"POS": 13690393,
+"amplicon": "wgCNV_AMP380",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13151133,
+"amplicon": "MM_AMP194",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108199864,
+"amplicon": "MM_AMP173",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73351569,
+"amplicon": "MM_AMP223",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 118134136,
+"amplicon": "MM_AMP17",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 12229618,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148514974,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 90835848,
+"amplicon": "wgCNV_AMP198",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "9",
+"POS": 139815551,
+"amplicon": "MM_AMP159",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 155313849,
+"amplicon": "wgCNV_AMP93",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 155313965,
+"amplicon": "wgCNV_AMP93",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 116840321,
+"amplicon": "wgCNV_AMP329",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 62463027,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 12483678,
+"amplicon": "wgCNV_AMP313",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 3195635,
+"amplicon": "MM_AMP75",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 6065705,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "22",
+"POS": 48940508,
+"amplicon": "wgCNV_AMP479",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 160718132,
+"amplicon": "MM_AMP53",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 50444183,
+"amplicon": "MM_AMP116",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 48959699,
+"amplicon": "wgCNV_AMP352",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 51403629,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 212146544,
+"amplicon": "wgCNV_AMP67",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 161119007,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106808168,
+"amplicon": "MM_AMP324",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 63529961,
+"amplicon": "wgCNV_AMP194",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "6",
+"POS": 393320,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "21",
+"POS": 45381779,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 140856906,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 73337741,
+"amplicon": "MM_AMP212",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 4315279,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "10",
+"POS": 7071312,
+"amplicon": "wgCNV_AMP260",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "10",
+"POS": 67160314,
+"amplicon": "wgCNV_AMP273",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "15",
+"POS": 54838925,
+"amplicon": "MM_AMP259",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 142780150,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 13718890,
+"amplicon": "wgCNV_AMP130",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73346941,
+"amplicon": "MM_AMP218",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 124746165,
+"amplicon": "wgCNV_AMP89",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "20",
+"POS": 19602404,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 97613271,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "17",
+"POS": 7577015,
+"amplicon": "MM_AMP290",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 32030996,
+"amplicon": "wgCNV_AMP77",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 49012280,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54592539,
+"amplicon": "MM_AMP253",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108199865,
+"amplicon": "MM_AMP173",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 12061645,
+"amplicon": "MM_AMP270",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 148515239,
+"amplicon": "MM_AMP136",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 148512049,
+"amplicon": "MM_AMP132",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 70777075,
+"amplicon": "MM_AMP315",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103336455,
+"amplicon": "MM_AMP235",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 100503127,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 65543236,
+"amplicon": "MM_AMP231",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231159035,
+"amplicon": "MM_AMP69",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 69902140,
+"amplicon": "wgCNV_AMP195",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13102810,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 8605476,
+"amplicon": "wgCNV_AMP102",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 101117679,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "13",
+"POS": 83144311,
+"amplicon": "wgCNV_AMP341",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70787761,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 7577599,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 4022037,
+"amplicon": "wgCNV_AMP209",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 393275,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "21",
+"POS": 40191486,
+"amplicon": "wgCNV_AMP469",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 101117667,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 109807967,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "19",
+"POS": 38524585,
+"amplicon": "wgCNV_AMP438",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 32476325,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 158443746,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 21862480,
+"amplicon": "wgCNV_AMP213",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "16",
+"POS": 50784143,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 40998875,
+"amplicon": "wgCNV_AMP136",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 160719844,
+"amplicon": "MM_AMP54",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 38510561,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "17",
+"POS": 7577506,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 121907098,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 93352534,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "12",
+"POS": 12796944,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54592504,
+"amplicon": "MM_AMP253",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148526906,
+"amplicon": "MM_AMP139",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 44504261,
+"amplicon": "wgCNV_AMP137",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 50444253,
+"amplicon": "MM_AMP116",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103371830,
+"amplicon": "MM_AMP244",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 102352077,
+"amplicon": "MM_AMP166",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 21901071,
+"amplicon": "MM_AMP151",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 70776498,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 141464822,
+"amplicon": "wgCNV_AMP206",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "3",
+"POS": 3209450,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 190876288,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 62463145,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "16",
+"POS": 50784141,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 8605323,
+"amplicon": "wgCNV_AMP102",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148515049,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "2",
+"POS": 231174631,
+"amplicon": "MM_AMP70",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 103371905,
+"amplicon": "MM_AMP244",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 32030988,
+"amplicon": "wgCNV_AMP77",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 103336717,
+"amplicon": "MM_AMP236",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54838957,
+"amplicon": "MM_AMP259",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 101117723,
+"amplicon": "wgCNV_AMP227",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 130415815,
+"amplicon": "wgCNV_AMP498",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 148506243,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 90835811,
+"amplicon": "wgCNV_AMP198",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 50358733,
+"amplicon": "MM_AMP114",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 62463136,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 118134114,
+"amplicon": "MM_AMP17",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "17",
+"POS": 38510603,
+"amplicon": "MM_AMP299",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "5",
+"POS": 121907059,
+"amplicon": "wgCNV_AMP149",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "20",
+"POS": 19602369,
+"amplicon": "wgCNV_AMP450",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 51403702,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 142680103,
+"amplicon": "MM_AMP98",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119666465,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 135304445,
+"amplicon": "wgCNV_AMP121",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "11",
+"POS": 76104396,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 150263849,
+"amplicon": "wgCNV_AMP207",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 106803851,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 13095273,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 13151084,
+"amplicon": "MM_AMP194",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 15835878,
+"amplicon": "MM_AMP88",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108199925,
+"amplicon": "MM_AMP173",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "21",
+"POS": 45381752,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 65676643,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 13102738,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 102351988,
+"amplicon": "MM_AMP166",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "15",
+"POS": 54592507,
+"amplicon": "MM_AMP253",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 139815613,
+"amplicon": "MM_AMP159",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 65560382,
+"amplicon": "MM_AMP233",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 27687989,
+"amplicon": "wgCNV_AMP266",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 48932745,
+"amplicon": "wgCNV_AMP385",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 13095156,
+"amplicon": "MM_AMP187",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 13718955,
+"amplicon": "wgCNV_AMP130",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 178560559,
+"amplicon": "wgCNV_AMP97",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 18861287,
+"amplicon": "wgCNV_AMP382",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70776499,
+"amplicon": "MM_AMP314",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 119666420,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 15839778,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 99268280,
+"amplicon": "wgCNV_AMP361",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "6",
+"POS": 26393002,
+"amplicon": "wgCNV_AMP160",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 50137649,
+"amplicon": "wgCNV_AMP366",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 93170600,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 90835754,
+"amplicon": "wgCNV_AMP198",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "3",
+"POS": 155313873,
+"amplicon": "wgCNV_AMP93",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 15835919,
+"amplicon": "MM_AMP88",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 70782677,
+"amplicon": "MM_AMP319",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 50784062,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 6065801,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "13",
+"POS": 49012359,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 148515179,
+"amplicon": "MM_AMP136",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "16",
+"POS": 50784053,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 102069637,
+"amplicon": "MM_AMP162",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 161119107,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 4315269,
+"amplicon": "wgCNV_AMP310",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 8605446,
+"amplicon": "wgCNV_AMP102",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 95419742,
+"amplicon": "wgCNV_AMP226",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 95419703,
+"amplicon": "wgCNV_AMP226",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "9",
+"POS": 77415345,
+"amplicon": "wgCNV_AMP246",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "22",
+"POS": 41903737,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 25380349,
+"amplicon": "MM_AMP197",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 70787857,
+"amplicon": "MM_AMP321",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 231134696,
+"amplicon": "MM_AMP67",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 137801623,
+"amplicon": "MM_AMP94",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 39050114,
+"amplicon": "wgCNV_AMP44",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 13102803,
+"amplicon": "MM_AMP190",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 109807936,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 88334059,
+"amplicon": "wgCNV_AMP143",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119666337,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "5",
+"POS": 61694380,
+"amplicon": "wgCNV_AMP139",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "4",
+"POS": 190876303,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 32476273,
+"amplicon": "wgCNV_AMP43",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 93352493,
+"amplicon": "MM_AMP12",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103338339,
+"amplicon": "MM_AMP237",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 12061588,
+"amplicon": "MM_AMP270",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 108165766,
+"amplicon": "MM_AMP170",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 48932835,
+"amplicon": "wgCNV_AMP385",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 69456195,
+"amplicon": "MM_AMP160",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 76104380,
+"amplicon": "wgCNV_AMP299",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 50455214,
+"amplicon": "MM_AMP120",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "18",
+"POS": 3067320,
+"amplicon": "wgCNV_AMP413",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 140856904,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 44860243,
+"amplicon": "wgCNV_AMP107",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 50358699,
+"amplicon": "MM_AMP114",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 44860143,
+"amplicon": "wgCNV_AMP107",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 102069661,
+"amplicon": "MM_AMP162",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "3",
+"POS": 32031033,
+"amplicon": "wgCNV_AMP77",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 62463171,
+"amplicon": "wgCNV_AMP355",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 50137602,
+"amplicon": "wgCNV_AMP366",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 41754581,
+"amplicon": "wgCNV_AMP163",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "7",
+"POS": 90835887,
+"amplicon": "wgCNV_AMP198",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 50444241,
+"amplicon": "MM_AMP116",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 54919030,
+"amplicon": "MM_AMP262",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 119666305,
+"amplicon": "MM_AMP329",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 27510906,
+"amplicon": "wgCNV_AMP349",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 43111212,
+"amplicon": "wgCNV_AMP219",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119675455,
+"amplicon": "MM_AMP334",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 148506163,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 103336733,
+"amplicon": "MM_AMP236",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148515107,
+"amplicon": "MM_AMP135",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 43111297,
+"amplicon": "wgCNV_AMP219",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 51403756,
+"amplicon": "MM_AMP1",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 119675468,
+"amplicon": "MM_AMP334",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "9",
+"POS": 139815687,
+"amplicon": "MM_AMP159",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 15835808,
+"amplicon": "MM_AMP88",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "20",
+"POS": 48036782,
+"amplicon": "wgCNV_AMP457",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73345900,
+"amplicon": "MM_AMP216",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148506119,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "20",
+"POS": 6065799,
+"amplicon": "wgCNV_AMP446",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 50358701,
+"amplicon": "MM_AMP114",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 148506120,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 65560448,
+"amplicon": "MM_AMP233",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "9",
+"POS": 139794091,
+"amplicon": "MM_AMP158",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 198266814,
+"amplicon": "MM_AMP60",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 224331711,
+"amplicon": "wgCNV_AMP34",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "5",
+"POS": 13718919,
+"amplicon": "wgCNV_AMP130",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 39050136,
+"amplicon": "wgCNV_AMP44",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 108165779,
+"amplicon": "MM_AMP170",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148506252,
+"amplicon": "MM_AMP129",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 49012363,
+"amplicon": "MM_AMP205",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "15",
+"POS": 50137719,
+"amplicon": "wgCNV_AMP366",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "2",
+"POS": 109807985,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "8",
+"POS": 95419763,
+"amplicon": "wgCNV_AMP226",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 106808090,
+"amplicon": "MM_AMP324",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "22",
+"POS": 41903834,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "4",
+"POS": 15839834,
+"amplicon": "MM_AMP89",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "12",
+"POS": 65839069,
+"amplicon": "wgCNV_AMP321",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 12229725,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "16",
+"POS": 50784161,
+"amplicon": "MM_AMP274",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "8",
+"POS": 21862506,
+"amplicon": "wgCNV_AMP213",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 148544265,
+"amplicon": "MM_AMP141",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 65676729,
+"amplicon": "wgCNV_AMP368",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 160718058,
+"amplicon": "MM_AMP53",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "13",
+"POS": 73345930,
+"amplicon": "MM_AMP216",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "9",
+"POS": 120770526,
+"amplicon": "wgCNV_AMP255",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 231103103,
+"amplicon": "MM_AMP65",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 6478890,
+"amplicon": "wgCNV_AMP210",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 141464793,
+"amplicon": "wgCNV_AMP206",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "2",
+"POS": 231175880,
+"amplicon": "MM_AMP71",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 142780084,
+"amplicon": "MM_AMP102",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "13",
+"POS": 73346883,
+"amplicon": "MM_AMP218",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 83256853,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "X",
+"POS": 140856905,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "17",
+"POS": 7577537,
+"amplicon": "MM_AMP291",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "5",
+"POS": 161119030,
+"amplicon": "wgCNV_AMP153",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "9",
+"POS": 21900997,
+"amplicon": "MM_AMP151",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "8",
+"POS": 4022053,
+"amplicon": "wgCNV_AMP209",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "12",
+"POS": 65838969,
+"amplicon": "wgCNV_AMP321",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 12483703,
+"amplicon": "wgCNV_AMP313",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 158443839,
+"amplicon": "wgCNV_AMP59",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "11",
+"POS": 12229702,
+"amplicon": "wgCNV_AMP289",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 93170700,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 83256884,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 83256818,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "21",
+"POS": 45381715,
+"amplicon": "wgCNV_AMP470",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "12",
+"POS": 12796968,
+"amplicon": "MM_AMP179",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "3",
+"POS": 3209384,
+"amplicon": "MM_AMP78",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "X",
+"POS": 140856972,
+"amplicon": "wgCNV_AMP499",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "7",
+"POS": 148512001,
+"amplicon": "MM_AMP132",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "14",
+"POS": 52481984,
+"amplicon": "wgCNV_AMP353",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 97613240,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "22",
+"POS": 41903797,
+"amplicon": "wgCNV_AMP477",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "11",
+"POS": 108165844,
+"amplicon": "MM_AMP170",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "21",
+"POS": 40191475,
+"amplicon": "wgCNV_AMP469",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "14",
+"POS": 103371556,
+"amplicon": "MM_AMP243",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 393218,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "14",
+"POS": 83256796,
+"amplicon": "wgCNV_AMP358",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 97613264,
+"amplicon": "wgCNV_AMP171",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "6",
+"POS": 393227,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "1",
+"POS": 93004513,
+"amplicon": "MM_AMP7",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "11",
+"POS": 108216676,
+"amplicon": "MM_AMP177",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "14",
+"POS": 52481898,
+"amplicon": "wgCNV_AMP353",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 119675493,
+"amplicon": "MM_AMP334",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "15",
+"POS": 100503082,
+"amplicon": "wgCNV_AMP376",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "X",
+"POS": 30144947,
+"amplicon": "wgCNV_AMP484",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "X",
+"POS": 106803889,
+"amplicon": "MM_AMP323",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "1",
+"POS": 93170624,
+"amplicon": "MM_AMP9",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "8",
+"POS": 11730244,
+"amplicon": "wgCNV_AMP211",
+"role": "bg",
+"REF": "T"
+},
+{
+"CHROM": "1",
+"POS": 93004505,
+"amplicon": "MM_AMP7",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "10",
+"POS": 67160209,
+"amplicon": "wgCNV_AMP273",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 190876402,
+"amplicon": "MM_AMP93",
+"role": "bg",
+"REF": "G"
+},
+{
+"CHROM": "7",
+"POS": 14025864,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "C"
+},
+{
+"CHROM": "6",
+"POS": 393246,
+"amplicon": "MM_AMP104",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 135304496,
+"amplicon": "wgCNV_AMP121",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "4",
+"POS": 44860223,
+"amplicon": "wgCNV_AMP107",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "7",
+"POS": 14025769,
+"amplicon": "wgCNV_AMP184",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "1",
+"POS": 93004545,
+"amplicon": "MM_AMP7",
+"role": "bg",
+"REF": "A"
+},
+{
+"CHROM": "2",
+"POS": 109808015,
+"amplicon": "wgCNV_AMP53",
+"role": "bg",
+"REF": "G"
+}
+],
+"_note": "Assay design for the simulated CellSync example: amplicon and antibody panels plus 1000 variant sites placed at random positions inside the amplicons (REF from BSgenome.Hsapiens.UCSC.hg19). Contains no sample-derived values. Used by simulate_example_h5.py."
+}
