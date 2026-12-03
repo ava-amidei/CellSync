@@ -292,15 +292,21 @@ have `VAF >= 20`, the call is demoted from somatic to germline. You can tune
 this behavior with `amp_artifact_filter`, `amp_artifact_cn_threshold`,
 `amp_artifact_vaf_threshold`, and `amp_artifact_min_cells`.
 
-For this toy example, we create a simple demo class column so the function has
-both `tumor` and `reference` cells available.
+Somatic calling compares tumor cells with normal (reference) cells, so each cell
+first needs a label. `classify_cells_simple()` seeds tumor cells from the
+dominant immunoglobulin clonotype, clusters cells on their variant allele
+frequencies, and labels each cluster by its seeds:
+
+```{r classify-cells}
+cls <- classify_cells_simple(sce, write_plots = FALSE, verbose = FALSE)
+sce <- cls$sce
+table(sce$cell_classification)
+```
+
+The example sample was simulated with 130 tumor and 70 normal cells, and the
+classifier recovers that split. Now classify the variants:
 
 ```{r somatic-calls}
-SummarizedExperiment::colData(sce)$cell_classification <- rep(
-  c("tumor", "reference"),
-  length.out = ncol(sce)
-)
-
 som_res <- classify_variants_and_collect(
   sce,
   sample_col = "Sample"

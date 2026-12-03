@@ -34,3 +34,6 @@
 ^\.Rhistory$
 ^vignettes/\.Rhistory$
 ^LICENSE\.md$
+^_pkgdown\.yml$
+^pkgdown$
+^\.github$

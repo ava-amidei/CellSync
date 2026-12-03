@@ -7,7 +7,7 @@ Description: Utility functions and pipelines for single-cell genomics analysis o
 License: MIT + file LICENSE
 biocViews: Software, SingleCell, DNASeq, SomaticMutation, CopyNumberVariation,
     VariantAnnotation, Clustering, Visualization
-URL: https://github.com/ava-amidei/CellSync
+URL: https://ava-amidei.github.io/CellSync/, https://github.com/ava-amidei/CellSync
 BugReports: https://github.com/ava-amidei/CellSync/issues
 Depends: R (>= 4.6.0)
 Imports:

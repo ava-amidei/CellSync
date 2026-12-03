@@ -1,0 +1,13 @@
+url: https://ava-amidei.github.io/CellSync/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, wiki]
+    right: [search, github]
+  components:
+    wiki:
+      text: Wiki
+      href: https://github.com/ava-amidei/CellSync/wiki
