@@ -1,7 +1,8 @@
 # Read germline SNP calls from a Tapestri h5 file
 
 Reads per-cell VAF and depth for pass-filter single-nucleotide variants
-on the given amplicons whose pseudo-bulk VAF is between 5 regions).
+on the given amplicons whose pseudo-bulk VAF is between 5% and 95%
+(candidate germline heterozygous SNPs, including ones in LOH regions).
 Heterozygosity is decided later, in reference cells, by
 \[infer_cn_subclones()\].
 

@@ -27,7 +27,7 @@ This function creates directories on disk when \`path\` is non-empty.
 ``` r
 tmp <- tempfile()
 .ensure_out_dir(tmp)
-#> [1] "/tmp/RtmpyKXQCN/file1d0015124517"
+#> [1] "/tmp/RtmpT0Emnq/file1c574cc6a68b"
 dir.exists(tmp)
 #> [1] TRUE
 ```

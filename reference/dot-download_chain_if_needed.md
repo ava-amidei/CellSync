@@ -30,5 +30,5 @@ tmp <- tempfile(fileext = ".chain")
 file.create(tmp)
 #> [1] TRUE
 .download_chain_if_needed(tmp)
-#> [1] "/tmp/RtmpyKXQCN/file1d001ed2dec2.chain"
+#> [1] "/tmp/RtmpT0Emnq/file1c57bb05db3.chain"
 ```

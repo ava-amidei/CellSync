@@ -1,5 +1,66 @@
 # Copy-number subclones (losses and LOH) within SNV clones
 
+Splits existing SNV clones where part of the clone carries a one-copy
+loss or a copy-neutral LOH that the rest does not. CN never moves a cell
+between SNV clones; it can only divide one clone into two (and, with
+\`max_depth \> 1\`, divide those again). Gains are not tested: a
+benchmark against bulk-confirmed clonal events (2026-11-18) showed no
+per-cell method separates a one-copy gain in this panel, whereas losses
+and LOH become separable in some regions once allele imbalance at
+germline heterozygous SNPs is combined with read depth.
+
+Per-cell evidence for a region, both scaled to the sample's reference
+cells:
+
+- depth: from raw read counts, amplicons with a reference median below
+  \`min_ref_reads\` dropped, median-ratio size factors, log2 ratio to
+  the reference median, per-cell median over the region (the stored
+  \`log2ratio\` assay is used only when read counts are absent);
+
+- allele imbalance: mean \|VAF - 0.5\| over germline SNPs that are
+  heterozygous in the reference cells and lie on the region's amplicons,
+  minus the same cell's mean at het SNPs elsewhere (cell-level allele
+  dropout raises imbalance genome-wide; LOH raises it only in the
+  region).
+
+A loss score is (z_depth + z_imbalance) / sqrt(2) (depth alone where a
+cell has no SNP data); an LOH score is z_imbalance alone.
+
+For each clone the pseudo-bulk depth is segmented (CBS). Segments with
+at least \`min_amplicons\` amplicons are candidates for a subclonal loss
+when the clone's copy number lies in \`loss_cn_range\`, and for a
+subclonal copy-neutral LOH when the copy number is near two and the
+clone's allele imbalance is part-way between the reference level and
+full LOH (\`loh_frac_range\`). For each candidate a one- vs two-group
+Gaussian mixture is fitted to the score. A split is accepted only if:
+
+- the two-group model wins by at least \`min_delta_bic\`;
+
+- the groups are separated well enough to assign cells (Ashman's D \>=
+  \`min_separation_D\`);
+
+- loss: the groups differ by about one copy (\`delta_cn_range\`); LOH:
+  by at most \`loh_max_delta_cn\` copies, with an imbalance shift of at
+  least \`min_baf_shift\`;
+
+- each group has at least \`min_group_cells\` cells and
+  \`min_group_frac\` of the clone;
+
+- assignments from two independent halves of the data agree (odd/even
+  amplicons for depth, alternate SNPs for allele imbalance; kappa \>=
+  \`min_split_half_kappa\`);
+
+- the separation beats the strongest the same test finds in reference
+  cells subsampled to the clone's size.
+
+An accepted loss is \`"supported"\` when both depth and allele imbalance
+shift in the expected direction (one-sided Wilcoxon p \< \`snp_p_max\`
+each), and \`"candidate"\` otherwise. An accepted LOH is supported by
+construction (allele imbalance is its only evidence). Samples whose
+reference depth is too noisy (\`ref_max_noise_log2\`) or that have too
+few reference cells are skipped, with the reason. No "MIXED" labels are
+produced.
+
 ## Usage
 
 ``` r
@@ -155,41 +216,64 @@ infer_cn_subclones(
 
 - min_separation_D:
 
-  minimum separation of the two groups (2.6 ~ 90
+  minimum separation of the two groups (2.6 ~ 90% correct assignment).
 
-  calibrate_on_referencerequire separation above the reference maximum.
+- calibrate_on_reference:
 
-  ref_subsamplesreference subsamples per clone size for calibration.
+  require separation above the reference maximum.
 
-  min_ref_cellsfewer reference cells than this skips the sample.
+- ref_subsamples:
 
-  ref_max_noise_log2skip the sample if the median robust SD (log2) of
-  reference per-cell depth over blocks of \`min_amplicons\` amplicons
-  exceeds this (1 = a one-copy loss is then less than one SD).
+  reference subsamples per clone size for calibration.
 
-  snp_min_depth, snp_het_range, snp_min_ref_cellsSNP call depth,
-  reference median VAF (0-1) for a het SNP, and reference cells needed
-  to call it het.
+- min_ref_cells:
 
-  snp_min_cells, snp_p_maxinformative cells per group and p-value for
-  the support labels.
+  fewer reference cells than this skips the sample.
 
-  imbalance_backgroundlogical; score allele imbalance relative to each
-  cell's own imbalance at het SNPs outside the region, so cell-level
-  allele dropout is not mistaken for LOH.
+- ref_max_noise_log2:
 
-  imbalance_background_min_snpsminimum het SNP calls outside the region
-  for that background.
+  skip the sample if the median robust SD (log2) of reference per-cell
+  depth over blocks of \`min_amplicons\` amplicons exceeds this (1 = a
+  one-copy loss is then less than one SD).
 
-  loh_min_snpsminimum germline het SNPs in a region for it to be tested
-  as an LOH (so each half of the split-half check has at least
-  \`loh_min_snps / 2\` SNPs).
+- snp_min_depth, snp_het_range, snp_min_ref_cells:
 
-  max_depthmaximum rounds of splitting per SNV clone.
+  SNP call depth, reference median VAF (0-1) for a het SNP, and
+  reference cells needed to call it het.
 
-  seedseed for CBS permutations and reference subsampling (scoped).
+- snp_min_cells, snp_p_max:
 
-  verboselogical.
+  informative cells per group and p-value for the support labels.
+
+- imbalance_background:
+
+  logical; score allele imbalance relative to each cell's own imbalance
+  at het SNPs outside the region, so cell-level allele dropout is not
+  mistaken for LOH.
+
+- imbalance_background_min_snps:
+
+  minimum het SNP calls outside the region for that background.
+
+- loh_min_snps:
+
+  minimum germline het SNPs in a region for it to be tested as an LOH
+  (so each half of the split-half check has at least \`loh_min_snps /
+  2\` SNPs).
+
+- max_depth:
+
+  maximum rounds of splitting per SNV clone.
+
+- seed:
+
+  seed for CBS permutations and reference subsampling (scoped).
+
+- verbose:
+
+  logical.
+
+## Value
 
 A list: \`assignments\` (one row per cell; \`cn_clone\` is the final
 clone, equal to \`snv_clone\` when not split; groups are
@@ -198,61 +282,14 @@ not; \`"unassigned_cn_missing"\` when a split region had no data for the
 cell), \`evidence\` (every segment examined, with all statistics and
 pass/fail flags), \`reference_calibration\`, \`sample_status\` (whether
 splitting ran, why not, noise, het SNP count, clone counts before/after)
-and \`parameters\`. Splits existing SNV clones where part of the clone
-carries a one-copy loss or a copy-neutral LOH that the rest does not. CN
-never moves a cell between SNV clones; it can only divide one clone into
-two (and, with \`max_depth \> 1\`, divide those again). Gains are not
-tested: a benchmark against bulk-confirmed clonal events (2026-11-18)
-showed no per-cell method separates a one-copy gain in this panel,
-whereas losses and LOH become separable in some regions once allele
-imbalance at germline heterozygous SNPs is combined with read
-depth.Per-cell evidence for a region, both scaled to the sample's
-reference cells:
+and \`parameters\`.
 
-- depth: from raw read counts, amplicons with a reference median below
-  \`min_ref_reads\` dropped, median-ratio size factors, log2 ratio to
-  the reference median, per-cell median over the region (the stored
-  \`log2ratio\` assay is used only when read counts are absent);
+## Examples
 
-- allele imbalance: mean \|VAF - 0.5\| over germline SNPs that are
-  heterozygous in the reference cells and lie on the region's amplicons,
-  minus the same cell's mean at het SNPs elsewhere (cell-level allele
-  dropout raises imbalance genome-wide; LOH raises it only in the
-  region).
-
-A loss score is (z_depth + z_imbalance) / sqrt(2) (depth alone where a
-cell has no SNP data); an LOH score is z_imbalance alone.For each clone
-the pseudo-bulk depth is segmented (CBS). Segments with at least
-\`min_amplicons\` amplicons are candidates for a subclonal loss when the
-clone's copy number lies in \`loss_cn_range\`, and for a subclonal
-copy-neutral LOH when the copy number is near two and the clone's allele
-imbalance is part-way between the reference level and full LOH
-(\`loh_frac_range\`). For each candidate a one- vs two-group Gaussian
-mixture is fitted to the score. A split is accepted only if:
-
-- the two-group model wins by at least \`min_delta_bic\`;
-
-- the groups are separated well enough to assign cells (Ashman's D \>=
-  \`min_separation_D\`);
-
-- loss: the groups differ by about one copy (\`delta_cn_range\`); LOH:
-  by at most \`loh_max_delta_cn\` copies, with an imbalance shift of at
-  least \`min_baf_shift\`;
-
-- each group has at least \`min_group_cells\` cells and
-  \`min_group_frac\` of the clone;
-
-- assignments from two independent halves of the data agree (odd/even
-  amplicons for depth, alternate SNPs for allele imbalance; kappa \>=
-  \`min_split_half_kappa\`);
-
-- the separation beats the strongest the same test finds in reference
-  cells subsampled to the clone's size.
-
-An accepted loss is \`"supported"\` when both depth and allele imbalance
-shift in the expected direction (one-sided Wilcoxon p \< \`snp_p_max\`
-each), and \`"candidate"\` otherwise. An accepted LOH is supported by
-construction (allele imbalance is its only evidence). Samples whose
-reference depth is too noisy (\`ref_max_noise_log2\`) or that have too
-few reference cells are skipped, with the reason. No "MIXED" labels are
-produced.
+``` r
+if (FALSE) { # \dontrun{
+snps <- read_h5_germline_snps(h5_path, colnames(sce), rownames(altExp(sce, "CNV")))
+res <- infer_cn_subclones(sce, fit$clone_info$cell2clone, snps = snps)
+res$sample_status
+} # }
+```
