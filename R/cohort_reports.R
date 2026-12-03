@@ -352,7 +352,8 @@
 #'
 #' @param import_dir character(1); directory with raw SCE `.rds` files.
 #' @param qc_dir character(1); directory with QC-filtered SCE `.rds` files.
-#' @param celltypes_dir character(1); directory with cell type SCE `.rds` files.
+#' @param celltypes_dir character(1); directory with cell type SCE `.rds` files
+#'   (as written by `cohort_assign_cell_types()`).
 #' @param out_dir character(1); output directory.
 #' @param plot_dir character(1) or NULL; directory for plots.
 #' @param sample_order character vector or NULL; if NULL, load from `sample_order.tsv` in `out_dir`.
@@ -365,7 +366,7 @@
 cohort_qc_report <- function(
   import_dir = file.path(.default_results_dir(), "01_import"),
   qc_dir = file.path(.default_results_dir(), "02_qc"),
-  celltypes_dir = file.path(.default_results_dir(), "cell_types"),
+  celltypes_dir = file.path(.default_results_dir(), "02_cell_types"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "01_qc"),
   plot_dir = file.path(out_dir, "qc"),
   sample_order = NULL,
@@ -598,7 +599,8 @@ cohort_qc_report <- function(
 #'
 #' Summarize CNV burden and CNV similarity across samples.
 #'
-#' @param cnv_dir character(1); directory with CNV `.rds` files.
+#' @param cnv_dir character(1); directory with CNV `.rds` files (as written by
+#'   `cohort_cnv()`).
 #' @param out_dir character(1); output directory.
 #' @param sample_order character vector or NULL; if NULL, use CNV clustering order.
 #' @param overwrite logical(1); whether to overwrite outputs.
@@ -606,7 +608,7 @@ cohort_qc_report <- function(
 #' @return list with tables, plots, and sample order.
 #' @export
 cohort_cnv_report <- function(
-  cnv_dir = file.path(.default_results_dir(), "cnv"),
+  cnv_dir = file.path(.default_results_dir(), "03_cnv"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "02_cnv"),
   sample_order = NULL,
   overwrite = FALSE,
@@ -820,7 +822,8 @@ cohort_cnv_report <- function(
 #'
 #' Compute variant/clone associations with protein markers across a cohort.
 #'
-#' @param somatic_dir character(1); directory with somatic `.rds` files (list with `sce` and `plot.df`).
+#' @param somatic_dir character(1); directory with somatic `.rds` files (list with
+#'   `sce` and `plot.df`, as written by `cohort_somatic()`).
 #' @param clones_dir character(1) or NULL; directory with clone `.rds` files.
 #' @param out_dir character(1); output directory.
 #' @param protein_assay character(1); protein assay to use (default "dsb").
@@ -834,7 +837,7 @@ cohort_cnv_report <- function(
 #' @return list with association table and plot paths.
 #' @export
 cohort_genotype_protein_report <- function(
-  somatic_dir = file.path(.default_results_dir(), "somatic"),
+  somatic_dir = file.path(.default_results_dir(), "04_somatic"),
   clones_dir = NULL,
   out_dir = file.path(.default_results_dir(), "cohort_report", "03_geno_protein"),
   protein_assay = "dsb",
@@ -1217,7 +1220,8 @@ cohort_genotype_protein_report <- function(
 #'
 #' Summarize clone composition and diversity across samples.
 #'
-#' @param clones_dir character(1); directory with clone `.rds` files.
+#' @param clones_dir character(1); directory with clone `.rds` files (as written by
+#'   `cohort_clones()`).
 #' @param out_dir character(1); output directory.
 #' @param sample_order character vector or NULL; if NULL, load from `sample_order.tsv` in `out_dir`.
 #' @param min_clone_frac numeric(1); mean fraction cutoff for collapsing clones into "Other".
@@ -1226,7 +1230,7 @@ cohort_genotype_protein_report <- function(
 #' @return list with tables and plots.
 #' @export
 cohort_clone_report <- function(
-  clones_dir = file.path(.default_results_dir(), "clones"),
+  clones_dir = file.path(.default_results_dir(), "05_clones"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "04_clones"),
   sample_order = NULL,
   min_clone_frac = 0.01,
@@ -1388,6 +1392,18 @@ cohort_clone_report <- function(
   )
 }
 
+# Internal: folder for a cohort step under `results_dir`. Returns the numbered
+# folder the cohort_*() steps write (e.g. "03_cnv"), falling back to an older
+# unnumbered name (e.g. "cnv") only when that exists and the numbered one does not.
+.cohort_step_dir <- function(results_dir, numbered, legacy = NULL) {
+  path <- file.path(results_dir, numbered)
+  if (!dir.exists(path) && !is.null(legacy)) {
+    old <- file.path(results_dir, legacy)
+    if (dir.exists(old)) return(old)
+  }
+  path
+}
+
 ## ===========================
 ## Convenience wrapper
 ## ===========================
@@ -1397,11 +1413,17 @@ cohort_clone_report <- function(
 #'
 #' Convenience wrapper that runs the QC, CNV, genotype-protein, and clone reports.
 #'
-#' @param results_dir character(1); base results directory.
+#' @param results_dir character(1); base results directory, laid out as the
+#'   `cohort_*()` steps write it: `01_import/`, `02_qc/`, `02_cell_types/`,
+#'   `03_cnv/`, `04_somatic/`, `05_clones/`. Older layouts that used unnumbered
+#'   folders (`cell_types/`, `cnv/`, `somatic/`, `clones/`) are still found when
+#'   the numbered folder is absent.
 #' @param out_dir character(1); output report directory.
 #' @param overwrite logical(1); whether to overwrite outputs.
 #' @param verbose logical(1); whether to emit progress messages.
-#' @param ... additional arguments passed to the report functions. You may also
+#' @param ... additional arguments passed to the report functions, including
+#'   any of `import_dir`, `qc_dir`, `celltypes_dir`, `cnv_dir`, `somatic_dir`,
+#'   or `clones_dir` to point a report at a different folder. You may also
 #'   supply `oncoplot_fun` (a function) and `oncoplot_args` (a list) to run
 #'   a custom oncoplot step.
 #' @return list with report outputs.
@@ -1427,56 +1449,47 @@ cohort_report_all <- function(
   dot_args$oncoplot_fun <- NULL
   dot_args$oncoplot_args <- NULL
 
-  qc_args <- .cohort_report_filter_args(cohort_qc_report, dot_args)
-  qc_rep <- do.call(
-    cohort_qc_report,
-    c(list(
-      import_dir = file.path(results_dir, "01_import"),
-      qc_dir = file.path(results_dir, "02_qc"),
-      celltypes_dir = file.path(results_dir, "cell_types"),
-      out_dir = file.path(out_dir, "01_qc"),
-      overwrite = overwrite,
-      verbose = verbose
-    ), qc_args)
-  )
+  # Defaults follow the folders the cohort_*() steps write; anything the caller
+  # passes in `...` (including a folder) overrides them.
+  step_dir <- function(numbered, legacy) .cohort_step_dir(results_dir, numbered, legacy)
+  run_report <- function(fn, defaults) {
+    do.call(fn, utils::modifyList(defaults, .cohort_report_filter_args(fn, dot_args)))
+  }
 
-  cnv_args <- .cohort_report_filter_args(cohort_cnv_report, dot_args)
-  cnv_rep <- do.call(
-    cohort_cnv_report,
-    c(list(
-      cnv_dir = file.path(results_dir, "cnv"),
-      out_dir = file.path(out_dir, "02_cnv"),
-      overwrite = overwrite,
-      verbose = verbose
-    ), cnv_args)
-  )
+  qc_rep <- run_report(cohort_qc_report, list(
+    import_dir = step_dir("01_import", "import"),
+    qc_dir = step_dir("02_qc", "qc"),
+    celltypes_dir = step_dir("02_cell_types", "cell_types"),
+    out_dir = file.path(out_dir, "01_qc"),
+    overwrite = overwrite,
+    verbose = verbose
+  ))
+
+  cnv_rep <- run_report(cohort_cnv_report, list(
+    cnv_dir = step_dir("03_cnv", "cnv"),
+    out_dir = file.path(out_dir, "02_cnv"),
+    overwrite = overwrite,
+    verbose = verbose
+  ))
 
   sample_order <- cnv_rep$sample_order %||% NULL
 
-  gp_args <- .cohort_report_filter_args(cohort_genotype_protein_report, dot_args)
-  gp_rep <- do.call(
-    cohort_genotype_protein_report,
-    c(list(
-      somatic_dir = file.path(results_dir, "somatic"),
-      clones_dir = file.path(results_dir, "clones"),
-      out_dir = file.path(out_dir, "03_geno_protein"),
-      sample_order = sample_order,
-      overwrite = overwrite,
-      verbose = verbose
-    ), gp_args)
-  )
+  gp_rep <- run_report(cohort_genotype_protein_report, list(
+    somatic_dir = step_dir("04_somatic", "somatic"),
+    clones_dir = step_dir("05_clones", "clones"),
+    out_dir = file.path(out_dir, "03_geno_protein"),
+    sample_order = sample_order,
+    overwrite = overwrite,
+    verbose = verbose
+  ))
 
-  clone_args <- .cohort_report_filter_args(cohort_clone_report, dot_args)
-  clone_rep <- do.call(
-    cohort_clone_report,
-    c(list(
-      clones_dir = file.path(results_dir, "clones"),
-      out_dir = file.path(out_dir, "04_clones"),
-      sample_order = sample_order,
-      overwrite = overwrite,
-      verbose = verbose
-    ), clone_args)
-  )
+  clone_rep <- run_report(cohort_clone_report, list(
+    clones_dir = step_dir("05_clones", "clones"),
+    out_dir = file.path(out_dir, "04_clones"),
+    sample_order = sample_order,
+    overwrite = overwrite,
+    verbose = verbose
+  ))
 
   oncoplot_res <- NULL
   if (!is.null(oncoplot_fun)) {

@@ -13,7 +13,11 @@ cohort_cohort_report_all(
 )
 }
 \arguments{
-\item{results_dir}{character(1); base results directory.}
+\item{results_dir}{character(1); base results directory, laid out as the
+`cohort_*()` steps write it: `01_import/`, `02_qc/`, `02_cell_types/`,
+`03_cnv/`, `04_somatic/`, `05_clones/`. Older layouts that used unnumbered
+folders (`cell_types/`, `cnv/`, `somatic/`, `clones/`) are still found when
+the numbered folder is absent.}
 
 \item{out_dir}{character(1); output report directory.}
 
@@ -21,7 +25,9 @@ cohort_cohort_report_all(
 
 \item{verbose}{logical(1); whether to emit progress messages.}
 
-\item{...}{additional arguments passed to the report functions. You may also
+\item{...}{additional arguments passed to the report functions, including
+any of `import_dir`, `qc_dir`, `celltypes_dir`, `cnv_dir`, `somatic_dir`,
+or `clones_dir` to point a report at a different folder. You may also
 supply `oncoplot_fun` (a function) and `oncoplot_args` (a list) to run
 a custom oncoplot step.}
 }

@@ -5,7 +5,7 @@
 \title{Run CNV for a cohort of QC-filtered SCE files}
 \usage{
 cohort_cnv(
-  qc_dir = file.path(.default_results_dir(), "02_qc"),
+  qc_dir = file.path(.default_results_dir(), "02_cell_types"),
   out_dir = file.path(.default_results_dir(), "03_cnv"),
   plot_dir = file.path(out_dir, "segmented_profiles"),
   overwrite = FALSE,
@@ -21,7 +21,9 @@ cohort_cnv(
 )
 }
 \arguments{
-\item{qc_dir}{character(1); directory with QC `.rds` files.}
+\item{qc_dir}{character(1); directory with per-sample `.rds` files that carry
+a `cell_classification` column (the reference cells are the copy-number
+baseline). Defaults to the output of `cohort_assign_cell_types()`.}
 
 \item{out_dir}{character(1); output directory for CNV `.rds` files.}
 

@@ -2094,7 +2094,9 @@ cohort_rescue_recluster <- function(
 #'
 #' Calculate single-cell CNV profiles for each sample.
 #'
-#' @param qc_dir character(1); directory with QC `.rds` files.
+#' @param qc_dir character(1); directory with per-sample `.rds` files that carry
+#'   a `cell_classification` column (the reference cells are the copy-number
+#'   baseline). Defaults to the output of `cohort_assign_cell_types()`.
 #' @param out_dir character(1); output directory for CNV `.rds` files.
 #' @param plot_dir character(1); output directory for CNV plots.
 #' @param overwrite logical(1); whether to overwrite existing outputs.
@@ -2113,7 +2115,7 @@ cohort_rescue_recluster <- function(
 #'   `plot_path`, `status`, and `error`.
 #' @export
 cohort_cnv <- function(
-  qc_dir = file.path(.default_results_dir(), "02_qc"),
+  qc_dir = file.path(.default_results_dir(), "02_cell_types"),
   out_dir = file.path(.default_results_dir(), "03_cnv"),
   plot_dir = file.path(out_dir, "segmented_profiles"),
   overwrite = FALSE,

@@ -5,7 +5,7 @@
 \title{Cohort CNV report}
 \usage{
 cohort_cnv_report(
-  cnv_dir = file.path(.default_results_dir(), "cnv"),
+  cnv_dir = file.path(.default_results_dir(), "03_cnv"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "02_cnv"),
   sample_order = NULL,
   overwrite = FALSE,
@@ -13,7 +13,8 @@ cohort_cnv_report(
 )
 }
 \arguments{
-\item{cnv_dir}{character(1); directory with CNV `.rds` files.}
+\item{cnv_dir}{character(1); directory with CNV `.rds` files (as written by
+`cohort_cnv()`).}
 
 \item{out_dir}{character(1); output directory.}
 

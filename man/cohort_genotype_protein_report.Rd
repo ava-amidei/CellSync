@@ -5,7 +5,7 @@
 \title{Cohort genotype-protein association report}
 \usage{
 cohort_genotype_protein_report(
-  somatic_dir = file.path(.default_results_dir(), "somatic"),
+  somatic_dir = file.path(.default_results_dir(), "04_somatic"),
   clones_dir = NULL,
   out_dir = file.path(.default_results_dir(), "cohort_report", "03_geno_protein"),
   protein_assay = "dsb",
@@ -19,7 +19,8 @@ cohort_genotype_protein_report(
 )
 }
 \arguments{
-\item{somatic_dir}{character(1); directory with somatic `.rds` files (list with `sce` and `plot.df`).}
+\item{somatic_dir}{character(1); directory with somatic `.rds` files (list with
+`sce` and `plot.df`, as written by `cohort_somatic()`).}
 
 \item{clones_dir}{character(1) or NULL; directory with clone `.rds` files.}
 

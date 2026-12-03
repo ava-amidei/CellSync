@@ -11,6 +11,7 @@ Internal import declarations and global variable registrations.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://ava-amidei.github.io/CellSync/}
   \item \url{https://github.com/ava-amidei/CellSync}
   \item Report bugs at \url{https://github.com/ava-amidei/CellSync/issues}
 }
