@@ -44,7 +44,7 @@
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">cohort_cnv_report</span><span class="op">(</span></span>
-<span>  cnv_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu">.default_results_dir</span><span class="op">(</span><span class="op">)</span>, <span class="st">"cnv"</span><span class="op">)</span>,</span>
+<span>  cnv_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu">.default_results_dir</span><span class="op">(</span><span class="op">)</span>, <span class="st">"03_cnv"</span><span class="op">)</span>,</span>
 <span>  out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu">.default_results_dir</span><span class="op">(</span><span class="op">)</span>, <span class="st">"cohort_report"</span>, <span class="st">"02_cnv"</span><span class="op">)</span>,</span>
 <span>  sample_order <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -57,7 +57,8 @@
 
 
 <dl><dt id="arg-cnv-dir">cnv_dir<a class="anchor" aria-label="anchor" href="#arg-cnv-dir"></a></dt>
-<dd><p>character(1); directory with CNV `.rds` files.</p></dd>
+<dd><p>character(1); directory with CNV `.rds` files (as written by
+`cohort_cnv()`).</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>

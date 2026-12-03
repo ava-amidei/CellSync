@@ -6,7 +6,7 @@ Summarize clone composition and diversity across samples.
 
 ``` r
 cohort_clone_report(
-  clones_dir = file.path(.default_results_dir(), "clones"),
+  clones_dir = file.path(.default_results_dir(), "05_clones"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "04_clones"),
   sample_order = NULL,
   min_clone_frac = 0.01,
@@ -19,7 +19,8 @@ cohort_clone_report(
 
 - clones_dir:
 
-  character(1); directory with clone \`.rds\` files.
+  character(1); directory with clone \`.rds\` files (as written by
+  \`cohort_clones()\`).
 
 - out_dir:
 

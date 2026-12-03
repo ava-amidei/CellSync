@@ -57,7 +57,11 @@
 
 
 <dl><dt id="arg-results-dir">results_dir<a class="anchor" aria-label="anchor" href="#arg-results-dir"></a></dt>
-<dd><p>character(1); base results directory.</p></dd>
+<dd><p>character(1); base results directory, laid out as the
+`cohort_*()` steps write it: `01_import/`, `02_qc/`, `02_cell_types/`,
+`03_cnv/`, `04_somatic/`, `05_clones/`. Older layouts that used unnumbered
+folders (`cell_types/`, `cnv/`, `somatic/`, `clones/`) are still found when
+the numbered folder is absent.</p></dd>
 
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>
@@ -73,7 +77,9 @@
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>additional arguments passed to the report functions. You may also
+<dd><p>additional arguments passed to the report functions, including
+any of `import_dir`, `qc_dir`, `celltypes_dir`, `cnv_dir`, `somatic_dir`,
+or `clones_dir` to point a report at a different folder. You may also
 supply `oncoplot_fun` (a function) and `oncoplot_args` (a list) to run
 a custom oncoplot step.</p></dd>
 

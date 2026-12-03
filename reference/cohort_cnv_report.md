@@ -6,7 +6,7 @@ Summarize CNV burden and CNV similarity across samples.
 
 ``` r
 cohort_cnv_report(
-  cnv_dir = file.path(.default_results_dir(), "cnv"),
+  cnv_dir = file.path(.default_results_dir(), "03_cnv"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "02_cnv"),
   sample_order = NULL,
   overwrite = FALSE,
@@ -18,7 +18,8 @@ cohort_cnv_report(
 
 - cnv_dir:
 
-  character(1); directory with CNV \`.rds\` files.
+  character(1); directory with CNV \`.rds\` files (as written by
+  \`cohort_cnv()\`).
 
 - out_dir:
 

@@ -9,7 +9,7 @@ for a cohort.
 cohort_qc_report(
   import_dir = file.path(.default_results_dir(), "01_import"),
   qc_dir = file.path(.default_results_dir(), "02_qc"),
-  celltypes_dir = file.path(.default_results_dir(), "cell_types"),
+  celltypes_dir = file.path(.default_results_dir(), "02_cell_types"),
   out_dir = file.path(.default_results_dir(), "cohort_report", "01_qc"),
   plot_dir = file.path(out_dir, "qc"),
   sample_order = NULL,
@@ -32,7 +32,8 @@ cohort_qc_report(
 
 - celltypes_dir:
 
-  character(1); directory with cell type SCE \`.rds\` files.
+  character(1); directory with cell type SCE \`.rds\` files (as written
+  by \`cohort_assign_cell_types()\`).
 
 - out_dir:
 

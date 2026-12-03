@@ -6,6 +6,8 @@ Internal import declarations and global variable registrations.
 
 Useful links:
 
+- <https://ava-amidei.github.io/CellSync/>
+
 - <https://github.com/ava-amidei/CellSync>
 
 - Report bugs at <https://github.com/ava-amidei/CellSync/issues>

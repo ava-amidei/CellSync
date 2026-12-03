@@ -6,7 +6,7 @@ Compute variant/clone associations with protein markers across a cohort.
 
 ``` r
 cohort_genotype_protein_report(
-  somatic_dir = file.path(.default_results_dir(), "somatic"),
+  somatic_dir = file.path(.default_results_dir(), "04_somatic"),
   clones_dir = NULL,
   out_dir = file.path(.default_results_dir(), "cohort_report", "03_geno_protein"),
   protein_assay = "dsb",
@@ -25,7 +25,7 @@ cohort_genotype_protein_report(
 - somatic_dir:
 
   character(1); directory with somatic \`.rds\` files (list with \`sce\`
-  and \`plot.df\`).
+  and \`plot.df\`, as written by \`cohort_somatic()\`).
 
 - clones_dir:
 
