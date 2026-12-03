@@ -1,0 +1,63 @@
+# Run cohort oncoprint with SCE auto-discovery
+
+Discover one SCE file per sample folder (most recently modified
+\`.sce\*\` file) and run \`cohort_oncoprint()\` end-to-end.
+
+## Usage
+
+``` r
+cohort_oncoprint_autodiscover(
+  results_dir,
+  metadata = NULL,
+  metadata_path = NULL,
+  sample_dir_pattern = NULL,
+  sce_pattern = "\\.sce(?:_MANE)?\\.(?:rda|rds|rdata)$",
+  include_root = FALSE,
+  strict = FALSE,
+  verbose = TRUE,
+  ...
+)
+```
+
+## Arguments
+
+- results_dir:
+
+  character(1); directory containing per-sample folders.
+
+- metadata:
+
+  data.frame or NULL; optional external sample metadata.
+
+- metadata_path:
+
+  character(1) or NULL; path to metadata file.
+
+- sample_dir_pattern:
+
+  character vector or NULL; optional regex filters applied to sample
+  folder names.
+
+- sce_pattern:
+
+  character(1); regex used to detect SCE files.
+
+- include_root:
+
+  logical(1); if TRUE, also search \`results_dir\` itself.
+
+- strict:
+
+  logical(1); if TRUE, error when any selected folder has no SCE.
+
+- verbose:
+
+  logical(1); whether to emit progress messages.
+
+- ...:
+
+  additional arguments passed to \`cohort_oncoprint()\`.
+
+## Value
+
+list with oncoprint result, selected SCE paths, and discovery manifest.

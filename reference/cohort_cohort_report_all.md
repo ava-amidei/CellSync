@@ -1,0 +1,44 @@
+# Run all cohort reports (legacy name)
+
+Legacy wrapper for \`cohort_report_all()\`.
+
+## Usage
+
+``` r
+cohort_cohort_report_all(
+  results_dir = .default_results_dir(),
+  out_dir = file.path(results_dir, "cohort_report"),
+  overwrite = FALSE,
+  verbose = TRUE,
+  ...
+)
+```
+
+## Arguments
+
+- results_dir:
+
+  character(1); base results directory.
+
+- out_dir:
+
+  character(1); output report directory.
+
+- overwrite:
+
+  logical(1); whether to overwrite outputs.
+
+- verbose:
+
+  logical(1); whether to emit progress messages.
+
+- ...:
+
+  additional arguments passed to the report functions. You may also
+  supply \`oncoplot_fun\` (a function) and \`oncoplot_args\` (a list) to
+  run a custom oncoplot step.
+
+## Value
+
+list with report outputs (see
+[`cohort_report_all()`](https://ava-amidei.github.io/CellSync/reference/cohort_report_all.md)).

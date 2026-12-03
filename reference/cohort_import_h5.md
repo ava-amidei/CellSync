@@ -1,0 +1,57 @@
+# Import Mission Bio H5 files for a cohort
+
+Iterate over H5 files and create one SingleCellExperiment per sample.
+
+## Usage
+
+``` r
+cohort_import_h5(
+  h5_dir,
+  out_dir = file.path(.default_results_dir(), "01_import"),
+  pattern = "\\.h5$",
+  recursive = FALSE,
+  run_qc = FALSE,
+  overwrite = FALSE,
+  verbose = TRUE,
+  ...
+)
+```
+
+## Arguments
+
+- h5_dir:
+
+  character(1); directory containing \`.h5\` files.
+
+- out_dir:
+
+  character(1); output directory for SCE \`.rds\` files.
+
+- pattern:
+
+  character(1); regex used to identify H5 files.
+
+- recursive:
+
+  logical(1); whether to search subdirectories.
+
+- run_qc:
+
+  logical(1); whether to run QC during import (default FALSE).
+
+- overwrite:
+
+  logical(1); whether to overwrite existing outputs.
+
+- verbose:
+
+  logical(1); whether to emit progress messages.
+
+- ...:
+
+  named arguments passed to \`create_sce_from_h5()\`.
+
+## Value
+
+data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
+\`status\`, and \`error\`.
