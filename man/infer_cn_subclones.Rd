@@ -103,7 +103,7 @@ infer_cn_subclones(
 
 \item{min_delta_bic}{minimum BIC improvement of two groups over one.}
 
-\item{min_separation_D}{minimum separation of the two groups (2.6 ~ 90% correct assignment).}
+\item{min_separation_D}{minimum separation of the two groups (2.6 ~ 90\% correct assignment).}
 
 \item{calibrate_on_reference}{require separation above the reference maximum.}
 

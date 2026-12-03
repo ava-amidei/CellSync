@@ -69,7 +69,7 @@
 #' @param min_group_cells,min_group_frac minimum size of each group.
 #' @param min_split_half_kappa minimum Cohen's kappa between odd- and even-amplicon assignments.
 #' @param min_delta_bic minimum BIC improvement of two groups over one.
-#' @param min_separation_D minimum separation of the two groups (2.6 ~ 90% correct assignment).
+#' @param min_separation_D minimum separation of the two groups (2.6 ~ 90\% correct assignment).
 #' @param calibrate_on_reference require separation above the reference maximum.
 #' @param ref_subsamples reference subsamples per clone size for calibration.
 #' @param min_ref_cells fewer reference cells than this skips the sample.
@@ -376,7 +376,7 @@ infer_cn_subclones <- function(
 #' @description
 #'
 #' Reads per-cell VAF and depth for pass-filter single-nucleotide variants on the given amplicons whose
-#' pseudo-bulk VAF is between 5% and 95% (candidate germline heterozygous SNPs, including ones in LOH
+#' pseudo-bulk VAF is between 5\% and 95\% (candidate germline heterozygous SNPs, including ones in LOH
 #' regions). Heterozygosity is decided later, in reference cells, by [infer_cn_subclones()].
 #'
 #' @param h5_path path to the Tapestri `.h5` file.
