@@ -22,12 +22,3 @@ Coerce UMAP coordinates to a data.frame
 ## Value
 
 data.frame with columns \`cell\`, \`UMAP1\`, \`UMAP2\`.
-
-## Examples
-
-``` r
-.coerce_umap_coords_df(matrix(rnorm(4), ncol = 2), cells = c("c1", "c2"))
-#>   cell      UMAP1      UMAP2
-#> 1    1  1.0743459  1.1139524
-#> 2    2 -0.6650882 -0.2458964
-```

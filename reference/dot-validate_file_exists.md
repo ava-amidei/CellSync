@@ -25,12 +25,3 @@ Ensure a path is provided and exists on disk.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-tmp <- tempfile()
-file.create(tmp)
-#> [1] TRUE
-.validate_file_exists(tmp, "tmp")
-```

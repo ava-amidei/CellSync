@@ -22,13 +22,3 @@ character(1) path to a local file.
 ## Details
 
 This function writes temporary files when \`chain_src\` is a URL.
-
-## Examples
-
-``` r
-tmp <- tempfile(fileext = ".chain")
-file.create(tmp)
-#> [1] TRUE
-.download_chain_if_needed(tmp)
-#> [1] "/tmp/RtmpT0Emnq/file1c57bb05db3.chain"
-```

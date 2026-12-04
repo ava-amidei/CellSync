@@ -128,8 +128,10 @@ Writes a PNG file to \`out_png\` (optionally under \`out_dir\`).
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Requires uwot and a Protein altExp with assay data.
-plot_protein_umap_panel(sce, out_png = "protein_umap.png")
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+p <- plot_protein_umap_panel(sce, markers = c("CD138(Syndecan-1)", "CD3", "CD19"))
+#> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
+#> Saved protein UMAP panel: protein_umap_facets.png
+class(p)
+#> [1] "list"
 ```

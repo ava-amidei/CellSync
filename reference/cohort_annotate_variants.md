@@ -94,3 +94,24 @@ cohort_annotate_variants(
 
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`status\`, and \`error\`.
+
+## Examples
+
+``` r
+# \donttest{
+base <- tempfile("cellsync_")
+pkgs <- c("TxDb.Hsapiens.UCSC.hg38.knownGene", "BSgenome.Hsapiens.UCSC.hg38",
+          "org.Hs.eg.db")
+if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) {
+    qc_dir <- file.path(base, "02_qc")
+    dir.create(qc_dir, recursive = TRUE)
+    invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+              file.path(qc_dir, "TAP-0000.qc.rds")))
+    res <- cohort_annotate_variants(qc_dir = qc_dir,
+                                    out_dir = file.path(base, "02_annotated"),
+                                    annotate_alphamissense = FALSE,
+                                    verbose = FALSE)
+    res[, c("sample_id", "status")]
+}
+# }
+```

@@ -104,3 +104,28 @@ cohort_somatic(
 
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`plot_path\`, \`status\`, and \`error\`.
+
+## Examples
+
+``` r
+base <- tempfile("cellsync_")
+cnv_dir <- file.path(base, "03_cnv")
+dir.create(cnv_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(cnv_dir, "TAP-0000.cnv.rds")))
+res <- cohort_somatic(cnv_dir = cnv_dir,
+                      out_dir = file.path(base, "04_somatic"),
+                      verbose = FALSE)
+#> Classifying variants and collecting metrics...
+#> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
+#> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.
+#> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
+#> Optional per-variant background-error filter disabled.
+#> Variant classification complete.
+#> Warning: Removed 15 rows containing missing values or values outside the scale range
+#> (`geom_ribbon()`).
+#> Warning: Directory not found: /tmp/RtmpxXv4ls/cellsync_1d2d738d04b9/clones
+res[, c("sample_id", "status")]
+#>   sample_id status
+#> 1  TAP-0000  saved
+```

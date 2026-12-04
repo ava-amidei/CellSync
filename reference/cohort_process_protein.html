@@ -88,6 +88,36 @@ prefix arguments with `protein_` to avoid name collisions.</p></dd>
   `status`, and `error`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"cellsync_"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">qc_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">base</span>, <span class="st">"02_qc"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">qc_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"TAP-0000.sce.rds"</span>, package <span class="op">=</span> <span class="st">"CellSync"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>          <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">qc_dir</span>, <span class="st">"TAP-0000.qc.rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">cohort_process_protein</span><span class="op">(</span>qc_dir <span class="op">=</span> <span class="va">qc_dir</span>,</span></span>
+<span class="r-in"><span>                              out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">base</span>, <span class="st">"02_protein"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                              verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Using raw protein counts assay: 'Protein'</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Running DSB normalization...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Not running dsb step II (removal of cell to cell technical noise) Setting use.isotype.control and isotype.control.name.vec to FALSE and NULL"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "correcting ambient protein background noise"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "proteins below have low background log norm sd &lt; 0.05 check raw and normalized distributions.  protein stats can be returned with return.stats = TRUE"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] "CD117(c-kit)"      "CD138(Syndecan-1)" "CD19"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [4] "CD200(OX2)"        "CD22"              "CD269(BCMA)"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [7] "CD28"              "CD3"               "CD307e(FcRL5)"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [10] "CD33"              "CD38"              "CD45"             </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [13] "CD47"              "CD56(NCAM)"        "CD7"              </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [16] "CD81(TAPA-1)"      "CD83"              "GPRC5D"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [19] "HLA-DR"            "mmIgG"            </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Protein altExp updated. Assays now: Protein, dsb</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Computing UMAP (n_neighbors=30, min_dist=0.25) ...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Saved protein UMAP panel: /tmp/RtmpxXv4ls/cellsync_1d2d4a233dfe/02_protein/protein_umap_TAP-0000.png</span>
+<span class="r-in"><span><span class="va">res</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_id"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample_id status</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  TAP-0000  saved</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

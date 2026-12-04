@@ -84,8 +84,15 @@ wrong. Objects with no recorded build are annotated without complaint.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Requires Bioconductor annotation packages and a SCE with CHROM/POS/REF/ALT.
-sce_annotated <- annotate_variants_basic(sce)
-} # }
+# \donttest{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+pkgs <- c("TxDb.Hsapiens.UCSC.hg38.knownGene", "BSgenome.Hsapiens.UCSC.hg38",
+          "org.Hs.eg.db")
+if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) {
+    sce <- annotate_variants_basic(sce, annotate_alphamissense = FALSE,
+                                   verbose = FALSE)
+    rd <- as.data.frame(SummarizedExperiment::rowData(sce))
+    head(rd[!is.na(rd$aa_short), c("gene_name", "aa_short")])
+}
+# }
 ```

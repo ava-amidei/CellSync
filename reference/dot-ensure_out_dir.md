@@ -21,13 +21,3 @@ character(1) input path, invisibly.
 ## Details
 
 This function creates directories on disk when \`path\` is non-empty.
-
-## Examples
-
-``` r
-tmp <- tempfile()
-.ensure_out_dir(tmp)
-#> [1] "/tmp/RtmpT0Emnq/file1c574cc6a68b"
-dir.exists(tmp)
-#> [1] TRUE
-```

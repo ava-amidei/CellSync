@@ -74,9 +74,17 @@ is missing, the result is returned with \`cell2clone_snv\` added and
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-fit <- infer_clones(sce)
-fit <- add_cn_subclones(fit)
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
+#> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.
+fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+fit <- add_cn_subclones(fit, verbose = FALSE)
 fit$clone_info$cn_subclones$sample_status
-} # }
+#>     sample depth_source n_reference_cells n_amplicons_used n_het_snps
+#> 1 TAP-0000  read_counts                70              181          0
+#>   reference_noise_sd_log2 cn_splitting skip_reason n_snv_clones n_clones_after
+#> 1                0.124396          ran        <NA>            2              2
+#>   n_splits_supported n_splits_candidate n_cells_unassigned_cn_missing
+#> 1                  0                  0                             0
 ```

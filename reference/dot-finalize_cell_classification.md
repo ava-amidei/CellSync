@@ -61,11 +61,3 @@ Add labels to colData and generate optional QC plots.
 
 list with \`sce\`, \`per_cell\`, \`cluster_log\`, \`cluster_plots\`,
 \`biology_qc_plot\`, and \`config\`.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-res <- .finalize_cell_classification(sce, feat, per_cell, cfg = cfg)
-} # }
-```

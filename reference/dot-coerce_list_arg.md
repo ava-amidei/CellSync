@@ -21,14 +21,3 @@ Ensure an input is a list, returning an empty list for NULL.
 ## Value
 
 list (possibly empty).
-
-## Examples
-
-``` r
-.coerce_list_arg(NULL)
-#> list()
-.coerce_list_arg(list(a = 1))
-#> $a
-#> [1] 1
-#> 
-```

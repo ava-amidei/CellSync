@@ -8,7 +8,7 @@ altExp.
 ``` r
 add_gc_content_to_cnv(
   sce,
-  bsgenome = BSgenome.Hsapiens.UCSC.hg38,
+  bsgenome = BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
   cnv_altExp_name = "CNV",
   rowData_chr_col = c("CHROM", "chr", "chrom"),
   rowData_start_col = c("START", "startPos", "start_pos"),
@@ -65,8 +65,14 @@ cnv_altExp_name))\`.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Requires BSgenome and a SCE with CNV altExp rowData CHROM/START/END.
-sce <- add_gc_content_to_cnv(sce)
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+if (requireNamespace("BSgenome.Hsapiens.UCSC.hg38", quietly = TRUE)) {
+    sce <- add_gc_content_to_cnv(
+        sce,
+        bsgenome = BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
+        verbose = FALSE
+    )
+    summary(SummarizedExperiment::rowData(
+        SingleCellExperiment::altExp(sce, "CNV"))$gc_content)
+}
 ```

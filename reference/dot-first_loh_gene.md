@@ -21,10 +21,3 @@ Get first LOH panel gene in a string
 ## Value
 
 character(1) first matching gene or NA.
-
-## Examples
-
-``` r
-.first_loh_gene("TP53;RB1", c("RB1", "TP53"))
-#> [1] "TP53"
-```

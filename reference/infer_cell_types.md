@@ -61,7 +61,14 @@ list with \`sce\`, \`per_cell\`, \`cluster_log\`, \`cluster_plots\`,
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-infer_cell_types(sce, out_dir = "cell_type_plots")
-} # }
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
+#> Computing QC metrics...
+#> Detected VAF scale: 0-100; using VAF threshold 5 (assay units).
+#> QC metrics complete.
+res <- infer_cell_types(sce, write_plots = FALSE, verbose = FALSE)
+table(res$sce$cell_classification)
+#> 
+#>     tumor reference ambiguous 
+#>       130        70         0 
 ```

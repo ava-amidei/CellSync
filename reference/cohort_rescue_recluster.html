@@ -119,6 +119,38 @@ prefixes to target a specific step.</p></dd>
   `status`, `error`, `final_panel_assay`, rescue flag, and silhouette metrics.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="va">base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"cellsync_"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">qc_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">base</span>, <span class="st">"02_qc"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">vis_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">base</span>, <span class="st">"02_cell_types_visualization"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">qc_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"TAP-0000.sce.rds"</span>, package <span class="op">=</span> <span class="st">"CellSync"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>          <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">qc_dir</span>, <span class="st">"TAP-0000.qc.rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="cohort_visualize_cell_types.html">cohort_visualize_cell_types</a></span><span class="op">(</span>qc_dir <span class="op">=</span> <span class="va">qc_dir</span>, out_dir <span class="op">=</span> <span class="va">vis_dir</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample_id                                                  input_path</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  TAP-0000 /tmp/RtmpxXv4ls/cellsync_1d2d15dc0627/02_qc/TAP-0000.qc.rds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                    output_path</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/RtmpxXv4ls/cellsync_1d2d15dc0627/02_cell_types_visualization/TAP-0000.celltypes_vis.rds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   status error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  saved  &lt;NA&gt;</span>
+<span class="r-in"><span><span class="co">## force_samples re-clusters a sample even when it would not be flagged.</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">cohort_rescue_recluster</span><span class="op">(</span>vis_dir <span class="op">=</span> <span class="va">vis_dir</span>,</span></span>
+<span class="r-in"><span>                               out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">base</span>, <span class="st">"02_cell_types"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                               rescue_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>force_samples <span class="op">=</span> <span class="st">"TAP-0000"</span>,</span></span>
+<span class="r-in"><span>                                                  min_cells <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                               verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Manual rescue assignment requires assignment_spec; falling back to automatic.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   [reference arm] TAP-0000                     ok                       tumour   130 / reference    70</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>No finite marker expression values found for Biology QC plot; skipping marker panel.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Silhouette (tumor/reference) for TAP-0000 (pre-rescue (vaf)): 0.87</span>
+<span class="r-in"><span><span class="va">res</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_id"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample_id status</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  TAP-0000  saved</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

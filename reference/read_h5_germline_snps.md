@@ -43,7 +43,16 @@ list(vaf, dp, amplicon, id); \`vaf\`/\`dp\` are SNP x cell matrices (VAF
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-snps <- read_h5_germline_snps("sample.dna+protein.h5", colnames(sce), rownames(altExp(sce, "CNV")))
-} # }
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+amplicons <- as.character(rhdf5::h5read(h5, "/assays/dna_read_counts/ca/id"))
+barcodes <- as.character(rhdf5::h5read(h5, "/assays/dna_variants/ra/barcode"))
+snps <- read_h5_germline_snps(h5, barcodes, amplicons, bulk_af_range = c(0, 1))
+str(snps, max.level = 1)
+#> List of 4
+#>  $ vaf     : num [1:4, 1:200] 0 0.0227 0 0 0 ...
+#>   ..- attr(*, "dimnames")=List of 2
+#>  $ dp      : num [1:4, 1:200] 41 44 56 84 111 25 58 108 244 76 ...
+#>   ..- attr(*, "dimnames")=List of 2
+#>  $ amplicon: chr [1:4] "MM_AMP67" "wgCNV_AMP499" "MM_AMP218" "wgCNV_AMP226"
+#>  $ id      : chr [1:4] "chr2:231134606:C/T" "chrX:140856857:C/T" "chr13:73346910:T/C" "chr8:95419742:A/G"
 ```

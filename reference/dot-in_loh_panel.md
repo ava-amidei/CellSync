@@ -21,10 +21,3 @@ Test LOH panel membership
 ## Value
 
 logical(1) indicating whether any symbol is in the LOH panel.
-
-## Examples
-
-``` r
-.in_loh_panel("TP53", c("TP53", "RB1"))
-#> [1] TRUE
-```

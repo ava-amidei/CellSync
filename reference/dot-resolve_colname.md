@@ -27,11 +27,3 @@ DataFrame, using case-insensitive comparison as a fallback.
 
 character(1) column name or NULL if not found and \`error_if_missing\`
 is FALSE.
-
-## Examples
-
-``` r
-df <- data.frame(a = 1, b = 2)
-.resolve_colname(df, c("B", "b"))
-#> [1] "b"
-```

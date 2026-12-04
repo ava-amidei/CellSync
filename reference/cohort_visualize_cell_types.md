@@ -70,3 +70,20 @@ cohort_visualize_cell_types(
 
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`status\`, and \`error\`.
+
+## Examples
+
+``` r
+base <- tempfile("cellsync_")
+qc_dir <- file.path(base, "02_qc")
+dir.create(qc_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(qc_dir, "TAP-0000.qc.rds")))
+res <- cohort_visualize_cell_types(
+    qc_dir = qc_dir,
+    out_dir = file.path(base, "02_cell_types_visualization"),
+    verbose = FALSE)
+res[, c("sample_id", "status")]
+#>   sample_id status
+#> 1  TAP-0000  saved
+```

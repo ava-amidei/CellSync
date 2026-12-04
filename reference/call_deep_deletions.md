@@ -126,8 +126,8 @@ one clone indicates a subclonal one.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-del <- call_deep_deletions(sce)
-subset(del, evidence == "strong")
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+del <- call_deep_deletions(sce, verbose = FALSE)
+nrow(del)
+#> [1] 0
 ```

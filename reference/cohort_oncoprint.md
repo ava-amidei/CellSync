@@ -149,3 +149,17 @@ cohort_oncoprint(
 ## Value
 
 list with plot and supporting data frames.
+
+## Examples
+
+``` r
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
+#> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.
+op <- cohort_oncoprint(sce_list = list(`TAP-0000` = som$sce),
+                       out_path = tempfile(fileext = ".pdf"), verbose = FALSE)
+names(op)
+#> [1] "plot"            "out_path"        "patient_history" "cnv_data"       
+#> [5] "mutation_data"   "onco_df"        
+```

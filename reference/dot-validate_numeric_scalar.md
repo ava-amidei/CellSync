@@ -44,9 +44,3 @@ Ensure a numeric(1) value with optional bounds.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_numeric_scalar(1, "x", min = 0)
-```

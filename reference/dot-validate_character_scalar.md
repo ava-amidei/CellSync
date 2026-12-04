@@ -29,9 +29,3 @@ Ensure a character(1) value, optionally allowing NULL or empty strings.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_character_scalar("x", "name")
-```

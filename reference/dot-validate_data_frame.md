@@ -25,9 +25,3 @@ Ensure \`x\` is a data.frame and optionally non-empty.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_data_frame(data.frame(a = 1), "df")
-```

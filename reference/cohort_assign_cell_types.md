@@ -69,3 +69,33 @@ cohort_assign_cell_types(
 
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`status\`, \`error\`, and silhouette metrics.
+
+## Examples
+
+``` r
+# \donttest{
+base <- tempfile("cellsync_")
+qc_dir <- file.path(base, "02_qc")
+vis_dir <- file.path(base, "02_cell_types_visualization")
+dir.create(qc_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(qc_dir, "TAP-0000.qc.rds")))
+cohort_visualize_cell_types(qc_dir = qc_dir, out_dir = vis_dir, verbose = FALSE)
+#>   sample_id                                                  input_path
+#> 1  TAP-0000 /tmp/RtmpxXv4ls/cellsync_1d2d78e2796f/02_qc/TAP-0000.qc.rds
+#>                                                                                    output_path
+#> 1 /tmp/RtmpxXv4ls/cellsync_1d2d78e2796f/02_cell_types_visualization/TAP-0000.celltypes_vis.rds
+#>   status error
+#> 1  saved  <NA>
+res <- cohort_assign_cell_types(vis_dir = vis_dir,
+                                out_dir = file.path(base, "02_cell_types"),
+                                verbose = FALSE)
+#> Manual rescue assignment requires assignment_spec; falling back to automatic.
+#>   [reference arm] TAP-0000                     ok                       tumour   130 / reference    70
+#> Warning: No finite marker expression values found for Biology QC plot; skipping marker panel.
+#> Silhouette (tumor/reference) for TAP-0000: 0.87
+res[, c("sample_id", "status")]
+#>   sample_id status
+#> 1  TAP-0000  saved
+# }
+```

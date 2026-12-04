@@ -17,10 +17,3 @@ Ensure chromosome strings are prefixed with "chr".
 ## Value
 
 character vector with "chr" prefix.
-
-## Examples
-
-``` r
-.normalize_chr(c("1", "chr2", "X"))
-#> [1] "chr1" "chr2" "chrX"
-```

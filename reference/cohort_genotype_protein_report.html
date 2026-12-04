@@ -112,6 +112,40 @@
     <p>list with association table and plot paths.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">res_dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"results_"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res_dir</span>, <span class="st">"03_cnv"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"TAP-0000.sce.rds"</span>, package <span class="op">=</span> <span class="st">"CellSync"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>          <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res_dir</span>, <span class="st">"03_cnv"</span>, <span class="st">"TAP-0000.cnv.rds"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="cohort_somatic.html">cohort_somatic</a></span><span class="op">(</span>cnv_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res_dir</span>, <span class="st">"03_cnv"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>               out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res_dir</span>, <span class="st">"04_somatic"</span><span class="op">)</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Classifying variants and collecting metrics...</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Optional per-variant background-error filter disabled.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Variant classification complete.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Removed 15 rows containing missing values or values outside the scale range</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> (`geom_ribbon()`).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Directory not found: /tmp/RtmpxXv4ls/results_1d2d359e6ba7/clones</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample_id                                                   input_path</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  TAP-0000 /tmp/RtmpxXv4ls/results_1d2d359e6ba7/03_cnv/TAP-0000.cnv.rds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                            output_path</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/RtmpxXv4ls/results_1d2d359e6ba7/04_somatic/TAP-0000.somatic.rds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                       plot_path</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/RtmpxXv4ls/results_1d2d359e6ba7/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   status error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  saved  &lt;NA&gt;</span>
+<span class="r-in"><span><span class="va">rep</span> <span class="op">&lt;-</span> <span class="fu">cohort_genotype_protein_report</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    somatic_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res_dir</span>, <span class="st">"04_somatic"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">res_dir</span>, <span class="st">"cohort_report"</span>, <span class="st">"03_geno_protein"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">rep</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "associations"      "associations_path" "bubble_plot"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [4] "violin_plot"      </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

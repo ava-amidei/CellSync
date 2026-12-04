@@ -142,3 +142,21 @@ rescue_recluster_assign(
 
 list like \`assign_cell_types()\` plus \`silhouette_before\`,
 \`silhouette_after\`, and \`rescued_samples\`.
+
+## Examples
+
+``` r
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+cfg <- default_cell_classification_config()
+feat <- build_features_and_seeds(sce, cfg)
+cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+vis <- rescue_recluster_visualize(cl, cfg = cfg, min_cells = 50L,
+                                  force_samples = "TAP-0000",
+                                  save_panel = FALSE, verbose = FALSE)
+res <- rescue_recluster_assign(cl, vis, cfg = cfg, write_plots = FALSE,
+                               save_panel = FALSE, verbose = FALSE)
+table(res$sce$cell_classification)
+#> 
+#>     tumor reference ambiguous 
+#>       130        70         0 
+```

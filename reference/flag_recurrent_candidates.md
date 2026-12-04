@@ -72,9 +72,29 @@ carrier. Inspect before discarding.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-calls <- read.csv("CellSync_results2.0/tumor_only_calls.csv")
-calls <- flag_recurrent_candidates(calls)
-subset(calls, !recurrent_germline_like & !recurrent_artifact_like)
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+res <- call_variants_tumor_only(sce, protein_coding_only = FALSE,
+                                exclude_synonymous = FALSE,
+                                exclude_intronic = FALSE, verbose = FALSE)
+## Pool calls from two samples (here the same sample twice, renamed).
+calls2 <- res$calls
+calls2$sample <- paste0(calls2$sample, "_rep")
+calls <- flag_recurrent_candidates(rbind(res$calls, calls2), min_samples = 2L,
+                                   verbose = FALSE)
+head(calls[, c("n_samples_seen", "recurrent_germline_like",
+               "recurrent_artifact_like")])
+#>                    n_samples_seen recurrent_germline_like
+#> chr12:25245350:C/T              2                    TRUE
+#> chr17:7673802:C/T               2                   FALSE
+#> chr21:38819451:G/A              2                    TRUE
+#> chr7:148818003:T/C              2                    TRUE
+#> chr1:50937942:A/G               2                    TRUE
+#> chr13:72771793:A/G              2                    TRUE
+#>                    recurrent_artifact_like
+#> chr12:25245350:C/T                   FALSE
+#> chr17:7673802:C/T                     TRUE
+#> chr21:38819451:G/A                   FALSE
+#> chr7:148818003:T/C                   FALSE
+#> chr1:50937942:A/G                    FALSE
+#> chr13:72771793:A/G                   FALSE
 ```

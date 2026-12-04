@@ -25,9 +25,3 @@ Accept a matrix, data.frame, or Matrix::Matrix.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_matrixlike(matrix(1, 1, 1), "mat")
-```

@@ -76,3 +76,36 @@ cohort_rescue_recluster(
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`status\`, \`error\`, \`final_panel_assay\`, rescue flag, and
 silhouette metrics.
+
+## Examples
+
+``` r
+# \donttest{
+base <- tempfile("cellsync_")
+qc_dir <- file.path(base, "02_qc")
+vis_dir <- file.path(base, "02_cell_types_visualization")
+dir.create(qc_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(qc_dir, "TAP-0000.qc.rds")))
+cohort_visualize_cell_types(qc_dir = qc_dir, out_dir = vis_dir, verbose = FALSE)
+#>   sample_id                                                  input_path
+#> 1  TAP-0000 /tmp/RtmpxXv4ls/cellsync_1d2d15dc0627/02_qc/TAP-0000.qc.rds
+#>                                                                                    output_path
+#> 1 /tmp/RtmpxXv4ls/cellsync_1d2d15dc0627/02_cell_types_visualization/TAP-0000.celltypes_vis.rds
+#>   status error
+#> 1  saved  <NA>
+## force_samples re-clusters a sample even when it would not be flagged.
+res <- cohort_rescue_recluster(vis_dir = vis_dir,
+                               out_dir = file.path(base, "02_cell_types"),
+                               rescue_args = list(force_samples = "TAP-0000",
+                                                  min_cells = 50L),
+                               verbose = FALSE)
+#> Manual rescue assignment requires assignment_spec; falling back to automatic.
+#>   [reference arm] TAP-0000                     ok                       tumour   130 / reference    70
+#> Warning: No finite marker expression values found for Biology QC plot; skipping marker panel.
+#> Silhouette (tumor/reference) for TAP-0000 (pre-rescue (vaf)): 0.87
+res[, c("sample_id", "status")]
+#>   sample_id status
+#> 1  TAP-0000  saved
+# }
+```

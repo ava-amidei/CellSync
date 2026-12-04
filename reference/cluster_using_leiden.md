@@ -29,8 +29,11 @@ integer vector of cluster assignments (length = nrow(coords)).
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-coords <- matrix(rnorm(40), ncol = 2)
-cluster_using_leiden(coords, k = 5, resolution = 0.5)
-} # }
+set.seed(1)
+coords <- rbind(matrix(rnorm(100), ncol = 2),
+                matrix(rnorm(100, mean = 6), ncol = 2))
+table(cluster_using_leiden(coords, k = 10, resolution = 0.5))
+#> 
+#>  1  2  3 
+#> 32 18 50 
 ```

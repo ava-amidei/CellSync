@@ -21,11 +21,3 @@ Get dataset dimensions from an H5 file
 ## Value
 
 integer vector of dataset dimensions, or NA on failure.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-.h5_dataset_dims("file.h5", "dataset")
-} # }
-```

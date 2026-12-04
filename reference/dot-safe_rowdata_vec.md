@@ -35,13 +35,3 @@ default.
 ## Value
 
 character vector (length = nrow(sce_obj)).
-
-## Examples
-
-``` r
-if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-  .safe_rowdata_vec(sce, c("missing"), default = "NA")
-}
-#> [1] "NA"
-```

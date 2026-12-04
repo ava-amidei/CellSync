@@ -32,16 +32,6 @@ render_patient_report(
 )
 ```
 
-## Details
-
-\`render_patient_report()\` does not run analysis steps; it only renders
-a report from existing outputs. For a full report, run
-\`run_mm_pipeline()\` or \`make_patient_report()\` first, or provide the
-supporting inputs explicitly (e.g., \`variant_plot_df\`,
-\`clone_out_dir\`, \`cnv_plot_path\`/\`cnv_plot_dir\`, and
-\`umap_df\`/\`umap_coords\`). If only an SCE is supplied, sections
-without data are omitted or shown as unavailable.
-
 ## Arguments
 
 - sce:
@@ -50,84 +40,80 @@ without data are omitted or shown as unavailable.
 
 - sample_id:
 
-  Character vector of sample IDs to render; defaults to all samples.
+  character vector of sample IDs to render; defaults to all samples.
 
 - sample_col:
 
-  Candidate sample columns in colData.
+  character vector of candidate sample columns in colData.
 
 - class_col:
 
-  Candidate tumor/reference columns in colData.
+  character vector of candidate tumor/reference columns in colData.
 
 - out_dir:
 
-  Output directory for rendered reports.
+  output directory for rendered reports.
 
 - output_file:
 
-  Optional file name for a single-sample report.
+  optional file name for a single-sample report.
 
 - report_template:
 
-  Optional path to a custom Rmd template.
+  optional path to a custom Rmd template.
 
 - variant_plot_df:
 
-  Data frame from
-  [`classify_variants_and_collect()`](https://ava-amidei.github.io/CellSync/reference/classify_variants_and_collect.md)
-  used to build somatic/LOH tables. When NULL, the function will look
-  for `metadata(sce)$variant_plot_df`.
+  data.frame from \`classify_variants_and_collect()\`; used to build
+  somatic/LOH tables without recomputing.
 
 - clone_info:
 
-  Clone info list from
-  [`infer_clones()`](https://ava-amidei.github.io/CellSync/reference/infer_clones.md).
+  clone info list from \`infer_clones()\`.
 
 - clone_out_dir:
 
-  Directory containing clone outputs (step6 CSVs/plots).
+  directory containing clone outputs (step6 CSVs/plots).
 
 - clone_plot_path:
 
-  Explicit path to a clone circle plot.
+  explicit path to a clone circle plot.
 
 - clone_assignments:
 
-  Optional data frame with `cell_id` and `clone_id`.
+  optional data.frame with \`cell_id\` and \`clone_id\`.
 
 - umap_df:
 
-  Optional data frame with UMAP1/UMAP2 and cell IDs.
+  optional data.frame with UMAP1/UMAP2 and cell IDs.
 
 - umap_coords:
 
-  Optional matrix/data.frame of UMAP coordinates.
+  optional matrix/data.frame of UMAP coordinates.
 
 - compute_umap:
 
-  Logical; compute UMAP if not provided.
+  logical; compute UMAP if not provided.
 
 - cnv_plot_path:
 
-  Optional path to a CNV plot to include.
+  optional path to a CNV plot to include.
 
 - cnv_plot_dir:
 
-  Optional directory to search for a CNV plot.
+  optional directory to search for a CNV plot.
 
 - tx_history:
 
-  Optional treatment history data frame for the report.
+  optional treatment history data.frame for the report.
 
 - verbose:
 
-  Logical; whether to emit progress messages.
+  logical; whether to emit progress messages.
 
 - render_args:
 
-  Named list forwarded to
-  [`rmarkdown::render()`](https://pkgs.rstudio.com/rmarkdown/reference/render.html).
+  named list forwarded to \`rmarkdown::render()\`.
 
 ## Value
 
@@ -136,16 +122,41 @@ Invisibly returns a named list of rendered report paths.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-res <- classify_variants_and_collect(sce)
-clone_res <- infer_clones(sce)
-render_patient_report(
-  sce,
-  sample_id = "TAP-0000",
-  out_dir = "reports",
-  variant_plot_df = res$plot.df,
-  clone_info = clone_res$clone_info,
-  clone_out_dir = file.path("outputs", "clones")
-)
-} # }
+# \donttest{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
+#> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.
+if (rmarkdown::pandoc_available()) {
+    out <- render_patient_report(som$sce, variant_plot_df = som$plot.df,
+                                 out_dir = tempfile(), verbose = FALSE)
+    file.exists(unlist(out))
+}
+#> 
+#> 
+#> processing file: patient_report.Rmd
+#> 1/18                        
+#> 2/18 [setup]                
+#> 3/18                        
+#> 4/18 [report_title]         
+#> 5/18                        
+#> 6/18 [umap_panel]           
+#> 7/18                        
+#> 8/18 [variants_tables]      
+#> 9/18                        
+#> 10/18 [cnv_plot]             
+#> 11/18                        
+#> 12/18 [clone_visualization]  
+#> 13/18                        
+#> 14/18 [clone_tables]         
+#> 15/18                        
+#> 16/18 [tx_history]           
+#> 17/18                        
+#> 18/18 [clone_assignment_plot]
+#> output file: patient_report.knit.md
+#> /opt/hostedtoolcache/pandoc/3.8.3/x64/pandoc +RTS -K512m -RTS patient_report.knit.md --to latex --from markdown+autolink_bare_uris+tex_math_single_backslash --output /tmp/RtmpxXv4ls/file1d2de84ea5a/TAP-0000_report.tex --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/pagebreak.lua --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/latex-div.lua --embed-resources --standalone --syntax-highlighting tango --pdf-engine pdflatex --variable graphics --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/extract-data-uri.lua --include-in-header /tmp/RtmpxXv4ls/rmarkdown-str1d2d1416cbdc.html --variable 'geometry:margin=1in' 
+#> Warning: error in running command
+#> ! sh: 1: pdflatex: not found
+#> Error: LaTeX failed to compile TAP-0000_report.tex. See https://yihui.org/tinytex/r/#debugging for debugging tips. See TAP-0000_report.log for more info.
+# }
 ```

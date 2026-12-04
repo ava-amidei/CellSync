@@ -25,15 +25,3 @@ Combine a base list with override values using \`modifyList()\`.
 ## Value
 
 list of merged arguments.
-
-## Examples
-
-``` r
-.merge_arg_lists(list(a = 1, b = 2), list(b = 3))
-#> $a
-#> [1] 1
-#> 
-#> $b
-#> [1] 3
-#> 
-```

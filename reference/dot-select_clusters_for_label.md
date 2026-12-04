@@ -29,10 +29,3 @@ Select clusters for manual labeling
 ## Value
 
 logical vector indicating selected cells.
-
-## Examples
-
-``` r
-.select_clusters_for_label(c(1, 2), c(1, 2), c("S1", "S1"))
-#> [1] TRUE TRUE
-```

@@ -133,8 +133,14 @@ What does not run: somatic calling and LOH.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-qc <- check_reference_arm(sce)
-subset(qc, status != "ok")
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+check_reference_arm(sce, warn = FALSE, verbose = FALSE)
+#>     sample n_cells n_tumor n_reference n_ambiguous mean_silhouette
+#> 1 TAP-0000     200     130          70           0              NA
+#>   contam_variant contam_gene contam_tumor_carrier contam_ref_carrier
+#> 1           <NA>        <NA>                   NA                 NA
+#>   ref_frac_tumorV phenotype_separation ref_minus_tum_CD138 ref_minus_tum_CD45
+#> 1               0              460.309            -460.309            427.689
+#>   detection_limit status flag_reasons recommendation
+#> 1            0.08     ok                          ok
 ```

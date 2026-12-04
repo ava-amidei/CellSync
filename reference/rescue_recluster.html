@@ -67,9 +67,7 @@ to recompute labels for rescue-eligible samples.</p>
 <span>  vdj_sparsity_min_tumor_seed_n <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  write_plots <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">rescue_recluster_no_silhouette</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -167,11 +165,6 @@ tumor-seed count required by VDJ sparsity correction.</p></dd>
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>logical(1); whether to emit progress messages.</p></dd>
 
-
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>additional arguments used by the deprecated alias
-`rescue_recluster_no_silhouette()`.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -179,6 +172,18 @@ tumor-seed count required by VDJ sparsity correction.</p></dd>
   `silhouette_after`, and `rescued_samples`.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sce</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"TAP-0000.sce.rds"</span>, package <span class="op">=</span> <span class="st">"CellSync"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cfg</span> <span class="op">&lt;-</span> <span class="fu"><a href="default_cell_classification_config.html">default_cell_classification_config</a></span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">feat</span> <span class="op">&lt;-</span> <span class="fu"><a href="build_features_and_seeds.html">build_features_and_seeds</a></span><span class="op">(</span><span class="va">sce</span>, <span class="va">cfg</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="cluster_and_label.html">cluster_and_label</a></span><span class="op">(</span><span class="va">sce</span>, <span class="va">feat</span>, <span class="va">cfg</span>, write_plots <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">rr</span> <span class="op">&lt;-</span> <span class="fu">rescue_recluster</span><span class="op">(</span><span class="va">cl</span>, cfg <span class="op">=</span> <span class="va">cfg</span>, min_cells <span class="op">=</span> <span class="fl">50L</span>, write_plots <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
+<span class="r-in"><span>                       verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">rr</span><span class="op">$</span><span class="va">rescued_samples</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> character(0)</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -86,3 +86,22 @@ cohort_cnv(
 
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`plot_path\`, \`status\`, and \`error\`.
+
+## Examples
+
+``` r
+# \donttest{
+base <- tempfile("cellsync_")
+ct_dir <- file.path(base, "02_cell_types")
+dir.create(ct_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(ct_dir, "TAP-0000.celltypes.rds")))
+res <- cohort_cnv(qc_dir = ct_dir, out_dir = file.path(base, "03_cnv"),
+                  verbose = FALSE)
+#> GC column 'gc_content' missing; computing GC content.
+#> CNV error for /tmp/RtmpxXv4ls/cellsync_1d2d109b6e30/02_cell_types/TAP-0000.celltypes.rds: Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+res[, c("sample_id", "status")]
+#> [1] sample_id status   
+#> <0 rows> (or 0-length row.names)
+# }
+```

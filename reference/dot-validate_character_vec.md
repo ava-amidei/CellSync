@@ -29,9 +29,3 @@ Ensure a character vector, optionally allowing NULL or empty vectors.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_character_vec(c("a", "b"), "chars")
-```

@@ -17,10 +17,3 @@ Convert numeric chromosome codes to labels
 ## Value
 
 character vector like "chr1", "chrX", "chrY".
-
-## Examples
-
-``` r
-.chrom_num_to_chr(c(1, 23, 24))
-#> [1] "chr1" "chrX" "chrY"
-```

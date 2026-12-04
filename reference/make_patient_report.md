@@ -74,7 +74,37 @@ returned outputs.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-make_patient_report(h5_dir = "path/to/data", out_dir = "patient_report")
-} # }
+# \donttest{
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+res <- make_patient_report(h5_dir = h5, out_dir = tempfile(), run_cnv = FALSE,
+                           run_basic_annotation = FALSE, verbose = FALSE)
+#> Warning: Removed 755 rows containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> Warning: Removed 755 rows containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> Warning: Removed 755 rows containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> Warning: Removed 755 rows containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> [1] "Not running dsb step II (removal of cell to cell technical noise) Setting use.isotype.control and isotype.control.name.vec to FALSE and NULL"
+#> [1] "correcting ambient protein background noise"
+#> [1] "proteins below have low background log norm sd < 0.05 check raw and normalized distributions.  protein stats can be returned with return.stats = TRUE"
+#>  [1] "CD117(c-kit)"      "CD138(Syndecan-1)" "CD19"             
+#>  [4] "CD200(OX2)"        "CD22"              "CD269(BCMA)"      
+#>  [7] "CD28"              "CD3"               "CD307e(FcRL5)"    
+#> [10] "CD33"              "CD38"              "CD45"             
+#> [13] "CD47"              "CD56(NCAM)"        "CD7"              
+#> [16] "CD81(TAPA-1)"      "CD83"              "GPRC5D"           
+#> [19] "HLA-DR"            "mmIgG"            
+#> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
+#> Saved protein UMAP panel: /tmp/RtmpxXv4ls/file1d2d3d9e3083/protein/protein_umap_facets.png
+#> Warning: No finite marker expression values found for Biology QC plot; skipping marker panel.
+#> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
+#> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.
+#> Warning: Sample TAP-0000: amplification artifact filter enabled but CNV overlap/copy-number data unavailable; skipping artifact demotion.
+#> Warning: Removed 15 rows containing missing values or values outside the scale range
+#> (`geom_ribbon()`).
+names(res)
+#> [1] "paths"      "vdj"        "cell_types" "somatic"    "sce"       
+# }
 ```

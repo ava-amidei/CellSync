@@ -112,6 +112,6 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
 #> Warning: Killing locked device
 #> QC plot files saved.
 #> $summary
-#> [1] "/tmp/RtmpT0Emnq/file1c5744ca21fb/qc_summary.png"
+#> [1] "/tmp/RtmpxXv4ls/file1d2d78fb4859/qc_summary.png"
 #> 
 ```

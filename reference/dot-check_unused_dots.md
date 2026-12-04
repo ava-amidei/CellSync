@@ -25,10 +25,3 @@ Emit a warning if \`dots\` contains names that do not match any prefix.
 ## Value
 
 Invisible NULL.
-
-## Examples
-
-``` r
-.check_unused_dots(list(foo = 1, bar = 2), prefixes = "foo_", fn_name = "demo")
-#> Warning: demo received unused arguments: foo, bar
-```

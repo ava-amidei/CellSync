@@ -38,7 +38,14 @@ data.frame with \`column\`, \`present\`, \`n_annotated\`,
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-check_annotation_sources(sce)
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+check_annotation_sources(sce, verbose = FALSE)
+#>              column present n_annotated frac_annotated
+#> 1  gnomAD_exome_ALL   FALSE           0              0
+#> 2 gnomad41_exome_AF   FALSE           0              0
+#> 3 gnomAD_genome_ALL   FALSE           0              0
+#> 4      gnomad312_AF   FALSE           0              0
+#> 5                AF   FALSE           0              0
+#> 6          ExAC_ALL   FALSE           0              0
+#> 7 X1000g2015aug_all   FALSE           0              0
 ```

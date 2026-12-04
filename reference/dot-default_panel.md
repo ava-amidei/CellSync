@@ -11,10 +11,3 @@ Default somatic gene panel
 ## Value
 
 character vector of gene symbols.
-
-## Examples
-
-``` r
-head(.default_panel(), 3)
-#> [1] "EZH2" "IDH1" "IDH2"
-```

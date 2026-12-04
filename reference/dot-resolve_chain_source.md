@@ -35,10 +35,3 @@ from \`genome_from\` and \`genome_to\`.
 ## Value
 
 character(1) path or URL to a chain file.
-
-## Examples
-
-``` r
-.resolve_chain_source(chain_path = "chain.over", genome_from = "hg19", genome_to = "hg38")
-#> [1] "chain.over"
-```

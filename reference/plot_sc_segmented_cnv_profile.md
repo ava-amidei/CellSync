@@ -122,13 +122,12 @@ missing CNV data are skipped with a warning.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Requires a SingleCellExperiment with CNV altExp and DNAcopy installed.
-plot_sc_segmented_cnv_profile(
-  sce,
-  out_dir = "outputs/CNV/segmented_profiles",
-  cell_type_col = "cell_classification",
-  cell_type_to_plot = "tumor"
-)
-} # }
+# \donttest{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+res <- plot_sc_segmented_cnv_profile(sce, out_dir = tempfile(), verbose = FALSE)
+res$paths
+#> $`TAP-0000`
+#> [1] "/tmp/RtmpxXv4ls/file1d2d1576b0d9/TAP-0000_SC_Segmented_CNV_Profile_tumor.png"
+#> 
+# }
 ```

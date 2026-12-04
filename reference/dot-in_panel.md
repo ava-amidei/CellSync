@@ -21,10 +21,3 @@ Test panel membership
 ## Value
 
 logical(1) indicating whether any symbol is in the panel.
-
-## Examples
-
-``` r
-.in_panel("TP53", c("TP53", "RB1"))
-#> [1] TRUE
-```

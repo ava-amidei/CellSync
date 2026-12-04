@@ -21,10 +21,3 @@ Remap cluster IDs using a named map
 ## Value
 
 integer vector of remapped cluster IDs.
-
-## Examples
-
-``` r
-.remap_cluster_ids_simple(c(1, 2), c("1" = 10, "2" = 20))
-#> [1] 10 20
-```

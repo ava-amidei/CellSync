@@ -193,5 +193,5 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
   calculate_SC_CN_PaperMethod_Centered(sce, counts_assay = "read_counts")
 }
 #> GC column 'gc_content' missing; computing GC content.
-#> Error in .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment",     "Matrix", "BSgenome.Hsapiens.UCSC.hg38", "GenomeInfoDb",     "GenomicRanges", "Biostrings", "IRanges"), attach = TRUE): Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+#> Error in .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment",     "Matrix", "BSgenome.Hsapiens.UCSC.hg38", "GenomeInfoDb",     "GenomicRanges", "Biostrings", "IRanges")): Missing required packages: BSgenome.Hsapiens.UCSC.hg38
 ```

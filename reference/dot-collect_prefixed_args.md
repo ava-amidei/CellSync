@@ -22,12 +22,3 @@ prefix.
 ## Value
 
 list of extracted arguments with prefix removed.
-
-## Examples
-
-``` r
-.collect_prefixed_args(list(qc_alpha = 1, beta = 2), "qc_")
-#> $alpha
-#> [1] 1
-#> 
-```

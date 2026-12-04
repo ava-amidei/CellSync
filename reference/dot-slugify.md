@@ -21,10 +21,3 @@ Replace non-alphanumeric characters with a separator and collapse runs.
 ## Value
 
 character vector of slugified values.
-
-## Examples
-
-``` r
-.slugify(c("A sample", "B/C"))
-#> [1] "A_sample" "B_C"     
-```

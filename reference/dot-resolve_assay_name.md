@@ -28,13 +28,3 @@ fallback.
 
 character(1) assay name or NULL if not found and \`error_if_missing\` is
 FALSE.
-
-## Examples
-
-``` r
-if (requireNamespace("SummarizedExperiment", quietly = TRUE)) {
-  se <- SummarizedExperiment::SummarizedExperiment(assays = list(A = matrix(1, 2, 2)))
-  .resolve_assay_name(se, c("A", "B"))
-}
-#> [1] "A"
-```

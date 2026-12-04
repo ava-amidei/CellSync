@@ -25,9 +25,3 @@ Ensure all required columns are present in a data.frame/DataFrame.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_cols_exist(data.frame(a = 1, b = 2), c("a"))
-```

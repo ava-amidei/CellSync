@@ -26,12 +26,3 @@ Check that \`sce\` is a non-empty SingleCellExperiment unless
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-  .validate_sce(sce, "demo")
-}
-```

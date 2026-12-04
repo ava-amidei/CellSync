@@ -44,11 +44,3 @@ Build a plotting data.frame for UMAP panels
 ## Value
 
 data.frame with UMAP coordinates, clusters, clonotype, and markers.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-plot_df <- .build_umap_plot_df(sce, cfg, umap_coords, cluster_id)
-} # }
-```

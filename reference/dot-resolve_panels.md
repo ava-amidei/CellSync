@@ -25,15 +25,3 @@ Combine explicit inputs with a panel config file or defaults.
 ## Value
 
 list with \`panel\` and \`loh_panel\` character vectors.
-
-## Examples
-
-``` r
-.resolve_panels(panel = c("TP53"), loh_panel = c("TP53"))
-#> $panel
-#> [1] "TP53"
-#> 
-#> $loh_panel
-#> [1] "TP53"
-#> 
-```

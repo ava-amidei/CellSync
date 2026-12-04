@@ -17,10 +17,3 @@ Uppercase, trim, drop empty values, and remove duplicates.
 ## Value
 
 character vector of cleaned gene symbols.
-
-## Examples
-
-``` r
-.clean_panel_genes(c(" TP53 ", "tp53", NA, ""))
-#> [1] "TP53"
-```

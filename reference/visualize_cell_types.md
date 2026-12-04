@@ -218,16 +218,16 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
 #> altExpNames(0):
 #> 
 #> $umap
-#>     cell sample      UMAP1       UMAP2
-#> 1 cell_1     S1  0.2842363 -0.92065835
-#> 2 cell_2     S1 -0.7225157  0.58956218
-#> 3 cell_3     S1  0.3645271  0.88920093
-#> 4 cell_4     S1 -0.7058149 -0.46498322
-#> 5 cell_5     S1  0.7795671 -0.09312153
+#>     cell sample      UMAP1      UMAP2
+#> 1 cell_1     S1 -1.0004027 -0.1633312
+#> 2 cell_2     S1  0.8851942  0.7012728
+#> 3 cell_3     S1 -0.2436383 -0.8756859
+#> 4 cell_4     S1 -0.1647077  0.7056063
+#> 5 cell_5     S1  0.5235544 -0.3678619
 #> 
 #> $clusters
 #> cell_1 cell_2 cell_3 cell_4 cell_5 
-#>      1      2      3      2      1 
+#>      1      2      1      2      1 
 #> 
 #> $plots
 #> $plots$umap_clusters

@@ -98,9 +98,24 @@ available and sets metadata \`genome_build\` and
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Requires a liftover chain file and Bioconductor genomes.
-sce_hg19 <- sce_obj
-sce_hg38 <- standardize_sce_variants_to_hg38(sce_hg19, chain_path = "hg19ToHg38.over.chain")
-} # }
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
+#> Computing QC metrics...
+#> Detected VAF scale: 0-100; using VAF threshold 5 (assay units).
+#> QC metrics complete.
+ch <- as.character(SummarizedExperiment::rowData(sce)$CHROM)
+SummarizedExperiment::rowData(sce)$CHROM <- paste0("chr", ch)
+## A one-block chain covering hg19 chr12:25.0-26.0 Mb (the KRAS region). In
+## practice use UCSC's full hg19ToHg38.over.chain.
+chain <- tempfile(fileext = ".chain")
+writeLines(c(
+    "chain 1000000 chr12 133851895 + 25000000 26000000 chr12 133275309 + 24847066 25847066 1",
+    "1000000", ""), chain)
+lifted <- standardize_sce_variants_to_hg38(sce, chain_path = chain,
+                                           verbose = FALSE)
+#> Error in .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment",     "S4Vectors", "GenomicRanges", "IRanges", "rtracklayer", "BSgenome.Hsapiens.UCSC.hg38",     "GenomeInfoDb", "stringr", "tibble", "dplyr")): Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+rd <- as.data.frame(SummarizedExperiment::rowData(lifted))
+#> Error in h(simpleError(msg, call)): error in evaluating the argument 'x' in selecting a method for function 'rowData': object 'lifted' not found
+table(rd$liftover_status)
+#> Error: object 'rd' not found
 ```

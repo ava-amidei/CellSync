@@ -57,7 +57,12 @@ list with \`sce\`, \`per_cell\` data.frame, \`info\` data.frame, and
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE)
-} # }
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+cfg <- default_cell_classification_config()
+feat <- build_features_and_seeds(sce, cfg)
+cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+table(cl$per_cell$final_label)
+#> 
+#>     tumor reference ambiguous 
+#>       130        70         0 
 ```

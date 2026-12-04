@@ -17,10 +17,3 @@ Convert chromosome labels to numeric codes
 ## Value
 
 integer vector with X-\>23 and Y-\>24.
-
-## Examples
-
-``` r
-.chrom_to_num(c("chr1", "X", "Y"))
-#> [1]  1 23 24
-```

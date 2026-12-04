@@ -54,11 +54,3 @@ Save UMAP panel plot
 ## Value
 
 character(1) path to the saved panel.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-.save_umap_panel(plots, cfg, path = "umap_panel.png")
-} # }
-```

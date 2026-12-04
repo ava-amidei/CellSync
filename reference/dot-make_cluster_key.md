@@ -21,10 +21,3 @@ Build sample-specific cluster keys
 ## Value
 
 character vector of keys like "sample_k01".
-
-## Examples
-
-``` r
-.make_cluster_key(c("S1", "S1"), c(1, 2))
-#> [1] "S1_k01" "S1_k02"
-```

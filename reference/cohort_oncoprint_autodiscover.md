@@ -61,3 +61,20 @@ cohort_oncoprint_autodiscover(
 ## Value
 
 list with oncoprint result, selected SCE paths, and discovery manifest.
+
+## Examples
+
+``` r
+res_dir <- tempfile("results_")
+dir.create(file.path(res_dir, "TAP-0000"), recursive = TRUE, showWarnings = FALSE)
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
+#> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.
+saveRDS(som$sce, file.path(res_dir, "TAP-0000", "TAP-0000.sce.rds"))
+op <- cohort_oncoprint_autodiscover(res_dir,
+                                    out_path = tempfile(fileext = ".pdf"),
+                                    verbose = FALSE)
+names(op)
+#> [1] "oncoprint"          "sce_paths"          "discovery_manifest"
+```

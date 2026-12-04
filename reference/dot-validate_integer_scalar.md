@@ -33,9 +33,3 @@ Ensure a numeric scalar represents an integer, with optional bounds.
 ## Value
 
 Invisible TRUE if validation passes.
-
-## Examples
-
-``` r
-.validate_integer_scalar(2, "n", min = 1)
-```

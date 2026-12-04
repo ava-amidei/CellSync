@@ -45,11 +45,3 @@ Build an empty-cell background matrix for DSB normalization.
 
 list with \`background_matrix\`, \`empty_barcodes\`, and metadata, or
 NULL.
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-.compute_empty_background_from_h5("file.h5")
-} # }
-```

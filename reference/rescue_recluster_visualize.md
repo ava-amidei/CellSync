@@ -200,3 +200,17 @@ rescue_recluster_visualize(
 
 list with \`sce\`, \`umap\`, \`clusters\`, \`plots\`, \`panel_path\`,
 \`silhouette_before\`, and \`rescued_samples\`.
+
+## Examples
+
+``` r
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+cfg <- default_cell_classification_config()
+feat <- build_features_and_seeds(sce, cfg)
+cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+vis <- rescue_recluster_visualize(cl, cfg = cfg, min_cells = 50L,
+                                  force_samples = "TAP-0000",
+                                  save_panel = FALSE, verbose = FALSE)
+vis$rescued_samples
+#> [1] "TAP-0000"
+```

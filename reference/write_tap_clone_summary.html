@@ -163,6 +163,60 @@ or `"raw"` to return clone-level normalized protein means without z-scoring.</p>
   attribute is attached.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sce</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"TAP-0000.sce.rds"</span>, package <span class="op">=</span> <span class="st">"CellSync"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">som</span> <span class="op">&lt;-</span> <span class="fu"><a href="classify_variants_and_collect.html">classify_variants_and_collect</a></span><span class="op">(</span><span class="va">sce</span>, sample_col <span class="op">=</span> <span class="st">"Sample"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.</span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="infer_clones.html">infer_clones</a></span><span class="op">(</span><span class="va">som</span><span class="op">$</span><span class="va">sce</span>, out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">write_tap_clone_summary</span><span class="op">(</span>clone_res <span class="op">=</span> <span class="va">fit</span>, out_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                               verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">out</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  TAP_ID Clone_number  Fraction</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001 TAP-0000            1 0.4380165</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002 TAP-0000            2 0.5619835</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                           Somatic_coding_nonsynonymous_mutations LOH_genes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001 chr12:25,245,350:C/T HET, chr17:7,673,802:C/T HET      &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002                          chr12:25,245,350:C/T HET      &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_TP53 CN_CRBN CN_TNFSRF17 CN_TRAF3 CN_MYC CN_CDKN2C CN_RB1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001      NA      NA          NA       NA     NA        NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002      NA      NA          NA       NA     NA        NA     NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_GPRC5D CN_chr1p CN_chr1q CN_chr2p CN_chr2q CN_chr3p CN_chr3q</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001        NA 2.165144 2.910441 2.012340 2.036399 2.077657 2.093125</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002        NA 2.110754 2.900477 1.919516 2.005913 2.038742 2.092991</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_chr4p CN_chr4q CN_chr5p CN_chr5q CN_chr6p CN_chr6q CN_chr7p</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001 2.111607 2.009272 2.006283 1.989710 1.964827 1.938622 1.907461</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002 2.084491 1.971416 1.968063 2.062941 2.083362 2.065493 1.929767</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_chr7q CN_chr8p CN_chr8q CN_chr9p CN_chr9q CN_chr10p CN_chr10q</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001 2.044007 1.974609 2.070476 2.054286 2.053842  1.970395  2.039887</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002 2.040263 2.055485 2.011276 2.059600 1.970025  1.998416  2.042408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_chr11p CN_chr11q CN_chr12p CN_chr12q CN_chr13p CN_chr13q</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001  2.011733  1.924600  1.929162  2.123280        NA 0.9921161</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002  2.024244  1.927524  2.012254  2.068269        NA 0.9761296</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_chr14p CN_chr14q CN_chr15p CN_chr15q CN_chr16p CN_chr16q</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001        NA  1.959381        NA  2.022153  1.990165  1.939217</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002        NA  1.973934        NA  1.984526  2.085894  1.843508</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_chr17p CN_chr17q CN_chr18p CN_chr18q CN_chr19p CN_chr19q</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001  2.077699  2.052059  1.959489  2.071601        NA  2.019127</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002  2.067689  2.103271  1.986669  2.070066        NA  1.973631</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CN_chr20p CN_chr20q CN_chr21p CN_chr21q CN_chr22p CN_chr22q</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001  2.054279  1.782575        NA  2.082600        NA  2.009879</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002  1.969021  1.826693        NA  1.963497        NA  1.908816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CD117(c-kit) CD138(Syndecan-1)       CD19 CD200(OX2)       CD22</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001    0.7071068         0.7071068  0.7071068  0.7071068  0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002   -0.7071068        -0.7071068 -0.7071068 -0.7071068 -0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CD269(BCMA)       CD28        CD3 CD307e(FcRL5)       CD33</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001   0.7071068  0.7071068  0.7071068     0.7071068  0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002  -0.7071068 -0.7071068 -0.7071068    -0.7071068 -0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      CD38       CD45       CD47 CD56(NCAM)        CD7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001  0.7071068  0.7071068  0.7071068  0.7071068 -0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002 -0.7071068 -0.7071068 -0.7071068 -0.7071068  0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                CD81(TAPA-1)       CD83     GPRC5D     HLA-DR      mmIgG</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0001    0.7071068  0.7071068  0.7071068  0.7071068 -0.7071068</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> TAP-0000_C0002   -0.7071068 -0.7071068 -0.7071068 -0.7071068  0.7071068</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

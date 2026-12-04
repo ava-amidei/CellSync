@@ -146,3 +146,37 @@ cohort_qc(
 
 data.frame with columns \`sample_id\`, \`input_path\`, \`output_path\`,
 \`status\`, and \`error\`.
+
+## Examples
+
+``` r
+base <- tempfile("cellsync_")
+import_dir <- file.path(base, "01_import")
+dir.create(import_dir, recursive = TRUE)
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+saveRDS(create_sce_from_h5(h5_path = h5, verbose = FALSE),
+        file.path(import_dir, "TAP-0000.sce.rds"))
+#> Computing QC metrics...
+#> Detected VAF scale: 0-100; using VAF threshold 5 (assay units).
+#> QC metrics complete.
+res <- cohort_qc(import_dir = import_dir,
+                 out_dir = file.path(base, "02_qc"), verbose = FALSE)
+#> Computing QC metrics...
+#> Detected VAF scale: 0-100; using VAF threshold 5 (assay units).
+#> QC metrics complete.
+#> Saving QC plots...
+#> Generating QC plots...
+#> QC plots complete.
+#> Warning: Removed 755 rows containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> Warning: Removed 755 rows containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> QC plot files saved.
+#> Warning: Directory not found: /tmp/RtmpxXv4ls/cellsync_1d2d48878f32/cell_types
+#> Warning: Removed 1 row containing missing values or values outside the scale range
+#> (`geom_point()`).
+#> Warning: Protein metrics missing; skipping protein_hexbin.png.
+res[, c("sample_id", "status")]
+#>   sample_id status
+#> 1  TAP-0000  saved
+```

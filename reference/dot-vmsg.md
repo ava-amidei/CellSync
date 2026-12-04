@@ -21,10 +21,3 @@ Call \`message()\` only when \`verbose\` is TRUE.
 ## Value
 
 Invisible NULL.
-
-## Examples
-
-``` r
-.vmsg(TRUE, "hello")
-#> hello
-```

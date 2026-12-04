@@ -1,6 +1,8 @@
 # Require packages
 
-Ensure packages are installed and optionally attach them.
+Ensure packages are installed. Packages are never attached to the user's
+search path; package code calls them through \`pkg::fn()\` or the
+namespace imports.
 
 ## Usage
 
@@ -16,14 +18,8 @@ Ensure packages are installed and optionally attach them.
 
 - attach:
 
-  logical(1); whether to attach packages to the search path.
+  ignored; kept so existing calls keep working.
 
 ## Value
 
 Invisible TRUE when all packages are available.
-
-## Examples
-
-``` r
-.require_pkgs("stats")
-```

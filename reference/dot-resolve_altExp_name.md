@@ -28,14 +28,3 @@ fallback.
 
 character(1) altExp name or NULL if not found and \`error_if_missing\`
 is FALSE.
-
-## Examples
-
-``` r
-if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 2, 2)))
-  SingleCellExperiment::altExp(sce, "Protein") <- sce
-  .resolve_altExp_name(sce, c("Protein"))
-}
-#> [1] "Protein"
-```

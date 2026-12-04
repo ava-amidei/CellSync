@@ -29,11 +29,3 @@ Compute row sums by streaming through an H5 dataset in chunks.
 ## Value
 
 numeric vector of row sums (length = n_rows).
-
-## Examples
-
-``` r
-if (FALSE) { # \dontrun{
-.h5_row_sums("file.h5", "dataset", n_rows = 100)
-} # }
-```

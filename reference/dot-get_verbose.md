@@ -22,12 +22,3 @@ NULL.
 ## Value
 
 logical(1) indicating whether to emit verbose messages.
-
-## Examples
-
-``` r
-.get_verbose(NULL)
-#> [1] TRUE
-.get_verbose(TRUE)
-#> [1] TRUE
-```

@@ -29,8 +29,6 @@ rescue_recluster(
   write_plots = TRUE,
   verbose = TRUE
 )
-
-rescue_recluster_no_silhouette(...)
 ```
 
 ## Arguments
@@ -126,12 +124,20 @@ rescue_recluster_no_silhouette(...)
 
   logical(1); whether to emit progress messages.
 
-- ...:
-
-  additional arguments used by the deprecated alias
-  \`rescue_recluster_no_silhouette()\`.
-
 ## Value
 
 list like \`assign_cell_types()\` plus \`silhouette_before\`,
 \`silhouette_after\`, and \`rescued_samples\`.
+
+## Examples
+
+``` r
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+cfg <- default_cell_classification_config()
+feat <- build_features_and_seeds(sce, cfg)
+cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+rr <- rescue_recluster(cl, cfg = cfg, min_cells = 50L, write_plots = FALSE,
+                       verbose = FALSE)
+rr$rescued_samples
+#> character(0)
+```
