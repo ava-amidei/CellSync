@@ -2,7 +2,8 @@ Package: CellSync
 Type: Package
 Title: Single-Cell Genomics Analysis Utilities
 Version: 0.99.0
-Authors@R: person("Ava", "Amidei", role = c("aut", "cre"), email = "ala175@miami.edu")
+Authors@R: person("Ava", "Amidei", role = c("aut", "cre"), email = "ala175@miami.edu",
+    comment = c(ORCID = "0009-0000-2966-6218"))
 Description: Utility functions and pipelines for single-cell genomics analysis of Mission Bio data.
 License: MIT + file LICENSE
 biocViews: Software, SingleCell, DNASeq, SomaticMutation, CopyNumberVariation,
