@@ -45,3 +45,17 @@ list with output paths and summary table.
 \description{
 Summarize QC metrics, protein metrics, and tumor/reference composition for a cohort.
 }
+\examples{
+res_dir <- tempfile("results_")
+for (d in c("01_import", "02_qc", "02_cell_types")) {
+    dir.create(file.path(res_dir, d), recursive = TRUE, showWarnings = FALSE)
+    invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+              file.path(res_dir, d, "TAP-0000.rds")))
+}
+rep <- cohort_qc_report(import_dir = file.path(res_dir, "01_import"),
+                        qc_dir = file.path(res_dir, "02_qc"),
+                        celltypes_dir = file.path(res_dir, "02_cell_types"),
+                        out_dir = file.path(res_dir, "cohort_report", "01_qc"),
+                        verbose = FALSE)
+names(rep)
+}

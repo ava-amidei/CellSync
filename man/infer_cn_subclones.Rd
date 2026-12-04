@@ -183,9 +183,9 @@ too noisy (`ref_max_noise_log2`) or that have too few reference cells are skippe
 No "MIXED" labels are produced.
 }
 \examples{
-\dontrun{
-snps <- read_h5_germline_snps(h5_path, colnames(sce), rownames(altExp(sce, "CNV")))
-res <- infer_cn_subclones(sce, fit$clone_info$cell2clone, snps = snps)
-res$sample_status
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+cn <- infer_cn_subclones(som$sce, fit$clone_info$cell2clone, verbose = FALSE)
+cn$sample_status
 }

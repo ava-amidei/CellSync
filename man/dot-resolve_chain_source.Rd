@@ -27,6 +27,4 @@ character(1) path or URL to a chain file.
 Prefer `chain_url` over `chain_path`, otherwise build a UCSC URL from
 `genome_from` and `genome_to`.
 }
-\examples{
-.resolve_chain_source(chain_path = "chain.over", genome_from = "hg19", genome_to = "hg38")
-}
+\keyword{internal}

@@ -32,8 +32,4 @@ data.frame with UMAP coordinates, clusters, clonotype, and markers.
 \description{
 Build a plotting data.frame for UMAP panels
 }
-\examples{
-\dontrun{
-plot_df <- .build_umap_plot_df(sce, cfg, umap_coords, cluster_id)
-}
-}
+\keyword{internal}

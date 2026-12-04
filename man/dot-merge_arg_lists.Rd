@@ -19,6 +19,4 @@ list of merged arguments.
 \description{
 Combine a base list with override values using `modifyList()`.
 }
-\examples{
-.merge_arg_lists(list(a = 1, b = 2), list(b = 3))
-}
+\keyword{internal}

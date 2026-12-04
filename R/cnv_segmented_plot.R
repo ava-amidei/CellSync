@@ -8,9 +8,7 @@
 #' hg38 chromosome lengths
 #'
 #' @return data.frame with columns `chrom` and `length` for hg38 autosomes + chrX.
-#' @examples
-#' .hg38_chr_lengths()
-#' @export
+#' @keywords internal
 .hg38_chr_lengths <- function() {
   data.frame(
     chrom = c(
@@ -36,9 +34,7 @@
 #' @param x_chr integer vector or character vector; chromosomes to include.
 #' @param include_chrX logical(1); include chrX when TRUE.
 #' @return data.frame with chromosome lengths and cumulative offsets.
-#' @examples
-#' .build_hg38_chrom_df()
-#' @export
+#' @keywords internal
 .build_hg38_chrom_df <- function(x_chr = 1:22, include_chrX = TRUE) {
   chrom_df <- .hg38_chr_lengths()
   if (is.numeric(x_chr)) {
@@ -66,9 +62,7 @@
 #'
 #' @param chrom character vector (any length); chromosome labels like "chr1" or "X".
 #' @return integer vector with X->23 and Y->24.
-#' @examples
-#' .chrom_to_num(c("chr1", "X", "Y"))
-#' @export
+#' @keywords internal
 .chrom_to_num <- function(chrom) {
   chrom <- as.character(chrom)
   chrom <- gsub("^chr", "", chrom, ignore.case = TRUE)
@@ -84,9 +78,7 @@
 #'
 #' @param chrom_num integer or character vector; numeric chromosome codes.
 #' @return character vector like "chr1", "chrX", "chrY".
-#' @examples
-#' .chrom_num_to_chr(c(1, 23, 24))
-#' @export
+#' @keywords internal
 .chrom_num_to_chr <- function(chrom_num) {
   chrom_num <- as.character(chrom_num)
   chrom_num[chrom_num == "23"] <- "X"
@@ -129,14 +121,10 @@
 #' @details Writes PNG files to `out_dir`. Samples without matching cells or
 #'   missing CNV data are skipped with a warning.
 #' @examples
-#' \dontrun{
-#' # Requires a SingleCellExperiment with CNV altExp and DNAcopy installed.
-#' plot_sc_segmented_cnv_profile(
-#'   sce,
-#'   out_dir = "outputs/CNV/segmented_profiles",
-#'   cell_type_col = "cell_classification",
-#'   cell_type_to_plot = "tumor"
-#' )
+#' \donttest{
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' res <- plot_sc_segmented_cnv_profile(sce, out_dir = tempfile(), verbose = FALSE)
+#' res$paths
 #' }
 #' @export
 plot_sc_segmented_cnv_profile <- function(

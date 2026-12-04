@@ -191,7 +191,7 @@ add_vdj_to_coldata <- function(
   light_chain_only = FALSE,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "dplyr", "tibble", "stringr"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "dplyr", "tibble", "stringr"))
   .validate_sce(sce, "add_vdj_to_coldata")
   .validate_character_vec(vdj_altExp, "vdj_altExp")
   .validate_character_vec(vdj_assay_candidates, "vdj_assay_candidates")
@@ -426,11 +426,7 @@ add_vdj_to_coldata <- function(
 #' @param h5_path character(1); path to an H5 file.
 #' @param paths character vector; candidate dataset paths.
 #' @return The first successfully read dataset, or NULL if none exist.
-#' @examples
-#' \dontrun{
-#' .h5_read_first("file.h5", c("path1", "path2"))
-#' }
-#' @export
+#' @keywords internal
 .h5_read_first <- function(h5_path, paths) {
   for (p in paths) {
     val <- tryCatch(rhdf5::h5read(h5_path, p), error = function(e) NULL)
@@ -450,11 +446,7 @@ add_vdj_to_coldata <- function(
 #' @param n_rows integer(1); number of rows in the dataset.
 #' @param chunk_size integer(1); chunk size for streaming reads.
 #' @return numeric vector of row sums (length = n_rows).
-#' @examples
-#' \dontrun{
-#' .h5_row_sums("file.h5", "dataset", n_rows = 100)
-#' }
-#' @export
+#' @keywords internal
 .h5_row_sums <- function(h5_path, dataset, n_rows, chunk_size = 50000L) {
   sums <- numeric(n_rows)
   idx <- seq_len(n_rows)
@@ -474,11 +466,7 @@ add_vdj_to_coldata <- function(
 #' @param h5_path character(1); path to an H5 file.
 #' @param dataset character(1); dataset path within the H5 file.
 #' @return integer vector of dataset dimensions, or NA on failure.
-#' @examples
-#' \dontrun{
-#' .h5_dataset_dims("file.h5", "dataset")
-#' }
-#' @export
+#' @keywords internal
 .h5_dataset_dims <- function(h5_path, dataset) {
   h5 <- tryCatch(rhdf5::H5Fopen(h5_path, flags = "H5F_ACC_RDONLY"), error = function(e) NULL)
   if (is.null(h5)) return(NA_integer_)
@@ -505,11 +493,7 @@ add_vdj_to_coldata <- function(
 #' @param n_cols integer(1); number of columns in the dataset.
 #' @param chunk_size integer(1); chunk size for streaming reads.
 #' @return numeric vector of column sums (length = n_cols).
-#' @examples
-#' \dontrun{
-#' .h5_col_sums("file.h5", "dataset", n_cols = 100)
-#' }
-#' @export
+#' @keywords internal
 .h5_col_sums <- function(h5_path, dataset, n_cols, chunk_size = 50000L) {
   sums <- numeric(n_cols)
   for (start in seq(1L, n_cols, by = chunk_size)) {
@@ -531,11 +515,7 @@ add_vdj_to_coldata <- function(
 #' @param dna_quantile numeric(1) or NULL; DNA quantile filter (optional).
 #' @param chunk_size integer(1); chunk size for streaming reads.
 #' @return list with empty barcode indices, totals, and thresholds.
-#' @examples
-#' \dontrun{
-#' .compute_empty_barcodes_from_h5("file.h5")
-#' }
-#' @export
+#' @keywords internal
 .compute_empty_barcodes_from_h5 <- function(h5_path,
                                             protein_quantile = 0.01,
                                             dna_quantile = NULL,
@@ -655,11 +635,7 @@ add_vdj_to_coldata <- function(
 #' @param max_barcodes integer(1); maximum number of empty barcodes to keep.
 #' @param feature_reference character vector or NULL; feature IDs to subset.
 #' @return list with `background_matrix`, `empty_barcodes`, and metadata, or NULL.
-#' @examples
-#' \dontrun{
-#' .compute_empty_background_from_h5("file.h5")
-#' }
-#' @export
+#' @keywords internal
 .compute_empty_background_from_h5 <- function(h5_path,
                                               protein_quantile = 0.01,
                                               dna_quantile = NULL,
@@ -852,12 +828,12 @@ process_protein <- function(
   ...
 ) {
   normalization_method <- match.arg(normalization_method)
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix"))
   if (normalization_method == "dsb") {
     if (isTRUE(empty_from_h5)) {
-      .require_pkgs(c("rhdf5"), attach = TRUE)
+      .require_pkgs(c("rhdf5"))
     }
-    .require_pkgs(c("dsb"), attach = TRUE)
+    .require_pkgs(c("dsb"))
   }
 
   .validate_sce(sce, "process_protein")
@@ -1130,12 +1106,7 @@ process_protein <- function(
 #' @param se SummarizedExperiment; object with assays.
 #' @param candidates character vector; candidate assay names.
 #' @return character(1) first matching assay name.
-#' @examples
-#' if (requireNamespace("SummarizedExperiment", quietly = TRUE)) {
-#'   se <- SummarizedExperiment::SummarizedExperiment(assays = list(counts = matrix(1, 1, 1)))
-#'   .pick_assay(se, c("counts", "logcounts"))
-#' }
-#' @export
+#' @keywords internal
 .pick_assay <- function(se, candidates = c("dsb", "logcounts", "counts", "Protein")) {
   an <- SummarizedExperiment::assayNames(se)
   hit <- intersect(candidates, an)
@@ -1174,10 +1145,9 @@ process_protein <- function(
 #' @return Invisible list with `plot`, `umap`, `assay_used`, `markers`, `cells_used`.
 #' @details Writes a PNG file to `out_png` (optionally under `out_dir`).
 #' @examples
-#' \dontrun{
-#' # Requires uwot and a Protein altExp with assay data.
-#' plot_protein_umap_panel(sce, out_png = "protein_umap.png")
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' p <- plot_protein_umap_panel(sce, markers = c("CD138(Syndecan-1)", "CD3", "CD19"))
+#' class(p)
 #' @export
 plot_protein_umap_panel <- function(
   sce,
@@ -1202,7 +1172,7 @@ plot_protein_umap_panel <- function(
   dpi = 300,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "dplyr", "tidyr", "tibble", "ggplot2", "uwot"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "dplyr", "tidyr", "tibble", "ggplot2", "uwot"))
 
   .validate_sce(sce, "plot_protein_umap_panel")
   .validate_character_scalar(altExp_name, "altExp_name")
@@ -1361,9 +1331,10 @@ plot_protein_umap_panel <- function(
 #' @return list with `sce`, `per_cell`, `cluster_log`, `cluster_plots`,
 #'   `biology_qc_plot`, and `config`.
 #' @examples
-#' \dontrun{
-#' infer_cell_types(sce, out_dir = "cell_type_plots")
-#' }
+#' h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+#' sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
+#' res <- infer_cell_types(sce, write_plots = FALSE, verbose = FALSE)
+#' table(res$sce$cell_classification)
 #' @export
 infer_cell_types <- function(
   sce,

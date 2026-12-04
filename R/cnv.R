@@ -18,12 +18,7 @@
 #' @param denom numeric vector (length = ncol(M)); per-column denominators.
 #' @param multiply numeric(1); multiplier applied after division.
 #' @return dgCMatrix with scaled non-zero entries.
-#' @examples
-#' if (requireNamespace("Matrix", quietly = TRUE)) {
-#'   M <- Matrix::Matrix(matrix(1, 4, 3), sparse = TRUE)
-#'   .col_scale_sparse(M, denom = rep(2, ncol(M)))
-#' }
-#' @export
+#' @keywords internal
 .col_scale_sparse <- function(M, denom, multiply = 1) {
   stopifnot(inherits(M, "dgCMatrix"), length(denom) == ncol(M))
   rep_denom <- rep(denom, diff(M@p))
@@ -41,12 +36,7 @@
 #' @param M dgCMatrix; sparse matrix to scale.
 #' @param denom numeric vector (length = nrow(M)); per-row denominators.
 #' @return dgCMatrix with scaled rows.
-#' @examples
-#' if (requireNamespace("Matrix", quietly = TRUE)) {
-#'   M <- Matrix::Matrix(matrix(1, 4, 3), sparse = TRUE)
-#'   .row_scale_sparse(M, denom = rep(2, nrow(M)))
-#' }
-#' @export
+#' @keywords internal
 .row_scale_sparse <- function(M, denom) {
   stopifnot(inherits(M, "dgCMatrix"), length(denom) == nrow(M))
   inv <- 1 / denom
@@ -63,9 +53,7 @@
 #'
 #' @param x character vector (any length).
 #' @return character vector with "chr" prefix.
-#' @examples
-#' .normalize_chr_name(c("1", "chr2", "X"))
-#' @export
+#' @keywords internal
 .normalize_chr_name <- function(x) {
   if (is.null(x)) stop("x must be provided.", call. = FALSE)
   x <- as.character(x)
@@ -80,9 +68,7 @@
 #' hg38 chromosome arm boundaries
 #'
 #' @return data.frame with columns `chrom`, `arm`, `start`, and `end`.
-#' @examples
-#' .cnv_arm_boundaries_hg38()
-#' @export
+#' @keywords internal
 .cnv_arm_boundaries_hg38 <- function() {
   data.frame(
     chrom = c(
@@ -124,11 +110,7 @@
 #' @param pos numeric vector; positions (e.g., bin midpoints).
 #' @param arm_boundaries data.frame; must contain `chrom`, `arm`, `start`, `end`.
 #' @return character vector of arm labels ("p"/"q") or NA.
-#' @examples
-#' bounds <- data.frame(chrom = c("chr1", "chr1"), arm = c("p", "q"),
-#'                      start = c(1, 125e6), end = c(124e6, 249e6))
-#' .assign_cnv_bin_arms(c("chr1", "chr1"), c(1e6, 200e6), bounds)
-#' @export
+#' @keywords internal
 .assign_cnv_bin_arms <- function(chrom, pos, arm_boundaries) {
   .validate_character_vec(as.character(chrom), "chrom", allow_empty = TRUE)
   if (!is.numeric(pos)) stop("pos must be numeric.", call. = FALSE)
@@ -167,12 +149,7 @@
 #' @param arm_boundaries data.frame or NULL; custom arm boundaries.
 #' @return SummarizedExperiment with a `copy_number` assay per chromosome arm, or
 #'   NULL if required columns are missing.
-#' @examples
-#' cn <- matrix(2, nrow = 2, ncol = 2)
-#' rd <- data.frame(CHROM = c("chr1", "chr1"), START = c(1, 100), END = c(50, 150))
-#' cd <- data.frame(row.names = c("cell1", "cell2"))
-#' .compute_arm_level_cn(cn, rd, cd)
-#' @export
+#' @keywords internal
 .compute_arm_level_cn <- function(copy_number_full, rd_cnv, col_data, arm_boundaries = NULL) {
   .validate_matrixlike(copy_number_full, "copy_number_full")
   if (!is.data.frame(rd_cnv) && !inherits(rd_cnv, "DataFrame")) {
@@ -257,13 +234,19 @@
 #' @return SingleCellExperiment with updated CNV rowData.
 #' @details Adds/overwrites `new_gc_col_name` in `rowData(altExp(sce, cnv_altExp_name))`.
 #' @examples
-#' \dontrun{
-#' # Requires BSgenome and a SCE with CNV altExp rowData CHROM/START/END.
-#' sce <- add_gc_content_to_cnv(sce)
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' if (requireNamespace("BSgenome.Hsapiens.UCSC.hg38", quietly = TRUE)) {
+#'     sce <- add_gc_content_to_cnv(
+#'         sce,
+#'         bsgenome = BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
+#'         verbose = FALSE
+#'     )
+#'     summary(SummarizedExperiment::rowData(
+#'         SingleCellExperiment::altExp(sce, "CNV"))$gc_content)
 #' }
 #' @export
 add_gc_content_to_cnv <- function(sce,
-                                  bsgenome = BSgenome.Hsapiens.UCSC.hg38,
+                                  bsgenome = BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
                                   cnv_altExp_name = "CNV",
                                   rowData_chr_col = c("CHROM", "chr", "chrom"),
                                   rowData_start_col = c("START", "startPos", "start_pos"),
@@ -272,7 +255,7 @@ add_gc_content_to_cnv <- function(sce,
                                   verbose = TRUE) {
 
   .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "BSgenome.Hsapiens.UCSC.hg38",
-                  "GenomeInfoDb", "GenomicRanges", "Biostrings", "IRanges"), attach = TRUE)
+                  "GenomeInfoDb", "GenomicRanges", "Biostrings", "IRanges"))
 
   .validate_sce(sce, "add_gc_content_to_cnv")
   .validate_character_scalar(cnv_altExp_name, "cnv_altExp_name")
@@ -500,7 +483,7 @@ calculate_SC_CN_PaperMethod_Centered <- function(sce,
                                                  arm_altExp_name = "CNV_arm",
                                                  arm_boundaries = NULL,
                                                  verbose = TRUE) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats"))
 
   .validate_sce(sce, "calculate_SC_CN_PaperMethod_Centered")
   .validate_character_scalar(cnv_altExp_name, "cnv_altExp_name")

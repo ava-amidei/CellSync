@@ -19,8 +19,4 @@ the filename ends with `.gz`.
 \details{
 This function writes temporary files when `chain_src` is a URL.
 }
-\examples{
-tmp <- tempfile(fileext = ".chain")
-file.create(tmp)
-.download_chain_if_needed(tmp)
-}
+\keyword{internal}

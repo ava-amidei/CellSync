@@ -19,8 +19,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure a path is provided and exists on disk.
 }
-\examples{
-tmp <- tempfile()
-file.create(tmp)
-.validate_file_exists(tmp, "tmp")
-}
+\keyword{internal}

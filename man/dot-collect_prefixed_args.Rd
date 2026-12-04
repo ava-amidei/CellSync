@@ -17,6 +17,4 @@ list of extracted arguments with prefix removed.
 \description{
 Extract named arguments whose names start with a prefix and strip that prefix.
 }
-\examples{
-.collect_prefixed_args(list(qc_alpha = 1, beta = 2), "qc_")
-}
+\keyword{internal}

@@ -30,3 +30,14 @@ list with tables, plots, and sample order.
 \description{
 Summarize CNV burden and CNV similarity across samples.
 }
+\examples{
+base <- tempfile("cellsync_")
+cnv_dir <- file.path(base, "03_cnv")
+dir.create(cnv_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(cnv_dir, "TAP-0000.cnv.rds")))
+rep <- cohort_cnv_report(cnv_dir = cnv_dir,
+                         out_dir = file.path(base, "cohort_report", "02_cnv"),
+                         verbose = FALSE)
+names(rep)
+}

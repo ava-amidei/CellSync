@@ -32,8 +32,4 @@ list with `background_matrix`, `empty_barcodes`, and metadata, or NULL.
 \description{
 Build an empty-cell background matrix for DSB normalization.
 }
-\examples{
-\dontrun{
-.compute_empty_background_from_h5("file.h5")
-}
-}
+\keyword{internal}

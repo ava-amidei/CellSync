@@ -19,6 +19,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure `x` is a data.frame and optionally non-empty.
 }
-\examples{
-.validate_data_frame(data.frame(a = 1), "df")
-}
+\keyword{internal}

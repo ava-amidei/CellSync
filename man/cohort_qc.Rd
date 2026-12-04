@@ -93,3 +93,14 @@ data.frame with columns `sample_id`, `input_path`, `output_path`,
 \description{
 Compute QC metrics, save plots, and optionally filter low-quality cells.
 }
+\examples{
+base <- tempfile("cellsync_")
+import_dir <- file.path(base, "01_import")
+dir.create(import_dir, recursive = TRUE)
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+saveRDS(create_sce_from_h5(h5_path = h5, verbose = FALSE),
+        file.path(import_dir, "TAP-0000.sce.rds"))
+res <- cohort_qc(import_dir = import_dir,
+                 out_dir = file.path(base, "02_qc"), verbose = FALSE)
+res[, c("sample_id", "status")]
+}

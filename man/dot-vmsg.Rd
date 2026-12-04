@@ -17,6 +17,4 @@ Invisible NULL.
 \description{
 Call `message()` only when `verbose` is TRUE.
 }
-\examples{
-.vmsg(TRUE, "hello")
-}
+\keyword{internal}

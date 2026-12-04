@@ -59,10 +59,9 @@
 #'   and (when clone assignments are present in colData) clone concentration statistics.
 #'   Returns an empty data.frame when nothing qualifies.
 #' @examples
-#' \dontrun{
-#' del <- call_deep_deletions(sce)
-#' subset(del, evidence == "strong")
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' del <- call_deep_deletions(sce, verbose = FALSE)
+#' nrow(del)
 #' @export
 call_deep_deletions <- function(sce,
                                 cnv_altExp_name = "CNV",
@@ -78,7 +77,7 @@ call_deep_deletions <- function(sce,
                                 min_tumor_cells = 20L,
                                 min_reference_cells = 10L,
                                 verbose = TRUE) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment"))
   .validate_sce(sce, "call_deep_deletions")
   .validate_numeric_scalar(absent_threshold, "absent_threshold", min = 0, max = 1)
   .validate_numeric_scalar(reference_max_dropout, "reference_max_dropout", min = 0, max = 1)

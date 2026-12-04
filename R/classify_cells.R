@@ -385,12 +385,7 @@ coerce_vec_from_meta <- function(meta, candidates) {
 #'
 #' @param sce SingleCellExperiment.
 #' @return SingleCellExperiment with normalized cell names.
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-#'   .normalize_sce_cellnames(sce)
-#' }
-#' @export
+#' @keywords internal
 .normalize_sce_cellnames <- function(sce) {
   .validate_sce(sce, ".normalize_sce_cellnames")
   if (is.null(colnames(sce)) || !length(colnames(sce))) {
@@ -1028,10 +1023,10 @@ compute_umap_from_vaf <- function(sce, cells, cfg, sample_id = NULL, verbose = T
 #' @param resolution numeric(1); Leiden resolution parameter.
 #' @return integer vector of cluster assignments (length = nrow(coords)).
 #' @examples
-#' \dontrun{
-#' coords <- matrix(rnorm(40), ncol = 2)
-#' cluster_using_leiden(coords, k = 5, resolution = 0.5)
-#' }
+#' set.seed(1)
+#' coords <- rbind(matrix(rnorm(100), ncol = 2),
+#'                 matrix(rnorm(100, mean = 6), ncol = 2))
+#' table(cluster_using_leiden(coords, k = 10, resolution = 0.5))
 #' @export
 cluster_using_leiden <- function(coords, k = 30, resolution = 0.5) {
   if (!requireNamespace("igraph", quietly = TRUE)) stop("Please install 'igraph'")
@@ -1235,9 +1230,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param sample_vec character vector; sample IDs per cell.
 #' @param cluster_id integer vector; cluster IDs per cell.
 #' @return character vector of keys like "sample_k01".
-#' @examples
-#' .make_cluster_key(c("S1", "S1"), c(1, 2))
-#' @export
+#' @keywords internal
 .make_cluster_key <- function(sample_vec, cluster_id) {
   ifelse(is.na(cluster_id), NA_character_, sprintf("%s_k%02d", sample_vec, as.integer(cluster_id)))
 }
@@ -1250,9 +1243,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param cluster_ids integer vector; original cluster IDs.
 #' @param cluster_id_map named vector; names are old IDs, values are new IDs.
 #' @return integer vector of remapped cluster IDs.
-#' @examples
-#' .remap_cluster_ids_simple(c(1, 2), c("1" = 10, "2" = 20))
-#' @export
+#' @keywords internal
 .remap_cluster_ids_simple <- function(cluster_ids, cluster_id_map) {
   if (is.null(cluster_id_map)) return(cluster_ids)
   if (is.data.frame(cluster_id_map)) {
@@ -1282,9 +1273,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param sample_vec character vector; sample IDs per cell.
 #' @param cluster_id_map named vector or named list of vectors by sample.
 #' @return integer vector of remapped cluster IDs.
-#' @examples
-#' .remap_cluster_ids(c(1, 2), c("S1", "S1"), list(S1 = c("1" = 3, "2" = 4)))
-#' @export
+#' @keywords internal
 .remap_cluster_ids <- function(cluster_ids, sample_vec, cluster_id_map) {
   if (is.null(cluster_id_map)) return(cluster_ids)
   if (is.list(cluster_id_map) && !is.data.frame(cluster_id_map)) {
@@ -1310,9 +1299,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param umap_coords matrix or data.frame; must contain UMAP1/UMAP2 or at least 2 columns.
 #' @param cells character vector or NULL; cell identifiers when not provided in `umap_coords`.
 #' @return data.frame with columns `cell`, `UMAP1`, `UMAP2`.
-#' @examples
-#' .coerce_umap_coords_df(matrix(rnorm(4), ncol = 2), cells = c("c1", "c2"))
-#' @export
+#' @keywords internal
 .coerce_umap_coords_df <- function(umap_coords, cells = NULL) {
   if (is.null(umap_coords)) stop("umap_coords must be provided.", call. = FALSE)
   if (is.data.frame(umap_coords)) {
@@ -1358,9 +1345,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param clusters integer vector or data.frame with `cell` and `cluster_id`.
 #' @param cells character vector or NULL; expected cell order.
 #' @return named integer vector of cluster IDs.
-#' @examples
-#' .coerce_cluster_ids_vec(c(1, 2), cells = c("c1", "c2"))
-#' @export
+#' @keywords internal
 .coerce_cluster_ids_vec <- function(clusters, cells = NULL) {
   if (is.null(clusters)) stop("clusters must be provided.", call. = FALSE)
   if (is.data.frame(clusters)) {
@@ -1405,12 +1390,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param umap_coords list, matrix, or data.frame; UMAP coordinates.
 #' @param feat data.frame; must include `cell` and `sample` columns.
 #' @return list of coordinate matrices keyed by sample.
-#' @examples
-#' feat <- data.frame(cell = c("c1", "c2"), sample = c("S1", "S1"))
-#' umap <- matrix(rnorm(4), ncol = 2)
-#' rownames(umap) <- c("c1", "c2")
-#' .umap_list_from_input(umap, feat)
-#' @export
+#' @keywords internal
 .umap_list_from_input <- function(umap_coords, feat) {
   if (!is.list(feat) && !is.data.frame(feat)) stop("feat must be a data.frame.", call. = FALSE)
   if (!all(c("cell","sample") %in% colnames(feat))) stop("feat must include cell and sample columns.", call. = FALSE)
@@ -1463,10 +1443,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param clusters list, vector, or data.frame of cluster IDs.
 #' @param feat data.frame; must include `cell` and `sample` columns.
 #' @return list of integer vectors keyed by sample.
-#' @examples
-#' feat <- data.frame(cell = c("c1", "c2"), sample = c("S1", "S1"))
-#' .cluster_list_from_input(c(1, 2), feat)
-#' @export
+#' @keywords internal
 .cluster_list_from_input <- function(clusters, feat) {
   if (!is.list(feat) && !is.data.frame(feat)) stop("feat must be a data.frame.", call. = FALSE)
   if (!all(c("cell","sample") %in% colnames(feat))) stop("feat must include cell and sample columns.", call. = FALSE)
@@ -1513,9 +1490,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param clonotype character vector; clonotype IDs.
 #' @param sample character vector; sample IDs.
 #' @return factor with levels "Primary clonotype", "Other clonotype", "No clonotype".
-#' @examples
-#' .make_clonotype_group(c("A", NA), c("S1", "S1"))
-#' @export
+#' @keywords internal
 .make_clonotype_group <- function(clonotype, sample) {
   if (length(clonotype) != length(sample)) stop("clonotype/sample length mismatch.", call. = FALSE)
   out <- rep("No clonotype", length(clonotype))
@@ -1546,11 +1521,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param feat data.frame or NULL; output of `build_features_and_seeds()`.
 #' @param marker_zscore logical(1); z-score marker expression per marker.
 #' @return data.frame with UMAP coordinates, clusters, clonotype, and markers.
-#' @examples
-#' \dontrun{
-#' plot_df <- .build_umap_plot_df(sce, cfg, umap_coords, cluster_id)
-#' }
-#' @export
+#' @keywords internal
 .build_umap_plot_df <- function(sce, cfg, umap_coords, cluster_id, feat = NULL, marker_zscore = FALSE) {
   .validate_sce(sce, ".build_umap_plot_df")
   if (!is.list(cfg)) stop("cfg must be a list.", call. = FALSE)
@@ -1623,22 +1594,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param point_size numeric(1); point size for UMAP plots.
 #' @param clonotype_title character(1); title for the clonotype UMAP panel.
 #' @return list of ggplot objects.
-#' @examples
-#' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   df <- data.frame(
-#'     UMAP1 = rnorm(4),
-#'     UMAP2 = rnorm(4),
-#'     sample = "S1",
-#'     cluster_id = factor(1),
-#'     CD38 = runif(4),
-#'     CD138 = runif(4),
-#'     CD3 = runif(4),
-#'     CD7 = runif(4),
-#'     clonotype_group = factor("No clonotype")
-#'   )
-#'   .make_umap_plots(df)
-#' }
-#' @export
+#' @keywords internal
 .make_umap_plots <- function(
   df,
   include_final = FALSE,
@@ -1847,11 +1803,7 @@ cluster_from_coords <- function(coords, cfg) {
 #' @param height numeric(1) or NULL; height in inches.
 #' @param dpi integer(1); plot DPI.
 #' @return character(1) path to the saved panel.
-#' @examples
-#' \dontrun{
-#' .save_umap_panel(plots, cfg, path = "umap_panel.png")
-#' }
-#' @export
+#' @keywords internal
 .save_umap_panel <- function(plots, cfg, path, include_final = FALSE, panel_annotation = NULL, width = NULL, height = NULL, dpi = 300) {
   if (is.null(plots) || !length(plots)) return(NULL)
   if (!requireNamespace("patchwork", quietly = TRUE)) {
@@ -2375,9 +2327,11 @@ vaf_pca_embedding <- function(sce, cells, cfg = default_cell_classification_conf
 #' @return list with `sce`, `per_cell` data.frame, `info` data.frame, and
 #'   `plot_paths` (character vector of saved plots).
 #' @examples
-#' \dontrun{
-#' cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE)
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' cfg <- default_cell_classification_config()
+#' feat <- build_features_and_seeds(sce, cfg)
+#' cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+#' table(cl$per_cell$final_label)
 #' @export
 cluster_and_label <- function(
   sce,
@@ -3109,11 +3063,7 @@ if (isTRUE(write_plots) && length(plot_data) && isTRUE(cfg$qc_embedding_panel)) 
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with `sce`, `per_cell`, `cluster_log`, `cluster_plots`,
 #'   `biology_qc_plot`, and `config`.
-#' @examples
-#' \dontrun{
-#' res <- .finalize_cell_classification(sce, feat, per_cell, cfg = cfg)
-#' }
-#' @export
+#' @keywords internal
 .finalize_cell_classification <- function(
   sce,
   feat,
@@ -3346,7 +3296,7 @@ if (isTRUE(write_plots) && length(plot_data) && isTRUE(cfg$qc_embedding_panel)) 
 #' }
 #' @export
 classify_cells_simple <- function(sce, cfg = NULL, write_plots = TRUE, out_dir = NULL, verbose = TRUE, ...) {
-  .require_pkgs(c("SingleCellExperiment", "Matrix", "dplyr", "stringr", "matrixStats", "ggplot2", "patchwork", "cluster"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "Matrix", "dplyr", "stringr", "matrixStats", "ggplot2", "patchwork", "cluster"))
   .require_pkgs(c("uwot"), attach = FALSE)
 
   .validate_sce(sce, "classify_cells_simple")
@@ -3503,7 +3453,7 @@ visualize_cell_types <- function(
   verbose = TRUE,
   ...
 ) {
-  .require_pkgs(c("SingleCellExperiment", "Matrix", "dplyr", "stringr", "matrixStats", "ggplot2", "cluster"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "Matrix", "dplyr", "stringr", "matrixStats", "ggplot2", "cluster"))
   .require_pkgs(c("uwot"), attach = FALSE)
 
   .validate_sce(sce, "visualize_cell_types")
@@ -3780,9 +3730,7 @@ visualize_cell_types <- function(
 #' @param sample_vec character vector; sample IDs per cell.
 #' @param cluster_key character vector or NULL; precomputed keys.
 #' @return logical vector indicating selected cells.
-#' @examples
-#' .select_clusters_for_label(c(1, 2), c(1, 2), c("S1", "S1"))
-#' @export
+#' @keywords internal
 .select_clusters_for_label <- function(sel, cluster_id, sample_vec, cluster_key = NULL) {
   if (is.null(sel)) return(rep(FALSE, length(cluster_id)))
   if (is.list(sel) && !is.data.frame(sel)) {
@@ -3815,10 +3763,7 @@ visualize_cell_types <- function(
 #' @param cluster_id integer vector; cluster IDs per cell.
 #' @param sample_vec character vector; sample IDs per cell.
 #' @return character vector of labels ("tumor", "reference", "ambiguous", or NA).
-#' @examples
-#' spec <- list(tumor_clusters = c(1), reference_clusters = c(2))
-#' .resolve_manual_assignments(spec, c(1, 2), c("S1", "S1"))
-#' @export
+#' @keywords internal
 .resolve_manual_assignments <- function(assignment_spec, cluster_id, sample_vec) {
   if (is.null(assignment_spec) || !is.list(assignment_spec)) {
     stop("assignment_spec must be provided as a list for manual assignment.", call. = FALSE)
@@ -3902,10 +3847,12 @@ visualize_cell_types <- function(
 #' @return list with `sce`, `per_cell`, `cluster_log`, `cluster_plots`,
 #'   `biology_qc_plot`, and `config`.
 #' @examples
-#' \dontrun{
-#' assign_cell_types(sce, umap_coords, clusters, assignment_mode = "manual",
-#'                   assignment_spec = list(tumor_clusters = c(1), reference_clusters = c(2)))
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' vis <- visualize_cell_types(sce, write_plots = FALSE, verbose = FALSE)
+#' res <- assign_cell_types(sce, vis$umap, vis$clusters,
+#'                          assignment_mode = "automatic", write_plots = FALSE,
+#'                          save_panel = FALSE, verbose = FALSE)
+#' table(res$sce$cell_classification)
 #' @export
 assign_cell_types <- function(
   sce,
@@ -3936,7 +3883,7 @@ assign_cell_types <- function(
   verbose = TRUE,
   ...
 ) {
-  .require_pkgs(c("SingleCellExperiment", "Matrix", "dplyr", "stringr", "matrixStats", "ggplot2", "patchwork", "cluster"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "Matrix", "dplyr", "stringr", "matrixStats", "ggplot2", "patchwork", "cluster"))
   .require_pkgs(c("uwot"), attach = FALSE)
 
   .validate_sce(sce, "assign_cell_types")
@@ -4290,6 +4237,15 @@ assign_cell_types <- function(
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with `sce`, `umap`, `clusters`, `plots`, `panel_path`,
 #'   `silhouette_before`, and `rescued_samples`.
+#' @examples
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' cfg <- default_cell_classification_config()
+#' feat <- build_features_and_seeds(sce, cfg)
+#' cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+#' vis <- rescue_recluster_visualize(cl, cfg = cfg, min_cells = 50L,
+#'                                   force_samples = "TAP-0000",
+#'                                   save_panel = FALSE, verbose = FALSE)
+#' vis$rescued_samples
 #' @export
 rescue_recluster_visualize <- function(
   clustered,
@@ -4666,6 +4622,17 @@ rescue_recluster_visualize <- function(
 #' @param ... additional configuration overrides.
 #' @return list like `assign_cell_types()` plus `silhouette_before`,
 #'   `silhouette_after`, and `rescued_samples`.
+#' @examples
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' cfg <- default_cell_classification_config()
+#' feat <- build_features_and_seeds(sce, cfg)
+#' cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+#' vis <- rescue_recluster_visualize(cl, cfg = cfg, min_cells = 50L,
+#'                                   force_samples = "TAP-0000",
+#'                                   save_panel = FALSE, verbose = FALSE)
+#' res <- rescue_recluster_assign(cl, vis, cfg = cfg, write_plots = FALSE,
+#'                                save_panel = FALSE, verbose = FALSE)
+#' table(res$sce$cell_classification)
 #' @export
 rescue_recluster_assign <- function(
   clustered,
@@ -4842,10 +4809,16 @@ rescue_recluster_assign <- function(
 #'   tumor-seed count required by VDJ sparsity correction.
 #' @param write_plots logical(1); whether to write QC plots.
 #' @param verbose logical(1); whether to emit progress messages.
-#' @param ... additional arguments used by the deprecated alias
-#'   `rescue_recluster_no_silhouette()`.
 #' @return list like `assign_cell_types()` plus `silhouette_before`,
 #'   `silhouette_after`, and `rescued_samples`.
+#' @examples
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' cfg <- default_cell_classification_config()
+#' feat <- build_features_and_seeds(sce, cfg)
+#' cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+#' rr <- rescue_recluster(cl, cfg = cfg, min_cells = 50L, write_plots = FALSE,
+#'                        verbose = FALSE)
+#' rr$rescued_samples
 #' @export
 rescue_recluster <- function(
   clustered,
@@ -4911,11 +4884,4 @@ rescue_recluster <- function(
     write_plots = write_plots,
     verbose = verbose
   )
-}
-
-#' @rdname rescue_recluster
-#' @export
-rescue_recluster_no_silhouette <- function(...) {
-  .Deprecated("rescue_recluster")
-  rescue_recluster(...)
 }

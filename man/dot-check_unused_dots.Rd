@@ -19,6 +19,4 @@ Invisible NULL.
 \description{
 Emit a warning if `dots` contains names that do not match any prefix.
 }
-\examples{
-.check_unused_dots(list(foo = 1, bar = 2), prefixes = "foo_", fn_name = "demo")
-}
+\keyword{internal}

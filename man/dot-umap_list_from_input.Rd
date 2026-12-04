@@ -17,9 +17,4 @@ list of coordinate matrices keyed by sample.
 \description{
 Split UMAP coordinates by sample
 }
-\examples{
-feat <- data.frame(cell = c("c1", "c2"), sample = c("S1", "S1"))
-umap <- matrix(rnorm(4), ncol = 2)
-rownames(umap) <- c("c1", "c2")
-.umap_list_from_input(umap, feat)
-}
+\keyword{internal}

@@ -17,6 +17,4 @@ character vector of keys like "sample_k01".
 \description{
 Build sample-specific cluster keys
 }
-\examples{
-.make_cluster_key(c("S1", "S1"), c(1, 2))
-}
+\keyword{internal}

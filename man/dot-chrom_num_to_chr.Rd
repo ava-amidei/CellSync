@@ -15,6 +15,4 @@ character vector like "chr1", "chrX", "chrY".
 \description{
 Convert numeric chromosome codes to labels
 }
-\examples{
-.chrom_num_to_chr(c(1, 23, 24))
-}
+\keyword{internal}

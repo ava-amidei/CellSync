@@ -17,6 +17,4 @@ list with elements `args` (extracted list) and `remaining` (unmatched list).
 \description{
 Split `dots` into prefixed arguments and remaining arguments.
 }
-\examples{
-.extract_prefixed_args(list(qc_alpha = 1, beta = 2), "qc_")
-}
+\keyword{internal}

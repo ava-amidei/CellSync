@@ -80,13 +80,9 @@ Writes PNG files to `out_dir`. Samples without matching cells or
   missing CNV data are skipped with a warning.
 }
 \examples{
-\dontrun{
-# Requires a SingleCellExperiment with CNV altExp and DNAcopy installed.
-plot_sc_segmented_cnv_profile(
-  sce,
-  out_dir = "outputs/CNV/segmented_profiles",
-  cell_type_col = "cell_classification",
-  cell_type_to_plot = "tumor"
-)
+\donttest{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+res <- plot_sc_segmented_cnv_profile(sce, out_dir = tempfile(), verbose = FALSE)
+res$paths
 }
 }

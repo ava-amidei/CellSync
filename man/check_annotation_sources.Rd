@@ -28,7 +28,6 @@ many variants each one actually annotates, so a weak filter is visible rather th
 silently ineffective.
 }
 \examples{
-\dontrun{
-check_annotation_sources(sce)
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+check_annotation_sources(sce, verbose = FALSE)
 }

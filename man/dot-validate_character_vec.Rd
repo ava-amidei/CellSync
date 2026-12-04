@@ -21,6 +21,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure a character vector, optionally allowing NULL or empty vectors.
 }
-\examples{
-.validate_character_vec(c("a", "b"), "chars")
-}
+\keyword{internal}

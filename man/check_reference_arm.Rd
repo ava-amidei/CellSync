@@ -90,8 +90,6 @@ dominant clone and truncal gains/losses disappear.
 What does not run: somatic calling and LOH.
 }
 \examples{
-\dontrun{
-qc <- check_reference_arm(sce)
-subset(qc, status != "ok")
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+check_reference_arm(sce, warn = FALSE, verbose = FALSE)
 }

@@ -68,3 +68,14 @@ data.frame with columns `sample_id`, `input_path`, `output_path`,
 \description{
 Classify somatic variants for each sample and save the full result list.
 }
+\examples{
+base <- tempfile("cellsync_")
+cnv_dir <- file.path(base, "03_cnv")
+dir.create(cnv_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(cnv_dir, "TAP-0000.cnv.rds")))
+res <- cohort_somatic(cnv_dir = cnv_dir,
+                      out_dir = file.path(base, "04_somatic"),
+                      verbose = FALSE)
+res[, c("sample_id", "status")]
+}

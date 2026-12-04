@@ -33,3 +33,16 @@ list with `per_sample_paths`, `combined_path`, and `combined_table`.
 Build clone feature tables for every `.clones.rds` file in a cohort directory.
 Writes one CSV per sample and a combined CSV across all samples.
 }
+\examples{
+res_dir <- tempfile("results_")
+dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+               out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
+              out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
+tab <- cohort_clone_feature_table(clones_dir = file.path(res_dir, "05_clones"),
+                                  verbose = FALSE)
+head(tab$combined_table)
+}

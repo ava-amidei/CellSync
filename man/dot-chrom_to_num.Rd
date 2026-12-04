@@ -15,6 +15,4 @@ integer vector with X->23 and Y->24.
 \description{
 Convert chromosome labels to numeric codes
 }
-\examples{
-.chrom_to_num(c("chr1", "X", "Y"))
-}
+\keyword{internal}

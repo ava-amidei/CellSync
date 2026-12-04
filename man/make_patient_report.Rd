@@ -50,7 +50,10 @@ the updated SCE). It does not render the PDF report; use
 `render_patient_report()` with the returned outputs.
 }
 \examples{
-\dontrun{
-make_patient_report(h5_dir = "path/to/data", out_dir = "patient_report")
+\donttest{
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+res <- make_patient_report(h5_dir = h5, out_dir = tempfile(), run_cnv = FALSE,
+                           run_basic_annotation = FALSE, verbose = FALSE)
+names(res)
 }
 }

@@ -48,3 +48,18 @@ data.frame with columns `sample_id`, `input_path`, `output_path`,
 \description{
 Run `assign_cell_types()` for each sample using saved visualization outputs.
 }
+\examples{
+\donttest{
+base <- tempfile("cellsync_")
+qc_dir <- file.path(base, "02_qc")
+vis_dir <- file.path(base, "02_cell_types_visualization")
+dir.create(qc_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(qc_dir, "TAP-0000.qc.rds")))
+cohort_visualize_cell_types(qc_dir = qc_dir, out_dir = vis_dir, verbose = FALSE)
+res <- cohort_assign_cell_types(vis_dir = vis_dir,
+                                out_dir = file.path(base, "02_cell_types"),
+                                verbose = FALSE)
+res[, c("sample_id", "status")]
+}
+}

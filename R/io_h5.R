@@ -115,7 +115,7 @@ create_sce_from_h5 <- function(
   qc_args                    = list(),
   ...
 ) {
-  .require_pkgs(c("rhdf5", "SingleCellExperiment", "SummarizedExperiment", "S4Vectors"), attach = TRUE)
+  .require_pkgs(c("rhdf5", "SingleCellExperiment", "SummarizedExperiment", "S4Vectors"))
 
   .validate_numeric_scalar(genotype_quality_threshold, "genotype_quality_threshold", min = 0)
   .validate_numeric_scalar(read_depth_threshold, "read_depth_threshold", min = 0)
@@ -351,6 +351,11 @@ create_sce_from_h5 <- function(
         START = rhdf5::h5read(h5_obj, "/assays/dna_read_counts/ca/start_pos"),
         END   = rhdf5::h5read(h5_obj, "/assays/dna_read_counts/ca/end_pos")
       )
+      cnv_ids <- tryCatch(as.character(rhdf5::h5read(h5_obj, "/assays/dna_read_counts/ca/id")),
+                          error = function(e) NULL)
+      if (length(cnv_ids) == nrow(cnv_rowData) && !anyDuplicated(cnv_ids)) {
+        rownames(cnv_rowData) <- cnv_ids
+      }
 
       SingleCellExperiment::altExp(sce, "CNV") <- SummarizedExperiment::SummarizedExperiment(
         assays  = list(read_counts = cnv_counts),

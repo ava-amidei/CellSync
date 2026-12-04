@@ -20,9 +20,4 @@ character(1) assay name or NULL if not found and `error_if_missing` is FALSE.
 Match a list of candidate assay names against a `SummarizedExperiment`,
 using case-insensitive comparison as a fallback.
 }
-\examples{
-if (requireNamespace("SummarizedExperiment", quietly = TRUE)) {
-  se <- SummarizedExperiment::SummarizedExperiment(assays = list(A = matrix(1, 2, 2)))
-  .resolve_assay_name(se, c("A", "B"))
-}
-}
+\keyword{internal}

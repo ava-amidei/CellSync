@@ -51,9 +51,9 @@ available, SNP rows already in `sce` are used when they carry an amplicon id; ot
 evidence is available, so LOH cannot be tested.
 }
 \examples{
-\dontrun{
-fit <- infer_clones(sce)
-fit <- add_cn_subclones(fit)
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+fit <- add_cn_subclones(fit, verbose = FALSE)
 fit$clone_info$cn_subclones$sample_status
-}
 }

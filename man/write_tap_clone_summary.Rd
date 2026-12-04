@@ -77,3 +77,11 @@ LOH labels, focal copy number for key genes, chromosome-arm copy number
 (chr1-22 p/q), and normalized protein expression per clone
 (z-scored by default).
 }
+\examples{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+out <- write_tap_clone_summary(clone_res = fit, out_dir = tempfile(),
+                               verbose = FALSE)
+out
+}

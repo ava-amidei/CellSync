@@ -43,8 +43,4 @@ list with `sce`, `per_cell`, `cluster_log`, `cluster_plots`,
 \description{
 Add labels to colData and generate optional QC plots.
 }
-\examples{
-\dontrun{
-res <- .finalize_cell_classification(sce, feat, per_cell, cfg = cfg)
-}
-}
+\keyword{internal}

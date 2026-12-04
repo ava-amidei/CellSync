@@ -12,13 +12,7 @@
 #' @param sce SingleCellExperiment; object with `reducedDim("UMAP")` or colData
 #'   columns `UMAP1/UMAP2`, `UMAP_1/UMAP_2`, or `umap*` variants.
 #' @return data.frame with columns `UMAP_1` and `UMAP_2`, or NULL if not found.
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 2, 2)))
-#'   SingleCellExperiment::reducedDim(sce, "UMAP") <- matrix(c(0, 1, 1, 0), ncol = 2)
-#'   .get_umap_coords(sce)
-#' }
-#' @export
+#' @keywords internal
 .get_umap_coords <- function(sce) {
   .validate_sce(sce, ".get_umap_coords", allow_empty = TRUE)
   rd_names <- SingleCellExperiment::reducedDimNames(sce)
@@ -116,7 +110,7 @@ qc_compute <- function(
   ngt_assay = c("NGT", "ngt"),
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors", "matrixStats"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors", "matrixStats"))
 
   .validate_sce(sce, "qc_compute")
   .validate_numeric_scalar(DP_THRESH, "DP_THRESH", min = 0)
@@ -421,7 +415,7 @@ qc_plots <- function(
   CELL_CALL_RATE_THRESH = 0.05,
   verbose = TRUE
 ) {
-  .require_pkgs(c("ggplot2"), attach = TRUE)
+  .require_pkgs(c("ggplot2"))
 
   .validate_sce(sce, "qc_plots")
   .validate_numeric_scalar(DP_THRESH, "DP_THRESH", min = 0)
@@ -1011,7 +1005,7 @@ qc_plot <- function(
   plot_mode = c("all", "summary"),
   verbose = TRUE
 ) {
-  .require_pkgs(c("ggplot2"), attach = TRUE)
+  .require_pkgs(c("ggplot2"))
   .validate_sce(sce, "qc_plot")
   .validate_character_scalar(out_dir, "out_dir")
   .validate_character_scalar(prefix, "prefix", allow_empty = TRUE)

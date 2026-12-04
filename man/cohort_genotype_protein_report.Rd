@@ -48,3 +48,16 @@ list with association table and plot paths.
 \description{
 Compute variant/clone associations with protein markers across a cohort.
 }
+\examples{
+res_dir <- tempfile("results_")
+dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+               out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+rep <- cohort_genotype_protein_report(
+    somatic_dir = file.path(res_dir, "04_somatic"),
+    out_dir = file.path(res_dir, "cohort_report", "03_geno_protein"),
+    verbose = FALSE)
+names(rep)
+}

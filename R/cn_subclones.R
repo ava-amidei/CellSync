@@ -92,11 +92,11 @@
 #'   examined, with all statistics and pass/fail flags), `reference_calibration`, `sample_status`
 #'   (whether splitting ran, why not, noise, het SNP count, clone counts before/after) and `parameters`.
 #' @examples
-#' \dontrun{
-#' snps <- read_h5_germline_snps(h5_path, colnames(sce), rownames(altExp(sce, "CNV")))
-#' res <- infer_cn_subclones(sce, fit$clone_info$cell2clone, snps = snps)
-#' res$sample_status
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+#' cn <- infer_cn_subclones(som$sce, fit$clone_info$cell2clone, verbose = FALSE)
+#' cn$sample_status
 #' @export
 infer_cn_subclones <- function(
   sce,
@@ -167,7 +167,9 @@ infer_cn_subclones <- function(
   chr_col <- intersect(c("CHROM", "chr", "chrom"), colnames(rd))[1]
   start_col <- intersect(c("START", "start", "startPos"), colnames(rd))[1]
   end_col <- intersect(c("END", "end", "endPos"), colnames(rd))[1]
-  amp <- data.frame(id = rownames(cnv), chrom = as.character(rd[[chr_col]]),
+  amp_ids <- rownames(cnv)
+  if (is.null(amp_ids)) amp_ids <- paste0("amplicon_", seq_len(nrow(cnv)))
+  amp <- data.frame(id = amp_ids, chrom = as.character(rd[[chr_col]]),
                     start = as.numeric(rd[[start_col]]), end = as.numeric(rd[[end_col]]))
   keep_amp <- amp$chrom %in% chromosomes & is.finite(amp$start)
   ord <- which(keep_amp)[order(match(amp$chrom[keep_amp], chromosomes), amp$start[keep_amp])]
@@ -385,9 +387,11 @@ infer_cn_subclones <- function(
 #' @param bulk_af_range numeric(2); pseudo-bulk VAF (0-1) range for candidates.
 #' @return list(vaf, dp, amplicon, id); `vaf`/`dp` are SNP x cell matrices (VAF 0-1).
 #' @examples
-#' \dontrun{
-#' snps <- read_h5_germline_snps("sample.dna+protein.h5", colnames(sce), rownames(altExp(sce, "CNV")))
-#' }
+#' h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+#' amplicons <- as.character(rhdf5::h5read(h5, "/assays/dna_read_counts/ca/id"))
+#' barcodes <- as.character(rhdf5::h5read(h5, "/assays/dna_variants/ra/barcode"))
+#' snps <- read_h5_germline_snps(h5, barcodes, amplicons, bulk_af_range = c(0, 1))
+#' str(snps, max.level = 1)
 #' @export
 read_h5_germline_snps <- function(h5_path, barcodes, amplicons, bulk_af_range = c(0.05, 0.95)) {
   if (!requireNamespace("rhdf5", quietly = TRUE)) stop("rhdf5 is required.", call. = FALSE)
@@ -445,11 +449,11 @@ read_h5_germline_snps <- function(h5_path, barcodes, amplicons, bulk_af_range = 
 #'   If the CNV altExp is missing, the result is returned with `cell2clone_snv` added and
 #'   `cn_subclones$sample_status$cn_splitting = "not run"`.
 #' @examples
-#' \dontrun{
-#' fit <- infer_clones(sce)
-#' fit <- add_cn_subclones(fit)
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+#' fit <- add_cn_subclones(fit, verbose = FALSE)
 #' fit$clone_info$cn_subclones$sample_status
-#' }
 #' @export
 add_cn_subclones <- function(clone_res, h5_path = NULL, snps = NULL, cnv_altExp = "CNV", verbose = TRUE, ...) {
   if (!is.list(clone_res) || is.null(clone_res$sce) || is.null(clone_res$clone_info$cell2clone)) {

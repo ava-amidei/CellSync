@@ -17,6 +17,4 @@ logical(1) indicating whether any symbol is in the panel.
 \description{
 Test panel membership
 }
-\examples{
-.in_panel("TP53", c("TP53", "RB1"))
-}
+\keyword{internal}

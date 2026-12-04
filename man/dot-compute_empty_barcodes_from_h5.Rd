@@ -26,8 +26,4 @@ list with empty barcode indices, totals, and thresholds.
 \description{
 Determine empty barcodes based on protein (and optional DNA) quantiles.
 }
-\examples{
-\dontrun{
-.compute_empty_barcodes_from_h5("file.h5")
-}
-}
+\keyword{internal}

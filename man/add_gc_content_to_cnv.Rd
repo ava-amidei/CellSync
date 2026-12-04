@@ -6,7 +6,7 @@
 \usage{
 add_gc_content_to_cnv(
   sce,
-  bsgenome = BSgenome.Hsapiens.UCSC.hg38,
+  bsgenome = BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
   cnv_altExp_name = "CNV",
   rowData_chr_col = c("CHROM", "chr", "chrom"),
   rowData_start_col = c("START", "startPos", "start_pos"),
@@ -43,8 +43,14 @@ Compute GC content for CNV bins and store it in `rowData` of a CNV altExp.
 Adds/overwrites `new_gc_col_name` in `rowData(altExp(sce, cnv_altExp_name))`.
 }
 \examples{
-\dontrun{
-# Requires BSgenome and a SCE with CNV altExp rowData CHROM/START/END.
-sce <- add_gc_content_to_cnv(sce)
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+if (requireNamespace("BSgenome.Hsapiens.UCSC.hg38", quietly = TRUE)) {
+    sce <- add_gc_content_to_cnv(
+        sce,
+        bsgenome = BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
+        verbose = FALSE
+    )
+    summary(SummarizedExperiment::rowData(
+        SingleCellExperiment::altExp(sce, "CNV"))$gc_content)
 }
 }

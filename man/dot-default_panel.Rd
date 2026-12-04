@@ -12,6 +12,4 @@ character vector of gene symbols.
 \description{
 Default somatic gene panel
 }
-\examples{
-head(.default_panel(), 3)
-}
+\keyword{internal}

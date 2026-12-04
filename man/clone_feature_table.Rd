@@ -71,3 +71,10 @@ Build a per-clone table with clone fractions, mutation labels, CNV values, and
 protein marker summaries. Designed to run after `infer_clones()` on a single
 sample or on per-sample results produced by `cohort_clones()`.
 }
+\examples{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+feat <- clone_feature_table(clone_res = fit, verbose = FALSE)
+head(feat)
+}

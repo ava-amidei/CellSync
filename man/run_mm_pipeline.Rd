@@ -127,7 +127,11 @@ Writes outputs under `out_dir` and may modify `sce` by adding assays,
   rowData/colData fields, and metadata from each step.
 }
 \examples{
-\dontrun{
-res <- run_mm_pipeline(h5_dir = "path/to/data", out_dir = "mm_outputs")
+\donttest{
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+res <- run_mm_pipeline(h5_dir = h5, out_dir = tempfile(),
+                       run_basic_annotation = FALSE, run_cnv = FALSE,
+                       verbose = FALSE)
+table(res$sce$cell_classification)
 }
 }

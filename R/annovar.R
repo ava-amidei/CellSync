@@ -245,11 +245,20 @@ to_annovar_fields <- function(chr, pos, ref, alt) {
 #'   adds `CNV_CHROM_hg19`, `CNV_START_hg19`, `CNV_END_hg19`, and
 #'   `cnv_liftover_status` to CNV rowData.
 #' @examples
-#' \dontrun{
-#' # Requires a liftover chain file and Bioconductor genomes.
-#' sce_hg19 <- sce_obj
-#' sce_hg38 <- standardize_sce_variants_to_hg38(sce_hg19, chain_path = "hg19ToHg38.over.chain")
-#' }
+#' h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+#' sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
+#' ch <- as.character(SummarizedExperiment::rowData(sce)$CHROM)
+#' SummarizedExperiment::rowData(sce)$CHROM <- paste0("chr", ch)
+#' ## A one-block chain covering hg19 chr12:25.0-26.0 Mb (the KRAS region). In
+#' ## practice use UCSC's full hg19ToHg38.over.chain.
+#' chain <- tempfile(fileext = ".chain")
+#' writeLines(c(
+#'     "chain 1000000 chr12 133851895 + 25000000 26000000 chr12 133275309 + 24847066 25847066 1",
+#'     "1000000", ""), chain)
+#' lifted <- standardize_sce_variants_to_hg38(sce, chain_path = chain,
+#'                                            verbose = FALSE)
+#' rd <- as.data.frame(SummarizedExperiment::rowData(lifted))
+#' table(rd$liftover_status)
 #' @export
 standardize_sce_variants_to_hg38 <- function(
     sce,
@@ -270,7 +279,7 @@ standardize_sce_variants_to_hg38 <- function(
     "SingleCellExperiment", "SummarizedExperiment", "S4Vectors",
     "GenomicRanges", "IRanges", "rtracklayer", "BSgenome.Hsapiens.UCSC.hg38",
     "GenomeInfoDb", "stringr", "tibble", "dplyr"
-  ), attach = TRUE)
+  ))
 
   .validate_sce(sce, "standardize_sce_variants_to_hg38")
   .validate_character_scalar(chain_path, "chain_path", allow_null = TRUE)
@@ -354,7 +363,7 @@ standardize_sce_variants_to_hg38 <- function(
 
     # validate REF against hg38 for non-insertions (REF != "-")
     ref38_seq <- BSgenome::getSeq(
-      BSgenome.Hsapiens.UCSC.hg38,
+      BSgenome.Hsapiens.UCSC.hg38::BSgenome.Hsapiens.UCSC.hg38,
       GenomicRanges::GRanges(seqnames = chr38, ranges = IRanges::IRanges(start = start38, end = end38))
     )
     ref38_seq <- as.character(ref38_seq)
@@ -539,7 +548,7 @@ write_annovar_input <- function(
     invalid_out_path = NULL,
     verbose = TRUE
 ) {
-  .require_pkgs(c("stringr"), attach = TRUE)
+  .require_pkgs(c("stringr"))
   .validate_sce(sce, "write_annovar_input")
   .validate_character_scalar(out_path, "out_path")
   .validate_logical_scalar(drop_invalid_alleles, "drop_invalid_alleles")
@@ -902,7 +911,7 @@ add_annovar_annotations <- function(
     verbose = TRUE
 ) {
   .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors",
-                 "data.table", "dplyr", "tidyr", "stringr", "tibble"), attach = TRUE)
+                 "data.table", "dplyr", "tidyr", "stringr", "tibble"))
 
   .validate_sce(sce, "add_annovar_annotations")
   .validate_file_exists(annovar_input_path, "annovar_input_path")
@@ -1126,9 +1135,16 @@ add_annovar_annotations <- function(
 #'   with `metadata(sce)$genome_build <- "hg38"` if it is wrong. Objects with no
 #'   recorded build are annotated without complaint.
 #' @examples
-#' \dontrun{
-#' # Requires Bioconductor annotation packages and a SCE with CHROM/POS/REF/ALT.
-#' sce_annotated <- annotate_variants_basic(sce)
+#' \donttest{
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' pkgs <- c("TxDb.Hsapiens.UCSC.hg38.knownGene", "BSgenome.Hsapiens.UCSC.hg38",
+#'           "org.Hs.eg.db")
+#' if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) {
+#'     sce <- annotate_variants_basic(sce, annotate_alphamissense = FALSE,
+#'                                    verbose = FALSE)
+#'     rd <- as.data.frame(SummarizedExperiment::rowData(sce))
+#'     head(rd[!is.na(rd$aa_short), c("gene_name", "aa_short")])
+#' }
 #' }
 #' @export
 annotate_variants_basic <- function(

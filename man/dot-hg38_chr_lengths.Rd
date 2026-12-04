@@ -12,6 +12,4 @@ data.frame with columns `chrom` and `length` for hg38 autosomes + chrX.
 \description{
 hg38 chromosome lengths
 }
-\examples{
-.hg38_chr_lengths()
-}
+\keyword{internal}

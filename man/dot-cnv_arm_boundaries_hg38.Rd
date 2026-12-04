@@ -12,6 +12,4 @@ data.frame with columns `chrom`, `arm`, `start`, and `end`.
 \description{
 hg38 chromosome arm boundaries
 }
-\examples{
-.cnv_arm_boundaries_hg38()
-}
+\keyword{internal}

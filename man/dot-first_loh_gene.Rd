@@ -17,6 +17,4 @@ character(1) first matching gene or NA.
 \description{
 Get first LOH panel gene in a string
 }
-\examples{
-.first_loh_gene("TP53;RB1", c("RB1", "TP53"))
-}
+\keyword{internal}

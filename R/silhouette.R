@@ -31,7 +31,7 @@
 #' }
 #' @export
 score_silhouette <- function(umap_df, output_dir = NULL, write_plots = TRUE, verbose = TRUE) {
-  .require_pkgs(c("dplyr", "cluster", "ggplot2", "patchwork", "rlang", "scales", "grid", "tibble"), attach = TRUE)
+  .require_pkgs(c("dplyr", "cluster", "ggplot2", "patchwork", "rlang", "scales", "grid", "tibble"))
   .validate_data_frame(umap_df, "umap_df")
   .validate_logical_scalar(write_plots, "write_plots")
   if (!is.null(output_dir)) .validate_character_scalar(output_dir, "output_dir")

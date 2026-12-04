@@ -471,6 +471,16 @@ DEFAULT_REPORT_CLASS_COLS <- c("final_label", "cell_classification2", "cell_clas
 #' @param verbose logical; whether to emit progress messages.
 #' @param render_args named list forwarded to `rmarkdown::render()`.
 #' @return Invisibly returns a named list of rendered report paths.
+#' @examples
+#' \donttest{
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' if (rmarkdown::pandoc_available()) {
+#'     out <- render_patient_report(som$sce, variant_plot_df = som$plot.df,
+#'                                  out_dir = tempfile(), verbose = FALSE)
+#'     file.exists(unlist(out))
+#' }
+#' }
 #' @export
 render_patient_report <- function(
   sce,
@@ -494,7 +504,7 @@ render_patient_report <- function(
   verbose = TRUE,
   render_args = list()
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment"))
   .validate_sce(sce, "render_patient_report")
   .validate_character_vec(sample_col, "sample_col")
   .validate_character_vec(class_col, "class_col")
@@ -1136,7 +1146,7 @@ render_patient_report <- function(
   max_variants = 10L,
   verbose = TRUE
 ) {
-  .require_pkgs(c("ggplot2", "ggrepel", "patchwork", "SingleCellExperiment", "SummarizedExperiment", "S4Vectors"), attach = TRUE)
+  .require_pkgs(c("ggplot2", "ggrepel", "patchwork", "SingleCellExperiment", "SummarizedExperiment", "S4Vectors"))
   .validate_sce(sce, "sce")
   .validate_logical_scalar(verbose, "verbose")
   verbose <- .get_verbose(verbose)

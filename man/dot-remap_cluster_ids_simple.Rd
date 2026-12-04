@@ -17,6 +17,4 @@ integer vector of remapped cluster IDs.
 \description{
 Remap cluster IDs using a named map
 }
-\examples{
-.remap_cluster_ids_simple(c(1, 2), c("1" = 10, "2" = 20))
-}
+\keyword{internal}

@@ -21,6 +21,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure a character(1) value, optionally allowing NULL or empty strings.
 }
-\examples{
-.validate_character_scalar("x", "name")
-}
+\keyword{internal}

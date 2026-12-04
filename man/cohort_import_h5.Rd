@@ -39,3 +39,12 @@ data.frame with columns `sample_id`, `input_path`, `output_path`,
 \description{
 Iterate over H5 files and create one SingleCellExperiment per sample.
 }
+\examples{
+base <- tempfile("cellsync_")
+h5_dir <- file.path(base, "h5_files")
+dir.create(h5_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.h5", package = "CellSync"), h5_dir))
+res <- cohort_import_h5(h5_dir, out_dir = file.path(base, "01_import"),
+                        verbose = FALSE)
+res[, c("sample_id", "status")]
+}

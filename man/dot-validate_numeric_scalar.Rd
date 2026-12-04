@@ -32,6 +32,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure a numeric(1) value with optional bounds.
 }
-\examples{
-.validate_numeric_scalar(1, "x", min = 0)
-}
+\keyword{internal}

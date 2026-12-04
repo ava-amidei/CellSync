@@ -94,10 +94,8 @@
 #' @return data.frame, one row per sample, with cell counts, `mean_silhouette`,
 #'   contamination statistics, `detection_limit`, `status` and `recommendation`.
 #' @examples
-#' \dontrun{
-#' qc <- check_reference_arm(sce)
-#' subset(qc, status != "ok")
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' check_reference_arm(sce, warn = FALSE, verbose = FALSE)
 #' @export
 check_reference_arm <- function(sce,
                                 sample_col = "Sample",
@@ -336,9 +334,8 @@ check_reference_arm <- function(sce,
 #' @param verbose logical(1); print the summary.
 #' @return data.frame with `column`, `present`, `n_annotated`, `frac_annotated`.
 #' @examples
-#' \dontrun{
-#' check_annotation_sources(sce)
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' check_annotation_sources(sce, verbose = FALSE)
 #' @export
 check_annotation_sources <- function(sce,
                                      pop_af_cols = c("gnomAD_exome_ALL", "gnomad41_exome_AF",
@@ -460,13 +457,11 @@ check_annotation_sources <- function(sce,
 #' @return list with `calls` (one row per variant per sample), `summary` (per-sample
 #'   category counts) and `annotation_sources` (the `check_annotation_sources()` table).
 #' @examples
-#' \dontrun{
-#' qc <- check_reference_arm(sce)
-#' if (any(qc$status == "no_reference")) {
-#'   res <- call_variants_tumor_only(sce, panel = .default_panel(), restrict_to_panel = TRUE)
-#'   subset(res$calls, category == "somatic_candidate")
-#' }
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' res <- call_variants_tumor_only(sce, protein_coding_only = FALSE,
+#'                                 exclude_synonymous = FALSE,
+#'                                 exclude_intronic = FALSE, verbose = FALSE)
+#' names(res)
 #' @export
 call_variants_tumor_only <- function(sce,
                                      sample_col = "Sample",
@@ -737,11 +732,17 @@ call_variants_tumor_only <- function(sce,
 #' @return `calls` with `n_samples_seen`, `recurrent_germline_like` and
 #'   `recurrent_artifact_like` columns added.
 #' @examples
-#' \dontrun{
-#' calls <- read.csv("CellSync_results2.0/tumor_only_calls.csv")
-#' calls <- flag_recurrent_candidates(calls)
-#' subset(calls, !recurrent_germline_like & !recurrent_artifact_like)
-#' }
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' res <- call_variants_tumor_only(sce, protein_coding_only = FALSE,
+#'                                 exclude_synonymous = FALSE,
+#'                                 exclude_intronic = FALSE, verbose = FALSE)
+#' ## Pool calls from two samples (here the same sample twice, renamed).
+#' calls2 <- res$calls
+#' calls2$sample <- paste0(calls2$sample, "_rep")
+#' calls <- flag_recurrent_candidates(rbind(res$calls, calls2), min_samples = 2L,
+#'                                    verbose = FALSE)
+#' head(calls[, c("n_samples_seen", "recurrent_germline_like",
+#'                "recurrent_artifact_like")])
 #' @export
 flag_recurrent_candidates <- function(calls,
                                       min_samples = 3L,

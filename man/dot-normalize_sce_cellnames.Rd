@@ -15,9 +15,4 @@ SingleCellExperiment with normalized cell names.
 \description{
 Ensure `colnames(sce)` and `rownames(colData(sce))` are set; propagate to altExps.
 }
-\examples{
-if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-  .normalize_sce_cellnames(sce)
-}
-}
+\keyword{internal}

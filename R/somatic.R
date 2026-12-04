@@ -13,9 +13,7 @@
 #'
 #' @param x character vector (any length).
 #' @return character vector with "chr" prefix.
-#' @examples
-#' .normalize_chr(c("1", "chr2", "X"))
-#' @export
+#' @keywords internal
 .normalize_chr <- function(x) {
   if (is.null(x)) stop("x must be provided.", call. = FALSE)
   x <- as.character(x)
@@ -31,16 +29,7 @@
 #' @param sce_obj SingleCellExperiment; rowData should contain CHROM/POS/REF/ALT
 #'   or Chr/Start/Ref/Alt, or variant ID columns.
 #' @return character vector of variant keys (length = nrow(sce_obj)).
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
-#'     requireNamespace("S4Vectors", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(
-#'     assays = list(counts = matrix(1, 1, 1)),
-#'     rowData = S4Vectors::DataFrame(CHROM = "1", POS = 10, REF = "A", ALT = "T")
-#'   )
-#'   .variant_key_from_rowdata(sce)
-#' }
-#' @export
+#' @keywords internal
 .variant_key_from_rowdata <- function(sce_obj) {
   .validate_sce(sce_obj, ".variant_key_from_rowdata")
   rd <- SummarizedExperiment::rowData(sce_obj)
@@ -86,12 +75,7 @@
 #' @param default character(1); default value used when missing.
 #' @param use_rownames logical(1); use rownames when no column is found.
 #' @return character vector (length = nrow(sce_obj)).
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-#'   .safe_rowdata_vec(sce, c("missing"), default = "NA")
-#' }
-#' @export
+#' @keywords internal
 .safe_rowdata_vec <- function(sce_obj, candidates, default = NA_character_, use_rownames = FALSE) {
   .validate_sce(sce_obj, ".safe_rowdata_vec")
   rd <- SummarizedExperiment::rowData(sce_obj)
@@ -121,13 +105,7 @@
 #'   `beta-binomial_a`, `beta-binomial_b`, and `Mean error` columns.
 #' @param keys character vector; variant keys to match.
 #' @return list with numeric vectors `a` and `b` aligned to `keys`.
-#' @examples
-#' err <- data.frame(variant_key = "chr1:1:A/T",
-#'                   `beta-binomial_a` = 1, `beta-binomial_b` = 10,
-#'                   `Mean error` = 0.01,
-#'                   check.names = FALSE)
-#' .bb_params_from_error(err, c("chr1:1:A/T", "chr1:2:G/C"))
-#' @export
+#' @keywords internal
 .bb_params_from_error <- function(error_df, keys) {
   if (is.null(error_df)) {
     return(list(a = rep(NA_real_, length(keys)), b = rep(NA_real_, length(keys))))
@@ -238,9 +216,7 @@ wilcox_p <- function(x, y) {
 #' Default somatic gene panel
 #'
 #' @return character vector of gene symbols.
-#' @examples
-#' head(.default_panel(), 3)
-#' @export
+#' @keywords internal
 .default_panel <- function() {
   c(
     "EZH2","IDH1","IDH2","FRG1","FRMPD3","TRAPPC8","UNC13","MAST2","STAT5B","LINC00473",
@@ -261,9 +237,7 @@ wilcox_p <- function(x, y) {
 #' Default LOH gene panel
 #'
 #' @return character vector of gene symbols used for LOH labeling.
-#' @examples
-#' head(.default_loh_panel(), 3)
-#' @export
+#' @keywords internal
 .default_loh_panel <- function() {
   c(
     "TP53","CDKN2A","CDKN2C","RB1","DIS3","CYLD","PRDM1","KDM6A","ATM","CDKN1B",
@@ -282,9 +256,7 @@ wilcox_p <- function(x, y) {
 #'
 #' @param x atomic vector (any length) or NULL; gene symbols.
 #' @return character vector of cleaned gene symbols.
-#' @examples
-#' .clean_panel_genes(c(" TP53 ", "tp53", NA, ""))
-#' @export
+#' @keywords internal
 .clean_panel_genes <- function(x) {
   if (is.null(x)) return(NULL)
   if (!is.atomic(x)) stop("panel genes must be an atomic vector.", call. = FALSE)
@@ -301,11 +273,7 @@ wilcox_p <- function(x, y) {
 #'
 #' @param path character(1); path to a CSV file.
 #' @return list with elements `panel` and `loh_panel` (character vectors).
-#' @examples
-#' cfg <- tempfile(fileext = ".csv")
-#' write.csv(data.frame(PANEL = c("TP53"), LOH_PANEL = c("TP53")), cfg, row.names = FALSE)
-#' .load_panel_config(cfg)
-#' @export
+#' @keywords internal
 .load_panel_config <- function(path) {
   if (is.null(path) || !nzchar(path)) return(NULL)
   .validate_character_scalar(path, "panel_config_path")
@@ -350,9 +318,7 @@ wilcox_p <- function(x, y) {
 #' @param loh_panel character vector or NULL; LOH panel gene symbols.
 #' @param panel_config_path character(1) or NULL; path to config CSV.
 #' @return list with `panel` and `loh_panel` character vectors.
-#' @examples
-#' .resolve_panels(panel = c("TP53"), loh_panel = c("TP53"))
-#' @export
+#' @keywords internal
 .resolve_panels <- function(panel = NULL, loh_panel = NULL, panel_config_path = NULL) {
   if (!is.null(panel)) .validate_character_vec(panel, "panel", allow_empty = TRUE)
   if (!is.null(loh_panel)) .validate_character_vec(loh_panel, "loh_panel", allow_empty = TRUE)
@@ -394,9 +360,7 @@ wilcox_p <- function(x, y) {
 #' @param sym_str character(1); gene symbol string (may contain delimiters).
 #' @param loh_panel character vector; LOH panel gene symbols.
 #' @return logical(1) indicating whether any symbol is in the LOH panel.
-#' @examples
-#' .in_loh_panel("TP53", c("TP53", "RB1"))
-#' @export
+#' @keywords internal
 .in_loh_panel <- function(sym_str, loh_panel) {
   if (is.null(loh_panel) || !length(loh_panel)) return(FALSE)
   if (is.na(sym_str) || sym_str == "") return(FALSE)
@@ -412,9 +376,7 @@ wilcox_p <- function(x, y) {
 #' @param sym_str character(1); gene symbol string (may contain delimiters).
 #' @param loh_panel character vector; LOH panel gene symbols.
 #' @return character(1) first matching gene or NA.
-#' @examples
-#' .first_loh_gene("TP53;RB1", c("RB1", "TP53"))
-#' @export
+#' @keywords internal
 .first_loh_gene <- function(sym_str, loh_panel) {
   if (!is.null(loh_panel)) .validate_character_vec(loh_panel, "loh_panel", allow_empty = TRUE)
   if (is.null(loh_panel) || !length(loh_panel)) return(NA_character_)
@@ -440,9 +402,7 @@ wilcox_p <- function(x, y) {
 #' @param sym_str character(1); gene symbol string (may contain delimiters).
 #' @param panel character vector; panel gene symbols.
 #' @return logical(1) indicating whether any symbol is in the panel.
-#' @examples
-#' .in_panel("TP53", c("TP53", "RB1"))
-#' @export
+#' @keywords internal
 .in_panel <- function(sym_str, panel) {
   if (!is.null(panel)) .validate_character_vec(panel, "panel", allow_empty = TRUE)
   if (is.null(panel) || !length(panel)) return(FALSE)
@@ -459,9 +419,7 @@ wilcox_p <- function(x, y) {
 #' @param sym_str character(1); gene symbol string (may contain delimiters).
 #' @param panel character vector; panel gene symbols.
 #' @return character(1) first matching gene or NA.
-#' @examples
-#' .first_panel_gene("TP53;RB1", c("RB1", "TP53"))
-#' @export
+#' @keywords internal
 .first_panel_gene <- function(sym_str, panel) {
   if (!is.null(panel)) .validate_character_vec(panel, "panel", allow_empty = TRUE)
   if (is.null(panel) || !length(panel)) return(NA_character_)
@@ -712,7 +670,7 @@ classify_variants_and_collect <- function(
   store_plot_df_in_metadata     = TRUE,
   verbose                       = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors"))
 
   .validate_sce(sce, "classify_variants_and_collect")
   .validate_character_vec(sample_col, "sample_col")
@@ -1628,7 +1586,7 @@ make_variant_enrichment_plot <- function(
   germline_barrier = NULL,
   verbose = TRUE
 ) {
-  .require_pkgs(c("ggplot2", "ggrepel", "scales"), attach = TRUE)
+  .require_pkgs(c("ggplot2", "ggrepel", "scales"))
 
   .validate_data_frame(plot.df, "plot.df")
   .validate_numeric_scalar(somatic_ratio_threshold, "somatic_ratio_threshold", min = 0)
@@ -2004,16 +1962,7 @@ make_variant_enrichment_plot <- function(
 #' @param sce_obj SingleCellExperiment; rowData may include `variant_id`, `ID`,
 #'   or `Chr/Start/End/Ref/Alt` columns.
 #' @return character vector of variant IDs (length = nrow(sce_obj)).
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
-#'     requireNamespace("S4Vectors", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(
-#'     assays = list(counts = matrix(1, 1, 1)),
-#'     rowData = S4Vectors::DataFrame(variant_id = "chr1:1:A/T")
-#'   )
-#'   .variant_ids_from_rowdata(sce)
-#' }
-#' @export
+#' @keywords internal
 .variant_ids_from_rowdata <- function(sce_obj) {
   .validate_sce(sce_obj, ".variant_ids_from_rowdata")
   rd <- SummarizedExperiment::rowData(sce_obj)
@@ -2104,7 +2053,7 @@ process_cohort <- function(
   panel_config_path = NULL,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "ggplot2", "patchwork", "ggrepel", "scales"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "ggplot2", "patchwork", "ggrepel", "scales"))
   .validate_sce(sce_obj, "process_cohort")
   .validate_character_scalar(cohort_label, "cohort_label")
   .validate_character_scalar(out_dir, "out_dir")

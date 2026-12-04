@@ -46,8 +46,12 @@
 #' @details Writes outputs under `out_dir` and may modify `sce` by adding assays,
 #'   rowData/colData fields, and metadata from each step.
 #' @examples
-#' \dontrun{
-#' res <- run_mm_pipeline(h5_dir = "path/to/data", out_dir = "mm_outputs")
+#' \donttest{
+#' h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+#' res <- run_mm_pipeline(h5_dir = h5, out_dir = tempfile(),
+#'                        run_basic_annotation = FALSE, run_cnv = FALSE,
+#'                        verbose = FALSE)
+#' table(res$sce$cell_classification)
 #' }
 #' @export
 run_mm_pipeline <- function(
@@ -416,8 +420,11 @@ run_mm_pipeline <- function(
 #' @param ... forwarded to `run_mm_pipeline()`.
 #' @return list as returned by `run_mm_pipeline()`.
 #' @examples
-#' \dontrun{
-#' make_patient_report(h5_dir = "path/to/data", out_dir = "patient_report")
+#' \donttest{
+#' h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+#' res <- make_patient_report(h5_dir = h5, out_dir = tempfile(), run_cnv = FALSE,
+#'                            run_basic_annotation = FALSE, verbose = FALSE)
+#' names(res)
 #' }
 #' @export
 make_patient_report <- function(

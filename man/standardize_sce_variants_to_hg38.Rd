@@ -65,9 +65,18 @@ Adds/updates `rowData(sce)` columns: `variant_id_hg19`,
   `cnv_liftover_status` to CNV rowData.
 }
 \examples{
-\dontrun{
-# Requires a liftover chain file and Bioconductor genomes.
-sce_hg19 <- sce_obj
-sce_hg38 <- standardize_sce_variants_to_hg38(sce_hg19, chain_path = "hg19ToHg38.over.chain")
-}
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
+ch <- as.character(SummarizedExperiment::rowData(sce)$CHROM)
+SummarizedExperiment::rowData(sce)$CHROM <- paste0("chr", ch)
+## A one-block chain covering hg19 chr12:25.0-26.0 Mb (the KRAS region). In
+## practice use UCSC's full hg19ToHg38.over.chain.
+chain <- tempfile(fileext = ".chain")
+writeLines(c(
+    "chain 1000000 chr12 133851895 + 25000000 26000000 chr12 133275309 + 24847066 25847066 1",
+    "1000000", ""), chain)
+lifted <- standardize_sce_variants_to_hg38(sce, chain_path = chain,
+                                           verbose = FALSE)
+rd <- as.data.frame(SummarizedExperiment::rowData(lifted))
+table(rd$liftover_status)
 }

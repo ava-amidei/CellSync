@@ -15,6 +15,4 @@ character vector of cleaned gene symbols.
 \description{
 Uppercase, trim, drop empty values, and remove duplicates.
 }
-\examples{
-.clean_panel_genes(c(" TP53 ", "tp53", NA, ""))
-}
+\keyword{internal}

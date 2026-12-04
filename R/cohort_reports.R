@@ -362,6 +362,19 @@
 #' @param overwrite logical(1); whether to overwrite outputs.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with output paths and summary table.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' for (d in c("01_import", "02_qc", "02_cell_types")) {
+#'     dir.create(file.path(res_dir, d), recursive = TRUE, showWarnings = FALSE)
+#'     invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'               file.path(res_dir, d, "TAP-0000.rds")))
+#' }
+#' rep <- cohort_qc_report(import_dir = file.path(res_dir, "01_import"),
+#'                         qc_dir = file.path(res_dir, "02_qc"),
+#'                         celltypes_dir = file.path(res_dir, "02_cell_types"),
+#'                         out_dir = file.path(res_dir, "cohort_report", "01_qc"),
+#'                         verbose = FALSE)
+#' names(rep)
 #' @export
 cohort_qc_report <- function(
   import_dir = file.path(.default_results_dir(), "01_import"),
@@ -375,7 +388,7 @@ cohort_qc_report <- function(
   overwrite = FALSE,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats", "ggplot2", "dplyr", "tidyr"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats", "ggplot2", "dplyr", "tidyr"))
   .validate_character_scalar(import_dir, "import_dir")
   .validate_character_scalar(qc_dir, "qc_dir")
   .validate_character_scalar(celltypes_dir, "celltypes_dir")
@@ -606,6 +619,16 @@ cohort_qc_report <- function(
 #' @param overwrite logical(1); whether to overwrite outputs.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with tables, plots, and sample order.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' cnv_dir <- file.path(base, "03_cnv")
+#' dir.create(cnv_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(cnv_dir, "TAP-0000.cnv.rds")))
+#' rep <- cohort_cnv_report(cnv_dir = cnv_dir,
+#'                          out_dir = file.path(base, "cohort_report", "02_cnv"),
+#'                          verbose = FALSE)
+#' names(rep)
 #' @export
 cohort_cnv_report <- function(
   cnv_dir = file.path(.default_results_dir(), "03_cnv"),
@@ -614,7 +637,7 @@ cohort_cnv_report <- function(
   overwrite = FALSE,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats", "ggplot2"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats", "ggplot2"))
   .validate_character_scalar(cnv_dir, "cnv_dir")
   .validate_character_scalar(out_dir, "out_dir")
   .validate_character_vec(sample_order, "sample_order", allow_null = TRUE, allow_empty = TRUE)
@@ -835,6 +858,18 @@ cohort_cnv_report <- function(
 #' @param overwrite logical(1); whether to overwrite outputs.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with association table and plot paths.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+#' cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+#'                out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+#' rep <- cohort_genotype_protein_report(
+#'     somatic_dir = file.path(res_dir, "04_somatic"),
+#'     out_dir = file.path(res_dir, "cohort_report", "03_geno_protein"),
+#'     verbose = FALSE)
+#' names(rep)
 #' @export
 cohort_genotype_protein_report <- function(
   somatic_dir = file.path(.default_results_dir(), "04_somatic"),
@@ -849,7 +884,7 @@ cohort_genotype_protein_report <- function(
   overwrite = FALSE,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats", "ggplot2", "dplyr", "tidyr"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "matrixStats", "ggplot2", "dplyr", "tidyr"))
   .validate_character_scalar(somatic_dir, "somatic_dir")
   .validate_character_scalar(out_dir, "out_dir")
   .validate_character_vec(sample_order, "sample_order", allow_null = TRUE, allow_empty = TRUE)
@@ -1228,6 +1263,19 @@ cohort_genotype_protein_report <- function(
 #' @param overwrite logical(1); whether to overwrite outputs.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with tables and plots.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+#' cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+#'                out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+#' cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
+#'               out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
+#' rep <- cohort_clone_report(clones_dir = file.path(res_dir, "05_clones"),
+#'                            out_dir = file.path(res_dir, "cohort_report", "04_clones"),
+#'                            verbose = FALSE)
+#' names(rep)
 #' @export
 cohort_clone_report <- function(
   clones_dir = file.path(.default_results_dir(), "05_clones"),
@@ -1237,7 +1285,7 @@ cohort_clone_report <- function(
   overwrite = FALSE,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "ggplot2"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "Matrix", "ggplot2"))
   .validate_character_scalar(clones_dir, "clones_dir")
   .validate_character_scalar(out_dir, "out_dir")
   .validate_character_vec(sample_order, "sample_order", allow_null = TRUE, allow_empty = TRUE)
@@ -1370,7 +1418,7 @@ cohort_clone_report <- function(
   .cohort_report_save_plot(shannon_plot, shannon_plot_path, overwrite = overwrite, width = 7, height = 4, verbose = verbose)
 
   clone_sim_plot <- NULL
-  if (!is.null(clone_similarity)) {
+  if (!is.null(clone_similarity) && length(clone_similarity)) {
     clone_sim_plot <- .cohort_report_tile_heatmap(clone_similarity, row_order = sample_order, col_order = sample_order,
                                                   fill_label = "Bray-Curtis") +
       ggplot2::scale_fill_gradient(low = "white", high = "#d95f0e", na.value = "#f0f0f0")
@@ -1427,6 +1475,17 @@ cohort_clone_report <- function(
 #'   supply `oncoplot_fun` (a function) and `oncoplot_args` (a list) to run
 #'   a custom oncoplot step.
 #' @return list with report outputs.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+#' cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+#'                out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+#' cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
+#'               out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
+#' rep <- cohort_report_all(results_dir = res_dir, verbose = FALSE)
+#' names(rep)
 #' @export
 cohort_report_all <- function(
   results_dir = .default_results_dir(),
@@ -1525,6 +1584,13 @@ cohort_report_all <- function(
 #'
 #' @inheritParams cohort_report_all
 #' @return list with report outputs (see \code{cohort_report_all()}).
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+#' rep <- cohort_cohort_report_all(results_dir = res_dir, verbose = FALSE)
+#' names(rep)
 #' @export
 cohort_cohort_report_all <- function(
   results_dir = .default_results_dir(),

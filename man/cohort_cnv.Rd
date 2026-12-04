@@ -58,3 +58,15 @@ data.frame with columns `sample_id`, `input_path`, `output_path`,
 \description{
 Calculate single-cell CNV profiles for each sample.
 }
+\examples{
+\donttest{
+base <- tempfile("cellsync_")
+ct_dir <- file.path(base, "02_cell_types")
+dir.create(ct_dir, recursive = TRUE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(ct_dir, "TAP-0000.celltypes.rds")))
+res <- cohort_cnv(qc_dir = ct_dir, out_dir = file.path(base, "03_cnv"),
+                  verbose = FALSE)
+res[, c("sample_id", "status")]
+}
+}

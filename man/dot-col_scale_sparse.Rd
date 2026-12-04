@@ -19,9 +19,4 @@ dgCMatrix with scaled non-zero entries.
 \description{
 Divide each column of a `dgCMatrix` by `denom`, then multiply by `multiply`.
 }
-\examples{
-if (requireNamespace("Matrix", quietly = TRUE)) {
-  M <- Matrix::Matrix(matrix(1, 4, 3), sparse = TRUE)
-  .col_scale_sparse(M, denom = rep(2, ncol(M)))
-}
-}
+\keyword{internal}

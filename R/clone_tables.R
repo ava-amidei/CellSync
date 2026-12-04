@@ -30,6 +30,12 @@
 #'   `write_csv` is TRUE).
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return data.frame with the requested columns.
+#' @examples
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+#' feat <- clone_feature_table(clone_res = fit, verbose = FALSE)
+#' head(feat)
 #' @export
 clone_feature_table <- function(
   clone_res = NULL,
@@ -664,6 +670,13 @@ clone_feature_table <- function(
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return data.frame summary table. When `write_csv = TRUE`, an `out_path`
 #'   attribute is attached.
+#' @examples
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' fit <- infer_clones(som$sce, out_dir = tempfile(), verbose = FALSE)
+#' out <- write_tap_clone_summary(clone_res = fit, out_dir = tempfile(),
+#'                                verbose = FALSE)
+#' out
 #' @export
 write_tap_clone_summary <- function(
   clone_res = NULL,
@@ -1343,6 +1356,18 @@ write_tap_clone_summary <- function(
 #' @param verbose logical(1); whether to emit progress messages.
 #' @param ... forwarded to `clone_feature_table()`.
 #' @return list with `per_sample_paths`, `combined_path`, and `combined_table`.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+#' cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+#'                out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+#' cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
+#'               out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
+#' tab <- cohort_clone_feature_table(clones_dir = file.path(res_dir, "05_clones"),
+#'                                   verbose = FALSE)
+#' head(tab$combined_table)
 #' @export
 cohort_clone_feature_table <- function(
   clones_dir = file.path(.default_results_dir(), "05_clones"),

@@ -60,3 +60,14 @@ data.frame with columns `sample_id`, `input_path`, `output_path`,
 \description{
 Run `infer_clones()` for each sample and save the full result list.
 }
+\examples{
+res_dir <- tempfile("results_")
+dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+               out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+res <- cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
+                     out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
+res[, c("sample_id", "status")]
+}

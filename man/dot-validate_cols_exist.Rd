@@ -19,6 +19,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure all required columns are present in a data.frame/DataFrame.
 }
-\examples{
-.validate_cols_exist(data.frame(a = 1, b = 2), c("a"))
-}
+\keyword{internal}

@@ -17,7 +17,4 @@ list (possibly empty).
 \description{
 Ensure an input is a list, returning an empty list for NULL.
 }
-\examples{
-.coerce_list_arg(NULL)
-.coerce_list_arg(list(a = 1))
-}
+\keyword{internal}

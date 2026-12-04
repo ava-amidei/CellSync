@@ -2,7 +2,6 @@
 % Please edit documentation in R/classify_cells.R
 \name{rescue_recluster}
 \alias{rescue_recluster}
-\alias{rescue_recluster_no_silhouette}
 \title{Rescue reclustering for samples with missing silhouette score}
 \usage{
 rescue_recluster(
@@ -27,8 +26,6 @@ rescue_recluster(
   write_plots = TRUE,
   verbose = TRUE
 )
-
-rescue_recluster_no_silhouette(...)
 }
 \arguments{
 \item{clustered}{list; output from `cluster_and_label()` or `assign_cell_types()`.}
@@ -82,9 +79,6 @@ tumor-seed count required by VDJ sparsity correction.}
 \item{write_plots}{logical(1); whether to write QC plots.}
 
 \item{verbose}{logical(1); whether to emit progress messages.}
-
-\item{...}{additional arguments used by the deprecated alias
-`rescue_recluster_no_silhouette()`.}
 }
 \value{
 list like `assign_cell_types()` plus `silhouette_before`,
@@ -93,4 +87,13 @@ list like `assign_cell_types()` plus `silhouette_before`,
 \description{
 Wrapper that runs `rescue_recluster_visualize()` and `rescue_recluster_assign()`
 to recompute labels for rescue-eligible samples.
+}
+\examples{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+cfg <- default_cell_classification_config()
+feat <- build_features_and_seeds(sce, cfg)
+cl <- cluster_and_label(sce, feat, cfg, write_plots = FALSE, verbose = FALSE)
+rr <- rescue_recluster(cl, cfg = cfg, min_cells = 50L, write_plots = FALSE,
+                       verbose = FALSE)
+rr$rescued_samples
 }

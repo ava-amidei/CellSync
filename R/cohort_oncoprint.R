@@ -38,6 +38,12 @@
 #' @param run logical(1); if FALSE, skip saving to disk.
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return list with plot and supporting data frames.
+#' @examples
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' op <- cohort_oncoprint(sce_list = list(`TAP-0000` = som$sce),
+#'                        out_path = tempfile(fileext = ".pdf"), verbose = FALSE)
+#' names(op)
 #' @export
 cohort_oncoprint <- function(
   sce_list = NULL,
@@ -65,7 +71,7 @@ cohort_oncoprint <- function(
   run = TRUE,
   verbose = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "ggplot2", "patchwork", "dplyr", "tidyr", "Matrix", "RColorBrewer"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "ggplot2", "patchwork", "dplyr", "tidyr", "Matrix", "RColorBrewer"))
   .validate_character_vec(sce_paths, "sce_paths", allow_null = TRUE, allow_empty = TRUE)
   .validate_character_vec(cohort_labels, "cohort_labels", allow_null = TRUE, allow_empty = TRUE)
   .validate_character_vec(cohort_filter, "cohort_filter", allow_null = TRUE, allow_empty = TRUE)
@@ -1010,6 +1016,16 @@ cohort_oncoprint <- function(
 #' @param verbose logical(1); whether to emit progress messages.
 #' @param ... additional arguments passed to `cohort_oncoprint()`.
 #' @return list with oncoprint result, selected SCE paths, and discovery manifest.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "TAP-0000"), recursive = TRUE, showWarnings = FALSE)
+#' sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+#' som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+#' saveRDS(som$sce, file.path(res_dir, "TAP-0000", "TAP-0000.sce.rds"))
+#' op <- cohort_oncoprint_autodiscover(res_dir,
+#'                                     out_path = tempfile(fileext = ".pdf"),
+#'                                     verbose = FALSE)
+#' names(op)
 #' @export
 cohort_oncoprint_autodiscover <- function(
   results_dir,

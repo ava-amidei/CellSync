@@ -19,6 +19,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure a logical(1) value (optionally allowing NULL).
 }
-\examples{
-.validate_logical_scalar(TRUE, "flag")
-}
+\keyword{internal}

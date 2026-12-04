@@ -154,6 +154,14 @@
 #' @param ... named arguments passed to `create_sce_from_h5()`.
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' h5_dir <- file.path(base, "h5_files")
+#' dir.create(h5_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.h5", package = "CellSync"), h5_dir))
+#' res <- cohort_import_h5(h5_dir, out_dir = file.path(base, "01_import"),
+#'                         verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_import_h5 <- function(
   h5_dir,
@@ -281,6 +289,16 @@ cohort_import_h5 <- function(
 #'   (default TRUE).
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' import_dir <- file.path(base, "01_import")
+#' dir.create(import_dir, recursive = TRUE)
+#' h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+#' saveRDS(create_sce_from_h5(h5_path = h5, verbose = FALSE),
+#'         file.path(import_dir, "TAP-0000.sce.rds"))
+#' res <- cohort_qc(import_dir = import_dir,
+#'                  out_dir = file.path(base, "02_qc"), verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_qc <- function(
   import_dir = file.path(.default_results_dir(), "01_import"),
@@ -525,6 +543,23 @@ cohort_qc <- function(
 #'   (set to NULL to skip writing).
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' \donttest{
+#' base <- tempfile("cellsync_")
+#' pkgs <- c("TxDb.Hsapiens.UCSC.hg38.knownGene", "BSgenome.Hsapiens.UCSC.hg38",
+#'           "org.Hs.eg.db")
+#' if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) {
+#'     qc_dir <- file.path(base, "02_qc")
+#'     dir.create(qc_dir, recursive = TRUE)
+#'     invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'               file.path(qc_dir, "TAP-0000.qc.rds")))
+#'     res <- cohort_annotate_variants(qc_dir = qc_dir,
+#'                                     out_dir = file.path(base, "02_annotated"),
+#'                                     annotate_alphamissense = FALSE,
+#'                                     verbose = FALSE)
+#'     res[, c("sample_id", "status")]
+#' }
+#' }
 #' @export
 cohort_annotate_variants <- function(
   qc_dir = file.path(.default_results_dir(), "02_qc"),
@@ -743,6 +778,16 @@ cohort_annotate_variants <- function(
 #'   prefix arguments with `protein_` to avoid name collisions.
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' qc_dir <- file.path(base, "02_qc")
+#' dir.create(qc_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(qc_dir, "TAP-0000.qc.rds")))
+#' res <- cohort_process_protein(qc_dir = qc_dir,
+#'                               out_dir = file.path(base, "02_protein"),
+#'                               verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_process_protein <- function(
   qc_dir = file.path(.default_results_dir(), "02_qc"),
@@ -863,6 +908,15 @@ cohort_process_protein <- function(
 #'   prefix arguments with `vdj_` to avoid name collisions.
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' qc_dir <- file.path(base, "02_qc")
+#' dir.create(qc_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(qc_dir, "TAP-0000.qc.rds")))
+#' res <- cohort_add_vdj(qc_dir = qc_dir, out_dir = file.path(base, "02_vdj"),
+#'                       verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_add_vdj <- function(
   qc_dir = file.path(.default_results_dir(), "02_qc"),
@@ -991,6 +1045,17 @@ cohort_add_vdj <- function(
 #'   (set to NULL to skip writing).
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' qc_dir <- file.path(base, "02_qc")
+#' dir.create(qc_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(qc_dir, "TAP-0000.qc.rds")))
+#' res <- cohort_visualize_cell_types(
+#'     qc_dir = qc_dir,
+#'     out_dir = file.path(base, "02_cell_types_visualization"),
+#'     verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_visualize_cell_types <- function(
   qc_dir = file.path(.default_results_dir(), "02_qc"),
@@ -1159,6 +1224,20 @@ cohort_visualize_cell_types <- function(
 #'   (set to NULL to skip writing).
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, `error`, and silhouette metrics.
+#' @examples
+#' \donttest{
+#' base <- tempfile("cellsync_")
+#' qc_dir <- file.path(base, "02_qc")
+#' vis_dir <- file.path(base, "02_cell_types_visualization")
+#' dir.create(qc_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(qc_dir, "TAP-0000.qc.rds")))
+#' cohort_visualize_cell_types(qc_dir = qc_dir, out_dir = vis_dir, verbose = FALSE)
+#' res <- cohort_assign_cell_types(vis_dir = vis_dir,
+#'                                 out_dir = file.path(base, "02_cell_types"),
+#'                                 verbose = FALSE)
+#' res[, c("sample_id", "status")]
+#' }
 #' @export
 cohort_assign_cell_types <- function(
   vis_dir = file.path(.default_results_dir(), "02_cell_types_visualization"),
@@ -1471,6 +1550,23 @@ cohort_assign_cell_types <- function(
 #'   (set to NULL to skip writing).
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, `error`, `final_panel_assay`, rescue flag, and silhouette metrics.
+#' @examples
+#' \donttest{
+#' base <- tempfile("cellsync_")
+#' qc_dir <- file.path(base, "02_qc")
+#' vis_dir <- file.path(base, "02_cell_types_visualization")
+#' dir.create(qc_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(qc_dir, "TAP-0000.qc.rds")))
+#' cohort_visualize_cell_types(qc_dir = qc_dir, out_dir = vis_dir, verbose = FALSE)
+#' ## force_samples re-clusters a sample even when it would not be flagged.
+#' res <- cohort_rescue_recluster(vis_dir = vis_dir,
+#'                                out_dir = file.path(base, "02_cell_types"),
+#'                                rescue_args = list(force_samples = "TAP-0000",
+#'                                                   min_cells = 50L),
+#'                                verbose = FALSE)
+#' res[, c("sample_id", "status")]
+#' }
 #' @export
 cohort_rescue_recluster <- function(
   vis_dir = file.path(.default_results_dir(), "02_cell_types_visualization"),
@@ -2113,6 +2209,17 @@ cohort_rescue_recluster <- function(
 #' @param report_args list; extra arguments passed to `cohort_cnv_report()`.
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `plot_path`, `status`, and `error`.
+#' @examples
+#' \donttest{
+#' base <- tempfile("cellsync_")
+#' ct_dir <- file.path(base, "02_cell_types")
+#' dir.create(ct_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(ct_dir, "TAP-0000.celltypes.rds")))
+#' res <- cohort_cnv(qc_dir = ct_dir, out_dir = file.path(base, "03_cnv"),
+#'                   verbose = FALSE)
+#' res[, c("sample_id", "status")]
+#' }
 #' @export
 cohort_cnv <- function(
   qc_dir = file.path(.default_results_dir(), "02_cell_types"),
@@ -2314,6 +2421,16 @@ cohort_cnv <- function(
 #'   (and from there to `infer_cn_subclones()`), e.g. `h5_path` or thresholds.
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `status`, and `error`.
+#' @examples
+#' res_dir <- tempfile("results_")
+#' dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+#' cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
+#'                out_dir = file.path(res_dir, "04_somatic"), verbose = FALSE)
+#' res <- cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
+#'                      out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_clones <- function(
   somatic_dir = file.path(.default_results_dir(), "04_somatic"),
@@ -2498,6 +2615,16 @@ cohort_clones <- function(
 #' @param gc_after_each logical(1); run garbage collection after each sample (default TRUE).
 #' @return data.frame with columns `sample_id`, `input_path`, `output_path`,
 #'   `plot_path`, `status`, and `error`.
+#' @examples
+#' base <- tempfile("cellsync_")
+#' cnv_dir <- file.path(base, "03_cnv")
+#' dir.create(cnv_dir, recursive = TRUE)
+#' invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+#'           file.path(cnv_dir, "TAP-0000.cnv.rds")))
+#' res <- cohort_somatic(cnv_dir = cnv_dir,
+#'                       out_dir = file.path(base, "04_somatic"),
+#'                       verbose = FALSE)
+#' res[, c("sample_id", "status")]
 #' @export
 cohort_somatic <- function(
   cnv_dir = file.path(.default_results_dir(), "03_cnv"),

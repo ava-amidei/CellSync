@@ -17,7 +17,4 @@ logical(1) indicating whether to emit verbose messages.
 \description{
 Interpret a verbosity flag, falling back to an option if `verbose` is NULL.
 }
-\examples{
-.get_verbose(NULL)
-.get_verbose(TRUE)
-}
+\keyword{internal}

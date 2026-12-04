@@ -17,6 +17,4 @@ character vector of slugified values.
 \description{
 Replace non-alphanumeric characters with a separator and collapse runs.
 }
-\examples{
-.slugify(c("A sample", "B/C"))
-}
+\keyword{internal}

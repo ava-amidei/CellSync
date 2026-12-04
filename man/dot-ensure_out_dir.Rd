@@ -18,8 +18,4 @@ Create a directory path (recursively) if it does not already exist.
 \details{
 This function creates directories on disk when `path` is non-empty.
 }
-\examples{
-tmp <- tempfile()
-.ensure_out_dir(tmp)
-dir.exists(tmp)
-}
+\keyword{internal}

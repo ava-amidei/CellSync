@@ -17,6 +17,4 @@ data.frame with chromosome lengths and cumulative offsets.
 \description{
 Build hg38 chromosome layout table
 }
-\examples{
-.build_hg38_chrom_df()
-}
+\keyword{internal}

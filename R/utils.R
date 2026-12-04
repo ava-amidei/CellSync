@@ -25,10 +25,7 @@
 #' @param verbose logical(1) or NULL; user-supplied verbosity flag.
 #' @param default logical(1); value to return if no option is set.
 #' @return logical(1) indicating whether to emit verbose messages.
-#' @examples
-#' .get_verbose(NULL)
-#' .get_verbose(TRUE)
-#' @export
+#' @keywords internal
 .get_verbose <- function(verbose, default = TRUE) {
   if (is.null(verbose)) {
     opt <- getOption("scGenomicsAnalysis.verbose", NULL)
@@ -250,9 +247,7 @@
 #' @param verbose logical(1); whether to emit a message.
 #' @param ... any R objects (any length); passed to `message()`.
 #' @return Invisible NULL.
-#' @examples
-#' .vmsg(TRUE, "hello")
-#' @export
+#' @keywords internal
 .vmsg <- function(verbose, ...) {
   if (isTRUE(verbose)) message(...)
   invisible(NULL)
@@ -265,10 +260,7 @@
 #'
 #' @param x character(1); string to test.
 #' @return logical(1) indicating whether `x` is a URL starting with http:// or https://.
-#' @examples
-#' .is_url("https://example.org")
-#' .is_url("not-a-url")
-#' @export
+#' @keywords internal
 .is_url <- function(x) {
   is.character(x) && length(x) == 1L && !is.na(x) && grepl("^https?://", x)
 }
@@ -285,9 +277,7 @@
 #' @param genome_from character(1); source genome build (e.g. "hg19").
 #' @param genome_to character(1); target genome build (e.g. "hg38").
 #' @return character(1) path or URL to a chain file.
-#' @examples
-#' .resolve_chain_source(chain_path = "chain.over", genome_from = "hg19", genome_to = "hg38")
-#' @export
+#' @keywords internal
 .resolve_chain_source <- function(chain_path = NULL,
                                   chain_url = NULL,
                                   genome_from = "hg19",
@@ -323,11 +313,7 @@
 #' @param chain_src character(1); local path or http(s) URL.
 #' @return character(1) path to a local file.
 #' @details This function writes temporary files when `chain_src` is a URL.
-#' @examples
-#' tmp <- tempfile(fileext = ".chain")
-#' file.create(tmp)
-#' .download_chain_if_needed(tmp)
-#' @export
+#' @keywords internal
 .download_chain_if_needed <- function(chain_src) {
   if (!.is_url(chain_src)) return(chain_src)
   tmp <- tempfile(fileext = basename(chain_src))
@@ -351,25 +337,18 @@
 #'
 #' @description
 #'
-#' Ensure packages are installed and optionally attach them.
+#' Ensure packages are installed. Packages are never attached to the user's
+#' search path; package code calls them through `pkg::fn()` or the namespace
+#' imports.
 #'
 #' @param pkgs character vector; package names.
-#' @param attach logical(1); whether to attach packages to the search path.
+#' @param attach ignored; kept so existing calls keep working.
 #' @return Invisible TRUE when all packages are available.
-#' @examples
-#' .require_pkgs("stats")
-#' @export
+#' @keywords internal
 .require_pkgs <- function(pkgs, attach = FALSE) {
   missing <- pkgs[!vapply(pkgs, function(p) suppressWarnings(requireNamespace(p, quietly = TRUE)), logical(1))]
   if (length(missing)) {
     stop("Missing required packages: ", paste(missing, collapse = ", "))
-  }
-  if (isTRUE(attach)) {
-    for (pkg in pkgs) {
-      if (!paste0("package:", pkg) %in% search()) {
-        suppressMessages(suppressWarnings(suppressPackageStartupMessages(library(pkg, character.only = TRUE))))
-      }
-    }
   }
   invisible(TRUE)
 }
@@ -385,12 +364,7 @@
 #' @param candidates character vector; candidate assay names to match.
 #' @param error_if_missing logical(1); whether to error if no match is found.
 #' @return character(1) assay name or NULL if not found and `error_if_missing` is FALSE.
-#' @examples
-#' if (requireNamespace("SummarizedExperiment", quietly = TRUE)) {
-#'   se <- SummarizedExperiment::SummarizedExperiment(assays = list(A = matrix(1, 2, 2)))
-#'   .resolve_assay_name(se, c("A", "B"))
-#' }
-#' @export
+#' @keywords internal
 .resolve_assay_name <- function(sce, candidates, error_if_missing = TRUE) {
   if (!inherits(sce, "SummarizedExperiment")) {
     stop("sce must be a SummarizedExperiment.", call. = FALSE)
@@ -423,13 +397,7 @@
 #' @param candidates character vector; candidate altExp names to match.
 #' @param error_if_missing logical(1); whether to error if no match is found.
 #' @return character(1) altExp name or NULL if not found and `error_if_missing` is FALSE.
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 2, 2)))
-#'   SingleCellExperiment::altExp(sce, "Protein") <- sce
-#'   .resolve_altExp_name(sce, c("Protein"))
-#' }
-#' @export
+#' @keywords internal
 .resolve_altExp_name <- function(sce, candidates, error_if_missing = TRUE) {
   if (!inherits(sce, "SingleCellExperiment")) {
     stop("sce must be a SingleCellExperiment.", call. = FALSE)
@@ -462,10 +430,7 @@
 #' @param candidates character vector; candidate column names to match.
 #' @param error_if_missing logical(1); whether to error if no match is found.
 #' @return character(1) column name or NULL if not found and `error_if_missing` is FALSE.
-#' @examples
-#' df <- data.frame(a = 1, b = 2)
-#' .resolve_colname(df, c("B", "b"))
-#' @export
+#' @keywords internal
 .resolve_colname <- function(df, candidates, error_if_missing = TRUE) {
   if (!is.data.frame(df) && !inherits(df, "DataFrame")) {
     stop("df must be a data.frame/DataFrame.", call. = FALSE)
@@ -496,11 +461,7 @@
 #' @param path character(1) or NULL; directory path.
 #' @return character(1) input path, invisibly.
 #' @details This function creates directories on disk when `path` is non-empty.
-#' @examples
-#' tmp <- tempfile()
-#' .ensure_out_dir(tmp)
-#' dir.exists(tmp)
-#' @export
+#' @keywords internal
 .ensure_out_dir <- function(path) {
   if (is.null(path) || !nzchar(path)) return(path)
   .validate_character_scalar(path, "path")
@@ -519,9 +480,7 @@
 #' @param x character vector (any length); values to slugify.
 #' @param replacement character(1); replacement string for non-alphanumerics.
 #' @return character vector of slugified values.
-#' @examples
-#' .slugify(c("A sample", "B/C"))
-#' @export
+#' @keywords internal
 .slugify <- function(x, replacement = "_") {
   if (is.null(x)) stop("x must be provided.", call. = FALSE)
   .validate_character_vec(as.character(x), "x", allow_empty = TRUE)
@@ -583,10 +542,7 @@
 #' @param x list or NULL; input to coerce.
 #' @param name character(1); name used in error messages.
 #' @return list (possibly empty).
-#' @examples
-#' .coerce_list_arg(NULL)
-#' .coerce_list_arg(list(a = 1))
-#' @export
+#' @keywords internal
 .coerce_list_arg <- function(x, name = "args") {
   if (is.null(x)) return(list())
   if (is.data.frame(x)) {
@@ -608,9 +564,7 @@
 #' @param overrides list or NULL; values to override in `base`.
 #' @param name character(1); name used in error messages.
 #' @return list of merged arguments.
-#' @examples
-#' .merge_arg_lists(list(a = 1, b = 2), list(b = 3))
-#' @export
+#' @keywords internal
 .merge_arg_lists <- function(base, overrides, name = "args") {
   base <- .coerce_list_arg(base, name)
   overrides <- .coerce_list_arg(overrides, paste0(name, "_overrides"))
@@ -628,9 +582,7 @@
 #' @param dots list; typically `list(...)`.
 #' @param prefix character(1); prefix to match.
 #' @return list of extracted arguments with prefix removed.
-#' @examples
-#' .collect_prefixed_args(list(qc_alpha = 1, beta = 2), "qc_")
-#' @export
+#' @keywords internal
 .collect_prefixed_args <- function(dots, prefix) {
   if (!length(dots)) return(list())
   nms <- names(dots)
@@ -651,9 +603,7 @@
 #' @param dots list; typically `list(...)`.
 #' @param prefix character(1); prefix to match.
 #' @return list with elements `args` (extracted list) and `remaining` (unmatched list).
-#' @examples
-#' .extract_prefixed_args(list(qc_alpha = 1, beta = 2), "qc_")
-#' @export
+#' @keywords internal
 .extract_prefixed_args <- function(dots, prefix) {
   if (!length(dots)) return(list(args = list(), remaining = dots))
   nms <- names(dots)
@@ -676,9 +626,7 @@
 #' @param prefixes character vector; prefixes considered "used".
 #' @param fn_name character(1); function name used in warnings.
 #' @return Invisible NULL.
-#' @examples
-#' .check_unused_dots(list(foo = 1, bar = 2), prefixes = "foo_", fn_name = "demo")
-#' @export
+#' @keywords internal
 .check_unused_dots <- function(dots, prefixes, fn_name = "function") {
   if (!length(dots)) return(invisible(NULL))
   nms <- names(dots)
@@ -708,12 +656,7 @@
 #' @param fn_name character(1); function name used in error messages.
 #' @param allow_empty logical(1); whether to allow zero-row/zero-column objects.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-#'   sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-#'   .validate_sce(sce, "demo")
-#' }
-#' @export
+#' @keywords internal
 .validate_sce <- function(sce, fn_name = "function", allow_empty = FALSE) {
   if (is.null(sce) || !inherits(sce, "SingleCellExperiment")) {
     stop(fn_name, " requires a SingleCellExperiment.", call. = FALSE)
@@ -734,9 +677,7 @@
 #' @param name character(1); name used in error messages.
 #' @param allow_empty logical(1); whether to allow zero rows.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_data_frame(data.frame(a = 1), "df")
-#' @export
+#' @keywords internal
 .validate_data_frame <- function(x, name = "data", allow_empty = FALSE) {
   if (!is.data.frame(x)) stop(name, " must be a data.frame.", call. = FALSE)
   if (!allow_empty && nrow(x) == 0) stop(name, " must have at least one row.", call. = FALSE)
@@ -753,9 +694,7 @@
 #' @param name character(1); name used in error messages.
 #' @param allow_empty logical(1); whether to allow zero rows/cols.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_matrixlike(matrix(1, 1, 1), "mat")
-#' @export
+#' @keywords internal
 .validate_matrixlike <- function(x, name = "matrix", allow_empty = FALSE) {
   if (!(is.matrix(x) || is.data.frame(x) || inherits(x, "Matrix"))) {
     stop(name, " must be a matrix-like object.", call. = FALSE)
@@ -779,9 +718,7 @@
 #' @param name character(1); name used in error messages.
 #' @param allow_null logical(1); whether to allow NULL.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_logical_scalar(TRUE, "flag")
-#' @export
+#' @keywords internal
 .validate_logical_scalar <- function(x, name, allow_null = FALSE) {
   if (is.null(x)) {
     if (allow_null) return(invisible(TRUE))
@@ -806,9 +743,7 @@
 #' @param min numeric(1) or NULL; minimum allowed value.
 #' @param max numeric(1) or NULL; maximum allowed value.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_numeric_scalar(1, "x", min = 0)
-#' @export
+#' @keywords internal
 .validate_numeric_scalar <- function(x, name, allow_null = FALSE, finite = TRUE, min = NULL, max = NULL) {
   if (is.null(x)) {
     if (allow_null) return(invisible(TRUE))
@@ -835,9 +770,7 @@
 #' @param min numeric(1) or NULL; minimum allowed value.
 #' @param max numeric(1) or NULL; maximum allowed value.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_integer_scalar(2, "n", min = 1)
-#' @export
+#' @keywords internal
 .validate_integer_scalar <- function(x, name, allow_null = FALSE, min = NULL, max = NULL) {
   .validate_numeric_scalar(x, name, allow_null = allow_null, finite = TRUE)
   if (!is.null(x) && (is.na(x) || x != as.integer(x))) {
@@ -859,9 +792,7 @@
 #' @param allow_null logical(1); whether to allow NULL.
 #' @param allow_empty logical(1); whether to allow empty strings.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_character_scalar("x", "name")
-#' @export
+#' @keywords internal
 .validate_character_scalar <- function(x, name, allow_null = FALSE, allow_empty = FALSE) {
   if (is.null(x)) {
     if (allow_null) return(invisible(TRUE))
@@ -885,9 +816,7 @@
 #' @param allow_null logical(1); whether to allow NULL.
 #' @param allow_empty logical(1); whether to allow length-0 vectors.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_character_vec(c("a", "b"), "chars")
-#' @export
+#' @keywords internal
 .validate_character_vec <- function(x, name, allow_null = FALSE, allow_empty = FALSE) {
   if (is.null(x)) {
     if (allow_null) return(invisible(TRUE))
@@ -908,11 +837,7 @@
 #' @param name character(1); name used in error messages.
 #' @param allow_null logical(1); whether to allow NULL.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' tmp <- tempfile()
-#' file.create(tmp)
-#' .validate_file_exists(tmp, "tmp")
-#' @export
+#' @keywords internal
 .validate_file_exists <- function(path, name, allow_null = FALSE) {
   if (is.null(path)) {
     if (allow_null) return(invisible(TRUE))
@@ -933,9 +858,7 @@
 #' @param cols character vector; required column names.
 #' @param name character(1); name used in error messages.
 #' @return Invisible TRUE if validation passes.
-#' @examples
-#' .validate_cols_exist(data.frame(a = 1, b = 2), c("a"))
-#' @export
+#' @keywords internal
 .validate_cols_exist <- function(df, cols, name = "data") {
   if (!length(cols)) return(invisible(TRUE))
   missing <- setdiff(cols, colnames(df))

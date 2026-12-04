@@ -19,9 +19,4 @@ Invisible TRUE if validation passes.
 \description{
 Check that `sce` is a non-empty SingleCellExperiment unless `allow_empty` is TRUE.
 }
-\examples{
-if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 1, 1)))
-  .validate_sce(sce, "demo")
-}
-}
+\keyword{internal}

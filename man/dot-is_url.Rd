@@ -15,7 +15,4 @@ logical(1) indicating whether `x` is a URL starting with http:// or https://.
 \description{
 Test whether a string is an http(s) URL
 }
-\examples{
-.is_url("https://example.org")
-.is_url("not-a-url")
-}
+\keyword{internal}

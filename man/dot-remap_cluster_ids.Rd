@@ -19,6 +19,4 @@ integer vector of remapped cluster IDs.
 \description{
 Remap cluster IDs with optional per-sample maps
 }
-\examples{
-.remap_cluster_ids(c(1, 2), c("S1", "S1"), list(S1 = c("1" = 3, "2" = 4)))
-}
+\keyword{internal}

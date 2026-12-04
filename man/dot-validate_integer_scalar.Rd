@@ -23,6 +23,4 @@ Invisible TRUE if validation passes.
 \description{
 Ensure a numeric scalar represents an integer, with optional bounds.
 }
-\examples{
-.validate_integer_scalar(2, "n", min = 1)
-}
+\keyword{internal}

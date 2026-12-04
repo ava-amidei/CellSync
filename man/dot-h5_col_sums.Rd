@@ -21,8 +21,4 @@ numeric vector of column sums (length = n_cols).
 \description{
 Compute column sums by streaming through an H5 dataset in chunks.
 }
-\examples{
-\dontrun{
-.h5_col_sums("file.h5", "dataset", n_cols = 100)
-}
-}
+\keyword{internal}

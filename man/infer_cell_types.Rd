@@ -41,7 +41,8 @@ list with `sce`, `per_cell`, `cluster_log`, `cluster_plots`,
 Wrapper that runs `visualize_cell_types()` and `assign_cell_types()`.
 }
 \examples{
-\dontrun{
-infer_cell_types(sce, out_dir = "cell_type_plots")
-}
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
+res <- infer_cell_types(sce, write_plots = FALSE, verbose = FALSE)
+table(res$sce$cell_classification)
 }

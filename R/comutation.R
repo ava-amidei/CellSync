@@ -232,7 +232,7 @@ comutation_table_clone <- function(event_matrix, min_freq = 0.05) {
 #' }
 #' @export
 comutation_plot <- function(comutation_df, metric = c("fisher_q", "jaccard", "n_both"), out_path = NULL, verbose = TRUE) {
-  .require_pkgs(c("ggplot2"), attach = TRUE)
+  .require_pkgs(c("ggplot2"))
 
   .validate_data_frame(comutation_df, "comutation_df", allow_empty = TRUE)
   if (!is.null(out_path)) .validate_character_scalar(out_path, "out_path", allow_null = TRUE)

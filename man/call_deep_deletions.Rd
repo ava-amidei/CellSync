@@ -91,8 +91,7 @@ spread across clones in proportion to clone size. Proportional spread is therefo
 NOT evidence against a deletion; concentration in one clone indicates a subclonal one.
 }
 \examples{
-\dontrun{
-del <- call_deep_deletions(sce)
-subset(del, evidence == "strong")
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+del <- call_deep_deletions(sce, verbose = FALSE)
+nrow(del)
 }

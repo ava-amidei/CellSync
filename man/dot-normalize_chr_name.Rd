@@ -15,6 +15,4 @@ character vector with "chr" prefix.
 \description{
 Ensure chromosome names start with "chr".
 }
-\examples{
-.normalize_chr_name(c("1", "chr2", "X"))
-}
+\keyword{internal}

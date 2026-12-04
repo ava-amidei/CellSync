@@ -17,8 +17,4 @@ integer vector of dataset dimensions, or NA on failure.
 \description{
 Get dataset dimensions from an H5 file
 }
-\examples{
-\dontrun{
-.h5_dataset_dims("file.h5", "dataset")
-}
-}
+\keyword{internal}

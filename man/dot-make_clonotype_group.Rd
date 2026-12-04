@@ -17,6 +17,4 @@ factor with levels "Primary clonotype", "Other clonotype", "No clonotype".
 \description{
 Group clonotypes within samples
 }
-\examples{
-.make_clonotype_group(c("A", NA), c("S1", "S1"))
-}
+\keyword{internal}

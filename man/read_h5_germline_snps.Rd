@@ -29,7 +29,9 @@ pseudo-bulk VAF is between 5\% and 95\% (candidate germline heterozygous SNPs, i
 regions). Heterozygosity is decided later, in reference cells, by [infer_cn_subclones()].
 }
 \examples{
-\dontrun{
-snps <- read_h5_germline_snps("sample.dna+protein.h5", colnames(sce), rownames(altExp(sce, "CNV")))
-}
+h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
+amplicons <- as.character(rhdf5::h5read(h5, "/assays/dna_read_counts/ca/id"))
+barcodes <- as.character(rhdf5::h5read(h5, "/assays/dna_variants/ra/barcode"))
+snps <- read_h5_germline_snps(h5, barcodes, amplicons, bulk_af_range = c(0, 1))
+str(snps, max.level = 1)
 }

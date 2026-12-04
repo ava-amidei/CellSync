@@ -17,6 +17,4 @@ named integer vector of cluster IDs.
 \description{
 Coerce cluster IDs to a named vector
 }
-\examples{
-.coerce_cluster_ids_vec(c(1, 2), cells = c("c1", "c2"))
-}
+\keyword{internal}

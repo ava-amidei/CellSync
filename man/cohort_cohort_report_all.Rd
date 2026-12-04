@@ -37,3 +37,11 @@ list with report outputs (see \code{cohort_report_all()}).
 \description{
 Legacy wrapper for `cohort_report_all()`.
 }
+\examples{
+res_dir <- tempfile("results_")
+dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
+          file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
+rep <- cohort_cohort_report_all(results_dir = res_dir, verbose = FALSE)
+names(rep)
+}

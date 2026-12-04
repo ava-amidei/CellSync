@@ -9,14 +9,14 @@
 \arguments{
 \item{pkgs}{character vector; package names.}
 
-\item{attach}{logical(1); whether to attach packages to the search path.}
+\item{attach}{ignored; kept so existing calls keep working.}
 }
 \value{
 Invisible TRUE when all packages are available.
 }
 \description{
-Ensure packages are installed and optionally attach them.
+Ensure packages are installed. Packages are never attached to the user's
+search path; package code calls them through `pkg::fn()` or the namespace
+imports.
 }
-\examples{
-.require_pkgs("stats")
-}
+\keyword{internal}

@@ -38,8 +38,4 @@ character(1) path to the saved panel.
 \description{
 Save UMAP panel plot
 }
-\examples{
-\dontrun{
-.save_umap_panel(plots, cfg, path = "umap_panel.png")
-}
-}
+\keyword{internal}

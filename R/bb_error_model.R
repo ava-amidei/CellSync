@@ -84,7 +84,7 @@ estimate_bb_error_model <- function(
   prior_strength  = NULL,
   verbose         = TRUE
 ) {
-  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors"), attach = TRUE)
+  .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment", "S4Vectors"))
   .validate_sce(sce, "estimate_bb_error_model")
   .validate_character_vec(class_col, "class_col")
   .validate_character_scalar(reference_label, "reference_label")

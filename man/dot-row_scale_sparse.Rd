@@ -17,9 +17,4 @@ dgCMatrix with scaled rows.
 \description{
 Left-multiply by `diag(1/denom)` for a `dgCMatrix`.
 }
-\examples{
-if (requireNamespace("Matrix", quietly = TRUE)) {
-  M <- Matrix::Matrix(matrix(1, 4, 3), sparse = TRUE)
-  .row_scale_sparse(M, denom = rep(2, nrow(M)))
-}
-}
+\keyword{internal}

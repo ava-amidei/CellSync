@@ -12,6 +12,4 @@ character vector of gene symbols used for LOH labeling.
 \description{
 Default LOH gene panel
 }
-\examples{
-head(.default_loh_panel(), 3)
-}
+\keyword{internal}

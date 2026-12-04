@@ -98,3 +98,10 @@ Generate a multi-panel oncoprint combining CNV, SNV, and clinical annotations
 across cohorts. This wraps the provided cohort oncoprint script into a
 reusable function.
 }
+\examples{
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+op <- cohort_oncoprint(sce_list = list(`TAP-0000` = som$sce),
+                       out_path = tempfile(fileext = ".pdf"), verbose = FALSE)
+names(op)
+}

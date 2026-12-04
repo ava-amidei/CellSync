@@ -21,6 +21,4 @@ logical vector indicating selected cells.
 \description{
 Select clusters for manual labeling
 }
-\examples{
-.select_clusters_for_label(c(1, 2), c(1, 2), c("S1", "S1"))
-}
+\keyword{internal}

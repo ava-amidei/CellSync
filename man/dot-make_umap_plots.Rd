@@ -30,19 +30,4 @@ list of ggplot objects.
 \description{
 Create UMAP plot list
 }
-\examples{
-if (requireNamespace("ggplot2", quietly = TRUE)) {
-  df <- data.frame(
-    UMAP1 = rnorm(4),
-    UMAP2 = rnorm(4),
-    sample = "S1",
-    cluster_id = factor(1),
-    CD38 = runif(4),
-    CD138 = runif(4),
-    CD3 = runif(4),
-    CD7 = runif(4),
-    clonotype_group = factor("No clonotype")
-  )
-  .make_umap_plots(df)
-}
-}
+\keyword{internal}

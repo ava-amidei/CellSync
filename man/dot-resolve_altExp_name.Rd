@@ -20,10 +20,4 @@ character(1) altExp name or NULL if not found and `error_if_missing` is FALSE.
 Match a list of candidate altExp names against a `SingleCellExperiment`,
 using case-insensitive comparison as a fallback.
 }
-\examples{
-if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
-  sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 2, 2)))
-  SingleCellExperiment::altExp(sce, "Protein") <- sce
-  .resolve_altExp_name(sce, c("Protein"))
-}
-}
+\keyword{internal}

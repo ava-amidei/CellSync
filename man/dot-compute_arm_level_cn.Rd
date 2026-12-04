@@ -27,9 +27,4 @@ SummarizedExperiment with a `copy_number` assay per chromosome arm, or
 \description{
 Aggregate per-bin copy number to chromosome arms using median per arm.
 }
-\examples{
-cn <- matrix(2, nrow = 2, ncol = 2)
-rd <- data.frame(CHROM = c("chr1", "chr1"), START = c(1, 100), END = c(50, 150))
-cd <- data.frame(row.names = c("cell1", "cell2"))
-.compute_arm_level_cn(cn, rd, cd)
-}
+\keyword{internal}

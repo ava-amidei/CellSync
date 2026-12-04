@@ -53,9 +53,15 @@ in carrier fraction between them, whereas a germline SNP sits near 50\% VAF in n
 every cell of every carrier. Inspect before discarding.
 }
 \examples{
-\dontrun{
-calls <- read.csv("CellSync_results2.0/tumor_only_calls.csv")
-calls <- flag_recurrent_candidates(calls)
-subset(calls, !recurrent_germline_like & !recurrent_artifact_like)
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+res <- call_variants_tumor_only(sce, protein_coding_only = FALSE,
+                                exclude_synonymous = FALSE,
+                                exclude_intronic = FALSE, verbose = FALSE)
+## Pool calls from two samples (here the same sample twice, renamed).
+calls2 <- res$calls
+calls2$sample <- paste0(calls2$sample, "_rep")
+calls <- flag_recurrent_candidates(rbind(res$calls, calls2), min_samples = 2L,
+                                   verbose = FALSE)
+head(calls[, c("n_samples_seen", "recurrent_germline_like",
+               "recurrent_artifact_like")])
 }

@@ -21,8 +21,4 @@ numeric vector of row sums (length = n_rows).
 \description{
 Compute row sums by streaming through an H5 dataset in chunks.
 }
-\examples{
-\dontrun{
-.h5_row_sums("file.h5", "dataset", n_rows = 100)
-}
-}
+\keyword{internal}

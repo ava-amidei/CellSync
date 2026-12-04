@@ -113,8 +113,10 @@ list with `sce`, `per_cell`, `cluster_log`, `cluster_plots`,
 Apply cluster-level labels using manual assignment or automatic logic.
 }
 \examples{
-\dontrun{
-assign_cell_types(sce, umap_coords, clusters, assignment_mode = "manual",
-                  assignment_spec = list(tumor_clusters = c(1), reference_clusters = c(2)))
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+vis <- visualize_cell_types(sce, write_plots = FALSE, verbose = FALSE)
+res <- assign_cell_types(sce, vis$umap, vis$clusters,
+                         assignment_mode = "automatic", write_plots = FALSE,
+                         save_panel = FALSE, verbose = FALSE)
+table(res$sce$cell_classification)
 }

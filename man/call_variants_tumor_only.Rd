@@ -136,11 +136,9 @@ such variants are returned as `germline_or_truncal`, not as calls.
 }
 
 \examples{
-\dontrun{
-qc <- check_reference_arm(sce)
-if (any(qc$status == "no_reference")) {
-  res <- call_variants_tumor_only(sce, panel = .default_panel(), restrict_to_panel = TRUE)
-  subset(res$calls, category == "somatic_candidate")
-}
-}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+res <- call_variants_tumor_only(sce, protein_coding_only = FALSE,
+                                exclude_synonymous = FALSE,
+                                exclude_intronic = FALSE, verbose = FALSE)
+names(res)
 }

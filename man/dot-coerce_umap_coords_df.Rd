@@ -17,6 +17,4 @@ data.frame with columns `cell`, `UMAP1`, `UMAP2`.
 \description{
 Coerce UMAP coordinates to a data.frame
 }
-\examples{
-.coerce_umap_coords_df(matrix(rnorm(4), ncol = 2), cells = c("c1", "c2"))
-}
+\keyword{internal}

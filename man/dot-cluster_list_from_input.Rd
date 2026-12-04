@@ -17,7 +17,4 @@ list of integer vectors keyed by sample.
 \description{
 Split cluster IDs by sample
 }
-\examples{
-feat <- data.frame(cell = c("c1", "c2"), sample = c("S1", "S1"))
-.cluster_list_from_input(c(1, 2), feat)
-}
+\keyword{internal}

@@ -17,9 +17,4 @@ character(1) first matching assay name.
 \description{
 Pick first available assay name
 }
-\examples{
-if (requireNamespace("SummarizedExperiment", quietly = TRUE)) {
-  se <- SummarizedExperiment::SummarizedExperiment(assays = list(counts = matrix(1, 1, 1)))
-  .pick_assay(se, c("counts", "logcounts"))
-}
-}
+\keyword{internal}

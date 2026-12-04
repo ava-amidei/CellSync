@@ -20,7 +20,4 @@ character(1) column name or NULL if not found and `error_if_missing` is FALSE.
 Match a list of candidate column names against a data.frame or DataFrame,
 using case-insensitive comparison as a fallback.
 }
-\examples{
-df <- data.frame(a = 1, b = 2)
-.resolve_colname(df, c("B", "b"))
-}
+\keyword{internal}

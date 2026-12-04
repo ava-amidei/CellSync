@@ -19,6 +19,4 @@ Invisible TRUE if validation passes.
 \description{
 Accept a matrix, data.frame, or Matrix::Matrix.
 }
-\examples{
-.validate_matrixlike(matrix(1, 1, 1), "mat")
-}
+\keyword{internal}

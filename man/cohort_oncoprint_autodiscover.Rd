@@ -43,3 +43,14 @@ list with oncoprint result, selected SCE paths, and discovery manifest.
 Discover one SCE file per sample folder (most recently modified `.sce*` file)
 and run `cohort_oncoprint()` end-to-end.
 }
+\examples{
+res_dir <- tempfile("results_")
+dir.create(file.path(res_dir, "TAP-0000"), recursive = TRUE, showWarnings = FALSE)
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+som <- classify_variants_and_collect(sce, sample_col = "Sample", verbose = FALSE)
+saveRDS(som$sce, file.path(res_dir, "TAP-0000", "TAP-0000.sce.rds"))
+op <- cohort_oncoprint_autodiscover(res_dir,
+                                    out_path = tempfile(fileext = ".pdf"),
+                                    verbose = FALSE)
+names(op)
+}

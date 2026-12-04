@@ -19,6 +19,4 @@ list with `panel` and `loh_panel` character vectors.
 \description{
 Combine explicit inputs with a panel config file or defaults.
 }
-\examples{
-.resolve_panels(panel = c("TP53"), loh_panel = c("TP53"))
-}
+\keyword{internal}
