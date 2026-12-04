@@ -172,7 +172,7 @@ res <- cohort_qc(import_dir = import_dir,
 #> Warning: Removed 755 rows containing missing values or values outside the scale range
 #> (`geom_point()`).
 #> QC plot files saved.
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/cellsync_1d2d48878f32/cell_types
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/cellsync_1c5a60a019ff/cell_types
 #> Warning: Removed 1 row containing missing values or values outside the scale range
 #> (`geom_point()`).
 #> Warning: Protein metrics missing; skipping protein_hexbin.png.

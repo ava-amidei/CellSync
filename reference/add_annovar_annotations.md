@@ -101,8 +101,8 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
     columns_to_keep = c("Func.refGene")
   )
 }
-#> Reading ANNOVAR input: /tmp/RtmpxXv4ls/file1d2d1402d609.txt
-#> Reading ANNOVAR multianno: /tmp/RtmpxXv4ls/file1d2d3d907f.txt
+#> Reading ANNOVAR input: /tmp/RtmpBiRUzh/file1c5a2ad405b4.txt
+#> Reading ANNOVAR multianno: /tmp/RtmpBiRUzh/file1c5a7b68cc16.txt
 #> Joining annotations onto SCE (lossless left-join)...
 #> Done. rowData(sce) now contains original fields + ANNOVAR annotations.
 #> class: SingleCellExperiment 

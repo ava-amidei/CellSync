@@ -66,7 +66,7 @@ invisible(file.copy(system.file("extdata", "TAP-0000.h5", package = "CellSync"),
 res <- cohort_import_h5(h5_dir, out_dir = file.path(base, "01_import"),
                         verbose = FALSE)
 #> 
-#> Processing H5 file: /tmp/RtmpxXv4ls/cellsync_1d2d75f843be/h5_files/TAP-0000.h5
+#> Processing H5 file: /tmp/RtmpBiRUzh/cellsync_1c5a2d28d2d3/h5_files/TAP-0000.h5
 #>   Removed duplicated barcodes: 0
 #>   SNV dimensions (variants x cells): 1000 x 200
 #>   VDJ data loaded: 60 features.

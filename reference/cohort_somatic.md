@@ -124,7 +124,7 @@ res <- cohort_somatic(cnv_dir = cnv_dir,
 #> Variant classification complete.
 #> Warning: Removed 15 rows containing missing values or values outside the scale range
 #> (`geom_ribbon()`).
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/cellsync_1d2d738d04b9/clones
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/cellsync_1c5a37a5a6ed/clones
 res[, c("sample_id", "status")]
 #>   sample_id status
 #> 1  TAP-0000  saved

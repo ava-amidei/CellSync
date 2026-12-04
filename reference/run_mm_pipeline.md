@@ -228,7 +228,7 @@ res <- run_mm_pipeline(h5_dir = h5, out_dir = tempfile(),
 #> [16] "CD81(TAPA-1)"      "CD83"              "GPRC5D"           
 #> [19] "HLA-DR"            "mmIgG"            
 #> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
-#> Saved protein UMAP panel: /tmp/RtmpxXv4ls/file1d2d3703fb07/protein/protein_umap_facets.png
+#> Saved protein UMAP panel: /tmp/RtmpBiRUzh/file1c5a5c506d5/protein/protein_umap_facets.png
 #> Warning: No finite marker expression values found for Biology QC plot; skipping marker panel.
 #> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
 #> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.

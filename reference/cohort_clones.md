@@ -103,13 +103,13 @@ cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
 #> Variant classification complete.
 #> Warning: Removed 15 rows containing missing values or values outside the scale range
 #> (`geom_ribbon()`).
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d44263c4e/clones
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a5b94305c/clones
 #>   sample_id                                                   input_path
-#> 1  TAP-0000 /tmp/RtmpxXv4ls/results_1d2d44263c4e/03_cnv/TAP-0000.cnv.rds
+#> 1  TAP-0000 /tmp/RtmpBiRUzh/results_1c5a5b94305c/03_cnv/TAP-0000.cnv.rds
 #>                                                            output_path
-#> 1 /tmp/RtmpxXv4ls/results_1d2d44263c4e/04_somatic/TAP-0000.somatic.rds
+#> 1 /tmp/RtmpBiRUzh/results_1c5a5b94305c/04_somatic/TAP-0000.somatic.rds
 #>                                                                                       plot_path
-#> 1 /tmp/RtmpxXv4ls/results_1d2d44263c4e/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
+#> 1 /tmp/RtmpBiRUzh/results_1c5a5b94305c/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
 #>   status error
 #> 1  saved  <NA>
 res <- cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),

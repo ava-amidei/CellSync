@@ -99,7 +99,7 @@ invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSy
 res <- cohort_cnv(qc_dir = ct_dir, out_dir = file.path(base, "03_cnv"),
                   verbose = FALSE)
 #> GC column 'gc_content' missing; computing GC content.
-#> CNV error for /tmp/RtmpxXv4ls/cellsync_1d2d109b6e30/02_cell_types/TAP-0000.celltypes.rds: Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+#> CNV error for /tmp/RtmpBiRUzh/cellsync_1c5a3dc74ad6/02_cell_types/TAP-0000.celltypes.rds: Missing required packages: BSgenome.Hsapiens.UCSC.hg38
 res[, c("sample_id", "status")]
 #> [1] sample_id status   
 #> <0 rows> (or 0-length row.names)

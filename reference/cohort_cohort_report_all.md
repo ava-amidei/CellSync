@@ -57,13 +57,13 @@ dir.create(file.path(res_dir, "03_cnv"), recursive = TRUE, showWarnings = FALSE)
 invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
           file.path(res_dir, "03_cnv", "TAP-0000.cnv.rds")))
 rep <- cohort_cohort_report_all(results_dir = res_dir, verbose = FALSE)
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d3301cfff/01_import
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d3301cfff/02_qc
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d3301cfff/02_cell_types
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a72de22dc/01_import
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a72de22dc/02_qc
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a72de22dc/02_cell_types
 #> Warning: Protein metrics missing; skipping protein_hexbin.png.
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d3301cfff/04_somatic
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d3301cfff/05_clones
-#> Warning: Directory not found: /tmp/RtmpxXv4ls/results_1d2d3301cfff/05_clones
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a72de22dc/04_somatic
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a72de22dc/05_clones
+#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a72de22dc/05_clones
 #> Warning: clone_id missing or empty across samples; clone plots will be skipped.
 names(rep)
 #> [1] "qc"               "cnv"              "genotype_protein" "clones"          

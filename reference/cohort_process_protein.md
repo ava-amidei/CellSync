@@ -72,7 +72,7 @@ res <- cohort_process_protein(qc_dir = qc_dir,
 #> [19] "HLA-DR"            "mmIgG"            
 #> Protein altExp updated. Assays now: Protein, dsb
 #> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
-#> Saved protein UMAP panel: /tmp/RtmpxXv4ls/cellsync_1d2d4a233dfe/02_protein/protein_umap_TAP-0000.png
+#> Saved protein UMAP panel: /tmp/RtmpBiRUzh/cellsync_1c5a14f1b4dd/02_protein/protein_umap_TAP-0000.png
 res[, c("sample_id", "status")]
 #>   sample_id status
 #> 1  TAP-0000  saved

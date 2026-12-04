@@ -545,7 +545,7 @@ sessionInfo()
 #>   [5] otel_0.3.0                  matrixStats_1.5.0          
 #>   [7] compiler_4.6.2              RSQLite_3.54.1             
 #>   [9] GenomicFeatures_1.64.0      png_0.1-9                  
-#>  [11] systemfonts_1.3.4           vctrs_0.7.3                
+#>  [11] systemfonts_1.3.5           vctrs_0.7.3                
 #>  [13] dsb_2.0.1                   stringr_1.6.0              
 #>  [15] pkgconfig_2.0.3             crayon_1.5.3               
 #>  [17] fastmap_1.2.0               XVector_0.52.0             
@@ -577,7 +577,7 @@ sessionInfo()
 #>  [69] pillar_1.11.1               MatrixGenerics_1.24.0      
 #>  [71] stats4_4.6.2                generics_0.1.4             
 #>  [73] RCurl_1.98-1.20             S4Vectors_0.50.3           
-#>  [75] ggplot2_4.0.4               scales_1.4.0               
+#>  [75] ggplot2_4.0.5               scales_1.4.0               
 #>  [77] glue_1.8.1                  tools_4.6.2                
 #>  [79] BiocIO_1.22.0               RSpectra_0.16-2            
 #>  [81] BSgenome_1.80.0             GenomicAlignments_1.48.0   

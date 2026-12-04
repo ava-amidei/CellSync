@@ -3,6 +3,7 @@
 ## Authors
 
 - **Ava Amidei**. Author, maintainer.
+  [](https://orcid.org/0009-0000-2966-6218)
 
 ## Citation
 
