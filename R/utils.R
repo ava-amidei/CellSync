@@ -10,10 +10,9 @@
 #' @param a any R object (any length); primary value.
 #' @param b any R object (any length); fallback value used when `a` is NULL.
 #' @return The value of `a` if not NULL, otherwise `b`.
-#' @examples
-#' NULL %||% 1
-#' 0 %||% 1
-#' @export
+#' @details Not exported: R (>= 4.4.0) provides the same operator in base, so
+#'   exporting it would only mask `base::%||%`.
+#' @keywords internal
 `%||%` <- function(a, b) if (!is.null(a)) a else b
 
 #' @title Resolve verbosity flag

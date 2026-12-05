@@ -18,7 +18,7 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Ava Amidei \email{ala175@miami.edu}
+\strong{Maintainer}: Ava Amidei \email{ala175@miami.edu} (\href{https://orcid.org/0009-0000-2966-6218}{ORCID})
 
 }
 \keyword{internal}

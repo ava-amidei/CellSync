@@ -486,7 +486,10 @@ create_sce_from_h5 <- function(
       if (!exists("qc_compute", mode = "function")) {
         warning("qc_compute not found; skipping QC metrics.", call. = FALSE)
       } else {
-        sce <- do.call(qc_compute, c(list(sce = sce), qc_args))
+        # Pass the import's verbose flag on, unless qc_args sets its own.
+        qc_call_args <- c(list(sce = sce), qc_args)
+        if (is.null(qc_call_args$verbose)) qc_call_args$verbose <- verbose
+        sce <- do.call(qc_compute, qc_call_args)
       }
     }
 

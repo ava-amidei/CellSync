@@ -48,11 +48,17 @@ fields to `rowData(sce)`.
 }
 \details{
 Adds `gene_id`, `gene_name`, `region`, `aa_change`, `aa_short`,
-  `is_exonic`, `mutation_label`, `alphamissense_pathogenicity`,
-  `alphamissense_class`, `alphamissense_uniprot_id`,
-  `alphamissense_transcript_id`, and `alphamissense_protein_variant` to
-  `rowData(sce)` when `annotate_alphamissense = TRUE`, and sets metadata
-  `variant_annotation` and `variant_annotation_genome`.
+  `consequence` (`synonymous`, `nonsynonymous`, `nonsense`, `frameshift`),
+  `is_exonic` and `mutation_label` to `rowData(sce)`, plus
+  `alphamissense_pathogenicity`, `alphamissense_class`,
+  `alphamissense_uniprot_id`, `alphamissense_transcript_id` and
+  `alphamissense_protein_variant` when `annotate_alphamissense = TRUE`. It
+  also sets metadata `variant_annotation` and `variant_annotation_genome`.
+
+  When a variant overlaps several genes, a coding hit is preferred over
+  splice-site, UTR, promoter, intronic and intergenic hits. Protein changes
+  are reported on the gene's longest coding transcript, and `gene_name` is
+  the gene of that transcript.
 
   Errors when `metadata(sce)$genome_build` records a build other than
   `genome_build`. Annotating hg19 coordinates against hg38 references does not

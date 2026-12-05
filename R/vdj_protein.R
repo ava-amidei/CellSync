@@ -1035,7 +1035,9 @@ process_protein <- function(
       dsb_args$denoise.counts <- denoise_counts
       dsb_args$use.isotype.control <- use_isotype_control
       dsb_args$isotype.control.name.vec <- iso_vec
-      norm_matrix <- do.call(DSBNormalizeProtein, dsb_args)
+      # dsb reports progress with print(); keep it quiet unless verbose.
+      dsb_out <- utils::capture.output(norm_matrix <- do.call(DSBNormalizeProtein, dsb_args))
+      if (isTRUE(verbose) && length(dsb_out)) message(paste(dsb_out, collapse = "\n"))
       if (is.list(norm_matrix)) {
         if (!is.null(norm_matrix$dsb_normalized_matrix)) {
           S4Vectors::metadata(sce)$dsb_stats <- norm_matrix

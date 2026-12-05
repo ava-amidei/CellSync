@@ -18,7 +18,8 @@ The value of `a` if not NULL, otherwise `b`.
 \description{
 Return `a` if it is not NULL; otherwise return `b`.
 }
-\examples{
-NULL \%||\% 1
-0 \%||\% 1
+\details{
+Not exported: R (>= 4.4.0) provides the same operator in base, so
+  exporting it would only mask `base::%||%`.
 }
+\keyword{internal}

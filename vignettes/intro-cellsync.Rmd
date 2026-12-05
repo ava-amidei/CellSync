@@ -61,6 +61,16 @@ benchmark.
 
 ## Installation
 
+Until CellSync is available from Bioconductor, install it from GitHub:
+
+```{r install-github, eval=FALSE}
+if (!requireNamespace("remotes", quietly = TRUE))
+    install.packages("remotes")
+remotes::install_github("ava-amidei/CellSync")
+```
+
+Once it is released on Bioconductor, use:
+
 ```{r install, eval=FALSE}
 if (!requireNamespace("BiocManager", quietly = TRUE))
     install.packages("BiocManager")
@@ -69,7 +79,7 @@ BiocManager::install("CellSync")
 
 ## Setup
 
-This vignette walks through a complete workflow for a single sample using **CellSync**. We start from raw Mission Bio H5 data, build a `SingleCellExperiment`, annotate variants, classify somatic/LOH events, compute CNV profiles, and end with a concrete result.
+This vignette walks through a complete workflow for a single sample using **CellSync**. We start from raw Mission Bio H5 data, build a `SingleCellExperiment`, annotate variants, classify somatic/LOH events, compute CNV profiles, infer clones, and end with a concrete result. Every step below is run when the vignette is built.
 
 If you later switch to `run_mm_pipeline()` or cohort helpers, note that default outputs go to a temporary directory unless you pass `out_dir` or set `options(cellsync.results_dir = ...)`.
 
@@ -80,8 +90,14 @@ library(dplyr)
 
 We will use the included example dataset. It is fully simulated (no patient
 data): 200 cells, 130 of them myeloma cells carrying a clonal KRAS G12D, a TP53
-R273H subclone, a 1q gain and a chromosome 13 loss. The scripts that generate it
-are in `inst/scripts/simulate_example_h5.py` and `inst/scripts/make_example_sce.R`.
+R273H subclone, a 1q gain and a chromosome 13 loss. Two files are bundled:
+
+-   `TAP-0000.h5`, the raw H5 file, on hg19 like real Tapestri output.
+-   `TAP-0000.sce.rds`, the same sample after liftover to hg38, protein
+    normalization, cell classification and copy-number calling.
+
+The scripts that generate them are in `inst/scripts/simulate_example_h5.py` and
+`inst/scripts/make_example_sce.R`.
 
 
 ```{r setup-data}
@@ -108,8 +124,8 @@ In this vignette, we will:
 2.  Add basic variant annotations.
 3.  Classify somatic and LOH variants.
 4.  Compute CNV profiles and arm-level CN.
-5.  (Optionally) infer clones and run co-mutation analysis.
-6.  End with a plot + summary table that confirm the workflow ran correctly
+5.  Infer clones.
+6.  End with a plot and summary table that confirm the workflow ran correctly.
 
 ## Outputs at a glance
 
@@ -222,7 +238,6 @@ Practical guidance:
 - CLR is useful when you don’t know whether the H5 includes empty barcodes; it normalizes within each cell without requiring empties.
 - DSB is usually preferred when you do have empty cells; it explicitly models ambient/background signal.
 - DSB quality depends on the empty/background set; very few empties can make DSB unstable.
-- If cell types are not assigned yet, the annotation bar will reflect whatever label is available (e.g., `cluster_label`); interpret it as a grouping aid, not a biological cell type.
 - Normalized protein values are often centered near 0 (especially CLR), so diverging color scales are appropriate; raw counts are non‑negative and will not show a balanced red/blue range.
 - Do not compare absolute color intensities across assays; each assay has its own scale and distribution.
 
@@ -250,8 +265,8 @@ package refuses rather than guessing:
 sce <- annotate_variants_basic(sce)
 ```
 
-The fix is to lift the coordinates over first. That needs a UCSC chain file,
-which is not bundled with the package, so the call is shown but not run here:
+The fix is to lift the coordinates over first with a UCSC chain file. The
+chain file is not bundled with the package, so this call is shown but not run:
 
 ```{r liftover, eval=FALSE}
 # Download hg19ToHg38.over.chain from UCSC, then:
@@ -259,22 +274,37 @@ sce <- standardize_sce_variants_to_hg38(
   sce,
   chain_path = "hg19ToHg38.over.chain"
 )
-
-# metadata(sce)$genome_build is now "hg38", and annotation proceeds:
-sce <- annotate_variants_basic(sce)
-
-SummarizedExperiment::rowData(sce) |>
-  as.data.frame() |>
-  dplyr::select(gene_name, aa_short, region) |>
-  head()
 ```
 
 `standardize_sce_variants_to_hg38()` lifts the CNV amplicon coordinates in
 `altExp(sce, "CNV")` as well as the variant coordinates, so arm-level copy
 number stays consistent with the variants.
 
-The remaining steps do not require gene-level annotation, so this vignette
-continues with the unannotated object.
+So that the rest of the vignette can run without the chain file, we continue
+from the bundled `TAP-0000.sce.rds`. It is this same sample after exactly that
+liftover, plus protein normalization (`process_protein()`), cell
+classification (`classify_cells_simple()`) and copy-number calling
+(`calculate_SC_CN_PaperMethod_Centered()`):
+
+```{r load-hg38}
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+S4Vectors::metadata(sce)$genome_build
+```
+
+Now annotation runs. `annotate_alphamissense = FALSE` skips the AlphaMissense
+pathogenicity scores, which need a large one-time download:
+
+```{r annotate}
+sce <- annotate_variants_basic(sce, annotate_alphamissense = FALSE,
+                               verbose = FALSE)
+
+drivers <- c("chr12:25245350:C/T", "chr17:7673802:C/T")
+SummarizedExperiment::rowData(sce)[drivers, c("gene_name", "region", "aa_short", "consequence")]
+```
+
+When a variant overlaps more than one gene, the coding hit wins, and protein
+changes are reported on the longest coding transcript (normally the canonical
+isoform), so the simulated driver variants come out as KRAS G12D and TP53 R273H.
 
 ## Step 3: Somatic and LOH classification
 
@@ -285,7 +315,8 @@ Now we run `classify_variants_and_collect()` to label somatic variants and LOH s
 
 This avoids relying on external CSVs later.
 By default, only exonic non-synonymous variants are retained
-(`protein_coding_only = TRUE`, `exclude_synonymous = TRUE`).
+(`protein_coding_only = TRUE`, `exclude_synonymous = TRUE`); both filters use
+the annotation from Step 2.
 Somatic calls in amplified regions are also filtered by default:
 if tumor CN at the variant-overlap CNV bin is > 3 and fewer than 5 cells
 have `VAF >= 20`, the call is demoted from somatic to germline. You can tune
@@ -295,7 +326,8 @@ this behavior with `amp_artifact_filter`, `amp_artifact_cn_threshold`,
 Somatic calling compares tumor cells with normal (reference) cells, so each cell
 first needs a label. `classify_cells_simple()` seeds tumor cells from the
 dominant immunoglobulin clonotype, clusters cells on their variant allele
-frequencies, and labels each cluster by its seeds:
+frequencies, and labels each cluster by its seeds. The bundled object already
+carries these labels; this is how they are made:
 
 ```{r classify-cells}
 cls <- classify_cells_simple(sce, write_plots = FALSE, verbose = FALSE)
@@ -309,60 +341,96 @@ classifier recovers that split. Now classify the variants:
 ```{r somatic-calls}
 som_res <- classify_variants_and_collect(
   sce,
-  sample_col = "Sample"
+  sample_col = "Sample",
+  verbose = FALSE
 )
 
 sce <- som_res$sce
 ```
 
-Summarize how many somatic calls were made per sample:
+The two simulated driver mutations are the somatic calls:
 
 ```{r somatic-summary}
-som_res$plot.df |>
-  dplyr::filter(Type == "Somatic") |>
-  dplyr::count(Sample, name = "n_somatic")
+SummarizedExperiment::rowData(sce) |>
+  as.data.frame() |>
+  dplyr::filter(variant_type == "Somatic") |>
+  dplyr::select(gene_name, aa_short, consequence)
 ```
 
 ## Step 4: Copy number profiles
 
-To compute copy number profiles, use `calculate_SC_CN_PaperMethod_Centered()`. This stores per-bin CN values in `altExp(sce, "CNV")` and (by default) arm-level CN in `altExp(sce, "CNV_arm")`. GC correction runs by default and may significantly increase analysis time; disable with `perform_gc_correction = FALSE`.
+To compute copy number profiles, use `calculate_SC_CN_PaperMethod_Centered()`. This stores per-bin CN values in `altExp(sce, "CNV")` and (by default) arm-level CN in `altExp(sce, "CNV_arm")`. It needs the `cell_classification` labels from Step 3 to pick the reference cells. GC correction runs by default and may significantly increase analysis time; we turn it off here with `perform_gc_correction = FALSE`.
 
-```{r cnv-calc, eval=FALSE}
+```{r cnv-calc}
 sce <- calculate_SC_CN_PaperMethod_Centered(
   sce,
   counts_assay = "read_counts",
   sample_col = "Sample",
   ref_col_norm = "cell_classification",
-  ref_val_norm = "reference"
+  ref_val_norm = "reference",
+  perform_gc_correction = FALSE,
+  verbose = FALSE
 )
 ```
 
-Notes:
-- This step requires a CNV altExp and a `cell_classification` column in `colData(sce)`. If you have not inferred cell types yet, skip this step or provide an alternative reference definition.
+Median arm-level copy number in tumor and reference cells shows the simulated
+1q gain and chromosome 13 loss:
 
-## Step 5 (optional): Clone inference
-
-`infer_clones()` uses the ADO-aware model to group tumor cells into clones. Because it depends on CNV and somatic calls, it is typically run after Steps 3–4.
-
-```{r clone-infer, eval=FALSE}
-clone_res <- infer_clones(
-  sce,
-  out_dir = file.path(tempdir(), "clones_demo")
+```{r cnv-arms}
+arm_cn <- SummarizedExperiment::assay(
+  SingleCellExperiment::altExp(sce, "CNV_arm"), "copy_number"
+)
+is_tumor <- sce$cell_classification == "tumor"
+data.frame(
+  arm = c("chr1q", "chr13q", "chr2q"),
+  tumor = apply(arm_cn[c("chr1q", "chr13q", "chr2q"), is_tumor], 1, median),
+  reference = apply(arm_cn[c("chr1q", "chr13q", "chr2q"), !is_tumor], 1, median)
 )
 ```
 
-When enabled, clone inference writes step-level CSV outputs and the circle plot summary to the output directory.
+## Step 5: Clone inference
+
+`infer_clones()` uses the ADO-aware model to group tumor cells into clones,
+using the somatic calls from Step 3 and the copy number from Step 4.
+
+```{r clone-infer}
+clone_dir <- file.path(tempdir(), "clones_demo")
+clone_res <- infer_clones(sce, out_dir = clone_dir, verbose = FALSE)
+clone_res$clone_info$clone_summary[, c("clone_id_final", "n_cells", "genotype_key")]
+```
+
+Clone inference writes step-level CSV outputs and a circle plot to `out_dir`.
+The plot shows each clone's genotype and its arm-level copy number:
+
+```{r clone-plot, out.width="100%"}
+knitr::include_graphics(
+  file.path(clone_dir, "step6_circle_plot_TAP-0000.png")
+)
+```
+
+The plot numbers clones by size, largest first. Plot clone 1 is `C0002` (68
+cells), which carries KRAS G12D alone. Plot clone 2 is `C0001` (53 cells), which
+has acquired TP53 R273H on top of it. Both share the 1q gain (red) and the
+chromosome 13 loss (blue). The other 9 tumor cells could not be placed
+confidently and are left unassigned.
 
 ## The Result
 
 A practical way to confirm the workflow is to visualize the somatic enrichment plot. This plot contrasts tumor and reference mutation proportions and highlights somatic calls.
 
-```{r somatic-plot}
+```{r somatic-plot, fig.width=7, fig.height=5.5, out.width="90%"}
 plot_res <- make_variant_enrichment_plot(som_res$plot.df)
 plot_res$plot
 ```
 
-This final plot, along with the somatic summary table, demonstrates that the raw H5 data were successfully imported, annotated, and classified into biologic signals of interest.
+Each point is a variant: the share of tumor cells carrying it against the share
+of reference cells. Germline variants follow the blue band. The two somatic
+calls (red) sit well below it, carried by many tumor cells and almost no
+reference cells. The two blue points at the top left are germline SNPs on
+chromosome 13 that the tumor cells have lost, as expected from the chromosome 13
+deletion. Together with the
+somatic table and the clone plot, this shows the simulated KRAS and TP53
+mutations, 1q gain and chromosome 13 loss recovered from the raw data.
 
 ## Next steps
 
@@ -371,6 +439,7 @@ From here, you can:
 -   export plots with `ggplot2::ggsave()`
 -   run the full pipeline with `run_mm_pipeline()`
 -   explore clone genotypes with `infer_clones()` outputs
+-   split clones further by copy number with `add_cn_subclones()`
 
 For larger datasets, consider running the heavier steps (CNV + clones) in a pipeline script rather than interactively.
 

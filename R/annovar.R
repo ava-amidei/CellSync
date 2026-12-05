@@ -1121,11 +1121,17 @@ add_annovar_annotations <- function(
 #' @param verbose logical(1); whether to emit progress messages.
 #' @return SingleCellExperiment with added rowData annotation columns.
 #' @details Adds `gene_id`, `gene_name`, `region`, `aa_change`, `aa_short`,
-#'   `is_exonic`, `mutation_label`, `alphamissense_pathogenicity`,
-#'   `alphamissense_class`, `alphamissense_uniprot_id`,
-#'   `alphamissense_transcript_id`, and `alphamissense_protein_variant` to
-#'   `rowData(sce)` when `annotate_alphamissense = TRUE`, and sets metadata
-#'   `variant_annotation` and `variant_annotation_genome`.
+#'   `consequence` (`synonymous`, `nonsynonymous`, `nonsense`, `frameshift`),
+#'   `is_exonic` and `mutation_label` to `rowData(sce)`, plus
+#'   `alphamissense_pathogenicity`, `alphamissense_class`,
+#'   `alphamissense_uniprot_id`, `alphamissense_transcript_id` and
+#'   `alphamissense_protein_variant` when `annotate_alphamissense = TRUE`. It
+#'   also sets metadata `variant_annotation` and `variant_annotation_genome`.
+#'
+#'   When a variant overlaps several genes, a coding hit is preferred over
+#'   splice-site, UTR, promoter, intronic and intergenic hits. Protein changes
+#'   are reported on the gene's longest coding transcript, and `gene_name` is
+#'   the gene of that transcript.
 #'
 #'   Errors when `metadata(sce)$genome_build` records a build other than
 #'   `genome_build`. Annotating hg19 coordinates against hg38 references does not
@@ -1260,6 +1266,7 @@ annotate_variants_basic <- function(
     rd$region <- NA_character_
     rd$aa_change <- NA_character_
     rd$aa_short <- NA_character_
+    rd$consequence <- NA_character_
     rd$is_exonic <- FALSE
     rd$mutation_label <- NA_character_
     if (isTRUE(annotate_alphamissense)) {
@@ -1285,13 +1292,34 @@ annotate_variants_basic <- function(
     ))
     idx_keep <- idx_keep[valid_keep]
   }
+  # Map contig names to UCSC style, then drop variants on alt/unplaced contigs
+  # or beyond the contig end, before building the ranges. Filtering first keeps
+  # the GRanges seqlevels valid and `row_idx` aligned with what is annotated.
+  seqs <- as.character(rd$CHROM[idx_keep])
+  map <- tryCatch(GenomeInfoDb::mapSeqlevels(unique(seqs), style = "UCSC"), error = function(e) NULL)
+  if (!is.null(map)) {
+    map <- stats::setNames(as.character(map), unique(seqs))
+    hit <- seqs %in% names(map) & !is.na(map[seqs])
+    seqs[hit] <- map[seqs[hit]]
+  }
+  starts <- as.integer(rd$POS[idx_keep])
+  ends <- starts
+  si <- tryCatch(BSgenome::seqinfo(bsgenome), error = function(e) NULL)
+  if (!is.null(si)) {
+    sl <- GenomeInfoDb::seqlengths(si)
+    std <- paste0("chr", c(1:22, "X", "Y", "M"))
+    ok <- seqs %in% std & seqs %in% names(sl)
+    ok[ok] <- starts[ok] <= sl[seqs[ok]]
+    idx_keep <- idx_keep[ok]; seqs <- seqs[ok]; starts <- starts[ok]; ends <- ends[ok]
+  }
   if (!length(idx_keep)) {
-    warning("No variants with valid REF/ALT after filtering; skipping annotation.", call. = FALSE)
+    warning("No variants with valid REF/ALT on standard chromosomes; skipping annotation.", call. = FALSE)
     rd$gene_id <- NA_character_
     rd$gene_name <- NA_character_
     rd$region <- NA_character_
     rd$aa_change <- NA_character_
     rd$aa_short <- NA_character_
+    rd$consequence <- NA_character_
     rd$is_exonic <- FALSE
     rd$mutation_label <- NA_character_
     if (isTRUE(annotate_alphamissense)) {
@@ -1306,44 +1334,12 @@ annotate_variants_basic <- function(
   }
 
   gr <- GenomicRanges::GRanges(
-    seqnames = rd$CHROM[idx_keep],
-    ranges = IRanges::IRanges(start = as.integer(rd$POS[idx_keep]), end = as.integer(rd$POS[idx_keep])),
+    seqnames = seqs,
+    ranges = IRanges::IRanges(start = starts, end = ends),
     ref = as.character(rd$REF[idx_keep]),
-    alt = as.character(rd$ALT[idx_keep])
+    alt = as.character(rd$ALT[idx_keep]),
+    row_idx = idx_keep
   )
-  # Avoid seqlevelsStyle() to prevent seqinfo method issues in some Bioc installs
-  seqs <- as.character(GenomicRanges::seqnames(gr))
-  map <- tryCatch(GenomeInfoDb::mapSeqlevels(unique(seqs), style = "UCSC"), error = function(e) NULL)
-  if (!is.null(map)) {
-    names(map) <- unique(seqs)
-    hit <- seqs %in% names(map)
-    seqs[hit] <- map[seqs[hit]]
-    gr@seqnames <- S4Vectors::Rle(factor(seqs, levels = unique(seqs)))
-  }
-
-  # Drop out-of-range/alt contigs without seqinfo<- to avoid method issues
-  si <- tryCatch(BSgenome::seqinfo(bsgenome), error = function(e) NULL)
-  if (!is.null(si)) {
-    sl <- as.numeric(GenomeInfoDb::seqlengths(si))
-    names(sl) <- names(GenomeInfoDb::seqlengths(si))
-    seqs_now <- as.character(GenomicRanges::seqnames(gr))
-    std <- paste0("chr", c(1:22, "X", "Y", "M"))
-    keep <- seqs_now %in% std & seqs_now %in% names(sl)
-    if (!all(keep)) gr <- gr[keep]
-    if (length(gr)) {
-      seqs_now <- as.character(GenomicRanges::seqnames(gr))
-      lens <- sl[seqs_now]
-      bad_start <- GenomicRanges::start(gr) > lens
-      if (any(bad_start)) gr <- gr[!bad_start]
-      if (length(gr)) {
-        seqs_now <- as.character(GenomicRanges::seqnames(gr))
-        lens <- sl[seqs_now]
-        end_vals <- GenomicRanges::end(gr)
-        end_vals[end_vals > lens] <- lens[end_vals > lens]
-        GenomicRanges::end(gr) <- end_vals
-      }
-    }
-  }
 
   .vmsg(verbose, "Annotating variants in R (basic gene + coding effect)...")
   old_opt <- options(AnnotationDbi.warn.select = FALSE, AnnotationDbi.warn.mapIds = FALSE)
@@ -1370,6 +1366,14 @@ annotate_variants_basic <- function(
   loc <- .suppress_select_msgs(VariantAnnotation::locateVariants(vr, txdb, VariantAnnotation::AllVariants()))
   if (length(loc)) {
     loc_df <- as.data.frame(loc)
+    # A variant can hit several overlapping genes (e.g. a coding exon of one gene
+    # and an intron of an antisense lncRNA). Keep the most informative location,
+    # so a coding hit always wins over intronic or non-coding ones.
+    loc_rank <- c(coding = 1L, spliceSite = 2L, fiveUTR = 3L, threeUTR = 4L,
+                  promoter = 5L, intron = 6L, intergenic = 7L)
+    loc_df$loc_rank <- unname(loc_rank[as.character(loc_df$LOCATION)])
+    loc_df$loc_rank[is.na(loc_df$loc_rank)] <- 8L
+    loc_df <- loc_df[order(loc_df$QUERYID, loc_df$loc_rank, is.na(loc_df$GENEID)), , drop = FALSE]
     loc_df <- loc_df[!duplicated(loc_df$QUERYID), ]
     gene_ids <- as.character(loc_df$GENEID)
     # Intergenic variants have no GENEID; passing NA keys makes mapIds() return a
@@ -1394,6 +1398,17 @@ annotate_variants_basic <- function(
   pc <- .suppress_select_msgs(VariantAnnotation::predictCoding(vr, txdb, seqSource = bsgenome))
   pc_df <- if (length(pc)) as.data.frame(pc) else data.frame(QUERYID = integer(0))
   if (nrow(pc_df)) {
+    # Report each variant on its longest coding transcript (usually the
+    # canonical isoform), rather than whichever transcript happens to come first.
+    tx_ids <- unique(as.character(pc_df$TXID))
+    cds_len <- tryCatch({
+      cds <- GenomicFeatures::cdsBy(txdb, by = "tx")
+      cds <- cds[intersect(names(cds), tx_ids)]
+      vapply(cds, function(x) sum(GenomicRanges::width(x)), numeric(1))
+    }, error = function(e) stats::setNames(numeric(0), character(0)))
+    pc_df$cds_len <- unname(cds_len[as.character(pc_df$TXID)])
+    pc_df$cds_len[is.na(pc_df$cds_len)] <- 0
+    pc_df <- pc_df[order(pc_df$QUERYID, -pc_df$cds_len, as.integer(as.character(pc_df$TXID))), , drop = FALSE]
     pc_df <- pc_df[!duplicated(pc_df$QUERYID), ]
     pc_df$aa_change <- paste0("p.", pc_df$REFAA, pc_df$PROTEINLOC, pc_df$VARAA)
     pc_df$aa_short <- paste0(pc_df$REFAA, pc_df$PROTEINLOC, pc_df$VARAA)
@@ -1405,22 +1420,40 @@ annotate_variants_basic <- function(
   region <- rep(NA_character_, n)
   aa_change <- rep(NA_character_, n)
   aa_short <- rep(NA_character_, n)
+  consequence <- rep(NA_character_, n)
   alphamissense_pathogenicity <- rep(NA_real_, n)
   alphamissense_class <- rep(NA_character_, n)
   alphamissense_uniprot_id <- rep(NA_character_, n)
   alphamissense_transcript_id <- rep(NA_character_, n)
   alphamissense_protein_variant <- rep(NA_character_, n)
 
+  # QUERYID indexes `vr`, which is `gr` after any rows were dropped above, so
+  # map back to rowData through the row index carried on `gr`.
+  row_of_query <- S4Vectors::mcols(gr)$row_idx
   if (nrow(loc_df)) {
-    idx <- idx_keep[loc_df$QUERYID]
+    idx <- row_of_query[loc_df$QUERYID]
     gene_id[idx] <- .first_chr(loc_df$GENEID)
     gene_name[idx] <- .first_chr(loc_df$gene_name)
     region[idx] <- .first_chr(loc_df$LOCATION)
   }
   if (nrow(pc_df)) {
-    idx <- idx_keep[pc_df$QUERYID]
+    idx <- row_of_query[pc_df$QUERYID]
     aa_change[idx] <- as.character(pc_df$aa_change)
     aa_short[idx] <- as.character(pc_df$aa_short)
+    consequence[idx] <- as.character(pc_df$CONSEQUENCE)
+    # The protein change belongs to the transcript's gene; label with that gene
+    # so the gene name and amino-acid change always describe the same protein.
+    pc_gene <- as.character(pc_df$GENEID)
+    has_gene <- !is.na(pc_gene) & nzchar(pc_gene)
+    if (any(has_gene)) {
+      pc_sym <- .suppress_select_msgs(AnnotationDbi::mapIds(
+        orgdb, keys = unique(pc_gene[has_gene]), keytype = "ENTREZID",
+        column = "SYMBOL", multiVals = "first"
+      ))
+      gene_id[idx[has_gene]] <- pc_gene[has_gene]
+      gene_name[idx[has_gene]] <- .first_chr(pc_sym[pc_gene[has_gene]])
+      region[idx[has_gene]] <- "coding"
+    }
   }
 
   is_exonic <- region == "coding"
@@ -1459,6 +1492,7 @@ annotate_variants_basic <- function(
         }
       )
 
+      on.exit(try(AlphaMissenseR::db_disconnect_all(), silent = TRUE), add = TRUE)
       alpha_tbl <- AlphaMissenseR::am_data("hg38", bfc = bfc)
       dplyr::semi_join(
         alpha_tbl,
@@ -1553,7 +1587,8 @@ annotate_variants_basic <- function(
   }
   .vmsg(verbose, summary_msg)
 
-  target_cols <- c("gene_id", "gene_name", "region", "aa_change", "aa_short", "is_exonic", "mutation_label")
+  target_cols <- c("gene_id", "gene_name", "region", "aa_change", "aa_short", "consequence",
+                   "is_exonic", "mutation_label")
   if (isTRUE(annotate_alphamissense)) {
     target_cols <- c(
       target_cols,
@@ -1573,6 +1608,7 @@ annotate_variants_basic <- function(
   rd$region <- region
   rd$aa_change <- aa_change
   rd$aa_short <- aa_short
+  rd$consequence <- consequence
   rd$is_exonic <- is_exonic
   rd$mutation_label <- mutation_label
   if (isTRUE(annotate_alphamissense)) {

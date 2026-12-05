@@ -765,7 +765,7 @@ classify_variants_and_collect <- function(
 
   if (isTRUE(exclude_intronic) || isTRUE(exclude_synonymous) || isTRUE(protein_coding_only)) {
     func_vec <- .safe_rowdata_vec(sce, c("Func.refGene", "Func.refGene_annovar", "Func", "region"))
-    exonic_vec <- .safe_rowdata_vec(sce, c("ExonicFunc.refGene", "ExonicFunc.refGene_annovar", "ExonicFunc"))
+    exonic_vec <- .safe_rowdata_vec(sce, c("ExonicFunc.refGene", "ExonicFunc.refGene_annovar", "ExonicFunc", "consequence"))
     is_exonic_vec <- .safe_rowdata_vec(sce, c("is_exonic"))
     aa_vec <- .safe_rowdata_vec(sce, c("aa_change", "aa_short", "AAChange.refGene", "AAChange.refGene_annovar", "AAChange"))
     basic_is_exonic <- tolower(is_exonic_vec) %in% c("true", "t", "1")
@@ -782,7 +782,7 @@ classify_variants_and_collect <- function(
 
     if (isTRUE(protein_coding_only)) {
       if (any(!is.na(func_vec) & func_vec != "")) {
-        keep <- keep & grepl("exonic|splicing|coding", tolower(func_vec))
+        keep <- keep & grepl("exonic|splic|coding", tolower(func_vec))
       } else if (any(!is.na(exonic_vec) & exonic_vec != "")) {
         keep <- keep & !is.na(exonic_vec) & exonic_vec != ""
       } else if (any(!is.na(is_exonic_vec) & is_exonic_vec != "")) {
@@ -819,7 +819,7 @@ classify_variants_and_collect <- function(
                                  "intronic")
     }
     if (isTRUE(protein_coding_only)) {
-      hit <- !grepl("exonic|splicing|coding", tolower(func_vec))
+      hit <- !grepl("exonic|splic|coding", tolower(func_vec))
       anno_reason[hit] <- paste0(ifelse(is.na(anno_reason[hit]), "", paste0(anno_reason[hit], ";")),
                                  "not_protein_coding")
     }
@@ -1780,8 +1780,10 @@ make_variant_enrichment_plot <- function(
         Sample = dsub$Sample[1],
         pct_tumor = x_grid,
         fit = as.numeric(fitted_vals),
-        lwr = as.numeric(fitted_vals) - (barrier_use * 100),
-        upr = as.numeric(fitted_vals) + (barrier_use * 100),
+        # Clamp the band to the plotted 0-100% range, so ggplot does not drop
+        # the ends of the ribbon with a missing-values warning.
+        lwr = pmax(as.numeric(fitted_vals) - (barrier_use * 100), 0),
+        upr = pmin(as.numeric(fitted_vals) + (barrier_use * 100), 100),
         stringsAsFactors = FALSE
       )
     })

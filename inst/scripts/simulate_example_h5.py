@@ -164,10 +164,11 @@ for i in range(N_CELLS):
     w = np.array([prof.get(k, base[k]) for k in ab_ids]) * rng.lognormal(0, 0.3, n_ab)
     prot[i] = rng.multinomial(int(prot_lib[i]), w / w.sum())
 
+# Empty droplets carry tens of ambient antibody reads, as in real Tapestri runs.
 ambient = np.array([2.0 if k in ("CD45", "CD38", "CD138(Syndecan-1)") else 1.0 for k in ab_ids])
 empty_prot_bc = barcodes(N_EMPTY_PROT, exclude=cell_bc)
 empty_prot = np.stack([rng.multinomial(int(n), ambient / ambient.sum())
-                       for n in np.ceil(rng.lognormal(np.log(5), 1.5, N_EMPTY_PROT))]).astype(np.int64)
+                       for n in np.ceil(rng.lognormal(np.log(150), 0.4, N_EMPTY_PROT))]).astype(np.int64)
 
 # ---- VDJ ------------------------------------------------------------------------
 vdj_ids, vdj_chain, vdj_gene = vdj["id"], vdj["chain"], vdj["gene"]

@@ -10,7 +10,7 @@ biocViews: Software, SingleCell, DNASeq, SomaticMutation, CopyNumberVariation,
     VariantAnnotation, Clustering, Visualization
 URL: https://ava-amidei.github.io/CellSync/, https://github.com/ava-amidei/CellSync
 BugReports: https://github.com/ava-amidei/CellSync/issues
-Depends: R (>= 4.6.0)
+Depends: R (>= 4.4.0)
 Imports:
     AlphaMissenseR,
     AnnotationDbi,
@@ -55,6 +55,7 @@ Suggests:
     BSgenome.Hsapiens.UCSC.hg38,
     DelayedArray,
     DelayedMatrixStats,
+    GenomicFeatures,
     HDF5Array,
     hexbin,
     knitr,

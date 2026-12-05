@@ -916,6 +916,9 @@ infer_clones_simple <- function(
 #' show the underlying genotype on a second line, not independent clone-level
 #' validation of LOH. Plot rows always use ordinary numeric clone labels;
 #' resolution status is retained in the saved tables and audit object.
+#' Set `options(cellsync.clone_plot.hide_candidates = TRUE)` to leave candidate
+#' subclones out of the circle plot; they stay in every returned and saved
+#' table, and the plotted clones are then numbered among themselves.
 #' min_clone_frac applies only to the simple method.
 #'
 #' The ADO method treats calls below the DP/GQ thresholds or with an
@@ -1392,7 +1395,7 @@ infer_clones <- function(
       vt_vids <- row_to_vid[vt_rows]
       missing_vid <- is.na(vt_vids) | vt_vids == ""
       vt_vids[missing_vid] <- vt_rows[missing_vid]
-      gene_col <- if ("Gene.refGene" %in% colnames(rd)) "Gene.refGene" else if ("Gene" %in% colnames(rd)) "Gene" else NA_character_
+      gene_col <- intersect(c("Gene.refGene", "Gene", "gene_name"), colnames(rd))[1]
       gene_map <- if (!is.na(gene_col)) {
         setNames(as.character(rd[[gene_col]]), variant_id)
       } else {
@@ -3661,8 +3664,9 @@ infer_clones <- function(
           } else grDevices::hcl.colors(nrow(true_groups), palette = "Pastel 1")
 
           rd_plot <- as.data.frame(SummarizedExperiment::rowData(sce))
-          gene_col_sce <- if ("Gene.refGene" %in% colnames(rd_plot)) "Gene.refGene" else if ("Gene" %in% colnames(rd_plot)) "Gene" else NA_character_
-          prot_col_sce <- if ("AAChange.refGene" %in% colnames(rd_plot)) "AAChange.refGene" else NA_character_
+          # ANNOVAR columns first, then the annotate_variants_basic() columns.
+          gene_col_sce <- intersect(c("Gene.refGene", "Gene", "gene_name"), colnames(rd_plot))[1]
+          prot_col_sce <- intersect(c("AAChange.refGene", "aa_change"), colnames(rd_plot))[1]
           gene_map <- if (!is.na(gene_col_sce)) {
             setNames(as.character(rd_plot[[gene_col_sce]]), variant_id)
           } else {
@@ -4533,6 +4537,19 @@ infer_clones <- function(
           true_groups$clone_key <- clone_key[true_groups$clone_id_final]
           true_groups$clone_num <- as.character(seq_len(nrow(true_groups)))
           clone_num_map <- setNames(true_groups$clone_num, true_groups$clone_id_final)
+          # Optional: options(cellsync.clone_plot.hide_candidates = TRUE) draws resolved clones only.
+          # Candidate subclones stay in every saved table, the audit object and the SCE; only the
+          # plot omits them, and clone numbers then count the drawn clones.
+          plot_hidden_ids <- character(0)
+          if (isTRUE(getOption("cellsync.clone_plot.hide_candidates", FALSE))) {
+            plot_hidden_ids <- intersect(true_groups$clone_id_final,
+              clone_summary$clone_id_final[!(clone_summary$is_resolved %in% TRUE)])
+            if (length(plot_hidden_ids) >= nrow(true_groups)) plot_hidden_ids <- character(0)
+            plot_shown <- !(true_groups$clone_id_final %in% plot_hidden_ids)
+            true_groups$clone_num <- ""
+            true_groups$clone_num[plot_shown] <- as.character(seq_len(sum(plot_shown)))
+            clone_num_map <- setNames(true_groups$clone_num, true_groups$clone_id_final)
+          }
           clone_protein_z <- NULL
           protein_is_zscore <- isTRUE(protein_zscore)
           protein_markers <- c("BCMA", "GPRC5D", "CD38")
@@ -4656,8 +4673,13 @@ infer_clones <- function(
             stringsAsFactors = FALSE
           )
 
+          if (length(plot_hidden_ids)) {
+            circles <- circles[!(true_groups$clone_id_final %in% plot_hidden_ids), , drop = FALSE]
+          }
+
           for (i in seq_len(nrow(true_groups))) {
             parent_id <- true_groups$clone_id_final[i]
+            if (parent_id %in% plot_hidden_ids) next
             parent_x <- true_groups$x[i]
             parent_y <- true_groups$y[i]
             parent_r <- true_groups$r[i]
@@ -4883,6 +4905,15 @@ infer_clones <- function(
               missing_color = "#E0E0E0", neutral_cn_color = "#FFFFFF")
             stopifnot(!anyNA(clone_ids_order), !anyDuplicated(clone_ids_order),
                       setequal(clone_ids_order, clone_summary$clone_id_final))
+            if (length(plot_hidden_ids)) {
+              keep_rows <- !(clone_ids_order %in% plot_hidden_ids)
+              chart_data$geno <- chart_data$geno[keep_rows, , drop = FALSE]
+              if (!is.null(chart_data$protein_z)) chart_data$protein_z <- chart_data$protein_z[keep_rows, , drop = FALSE]
+              if (!is.null(chart_data$cn_centered)) chart_data$cn_centered <- chart_data$cn_centered[keep_rows, , drop = FALSE]
+              chart_data$row_labels <- chart_data$row_labels[keep_rows]
+              chart_data$row_candidates <- chart_data$row_candidates[keep_rows]
+              chart_data$row_colors <- chart_data$row_colors[keep_rows]
+            }
           }
 
           umap_panel_data <- NULL
