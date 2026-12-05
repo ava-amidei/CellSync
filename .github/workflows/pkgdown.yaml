@@ -30,9 +30,8 @@ jobs:
         with:
           use-public-rspm: true
 
-      # Hard dependencies plus what the vignette and examples need. The large
-      # hg38 genome/annotation packages in Suggests are skipped: nothing on the
-      # site runs them.
+      # Hard dependencies plus what the vignette and examples need, including
+      # the hg38 annotation packages used by the vignette's annotation step.
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'
@@ -46,6 +45,10 @@ jobs:
             bioc::DelayedArray
             bioc::DelayedMatrixStats
             bioc::HDF5Array
+            bioc::GenomicFeatures
+            bioc::TxDb.Hsapiens.UCSC.hg38.knownGene
+            bioc::BSgenome.Hsapiens.UCSC.hg38
+            bioc::org.Hs.eg.db
             local::.
           needs: website
 

@@ -69,6 +69,18 @@ if (!requireNamespace("remotes", quietly = TRUE))
 remotes::install_github("ava-amidei/CellSync")
 ```
 
+Variant annotation (Step 2) also uses the hg38 genome and gene annotation
+packages, which are suggested rather than required because they are large:
+
+```{r install-annotation, eval=FALSE}
+BiocManager::install(c(
+    "TxDb.Hsapiens.UCSC.hg38.knownGene",
+    "BSgenome.Hsapiens.UCSC.hg38",
+    "org.Hs.eg.db",
+    "GenomicFeatures"
+))
+```
+
 Once it is released on Bioconductor, use:
 
 ```{r install, eval=FALSE}
