@@ -411,13 +411,18 @@ clone_res <- infer_clones(sce, out_dir = clone_dir, verbose = FALSE)
 clone_res$clone_info$clone_summary[, c("clone_id_final", "n_cells", "genotype_key")]
 ```
 
-Clone inference writes step-level CSV outputs and a circle plot to `out_dir`.
+Clone inference writes step-level CSV outputs and a circle plot
+(`step6_circle_plot_TAP-0000.png`) to `out_dir`.
 The plot shows each clone's genotype and its arm-level copy number:
 
-```{r clone-plot, out.width="100%"}
-knitr::include_graphics(
-  file.path(clone_dir, "step6_circle_plot_TAP-0000.png")
-)
+```{r clone-plot, echo=FALSE, out.width="100%"}
+# Show the saved step6_circle_plot_TAP-0000.png. It is copied next to the
+# vignette's own figures so it is kept with the rendered output.
+fig <- knitr::fig_path(".png")
+dir.create(dirname(fig), recursive = TRUE, showWarnings = FALSE)
+invisible(file.copy(file.path(clone_dir, "step6_circle_plot_TAP-0000.png"),
+                    fig, overwrite = TRUE))
+knitr::include_graphics(fig)
 ```
 
 The plot numbers clones by size, largest first. Plot clone 1 is `C0002` (68
