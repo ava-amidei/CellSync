@@ -69,20 +69,20 @@ if (requireNamespace("cluster", quietly = TRUE) &&
 #> # A tibble: 1 × 10
 #>   sample patient cohort  n_cells n_tumor n_reference mean_silhouette
 #>   <chr>  <chr>   <chr>     <int>   <int>       <int>           <dbl>
-#> 1 S1     S1      unknown       6       3           3           0.198
+#> 1 S1     S1      unknown       6       3           3          -0.107
 #> # ℹ 3 more variables: tumor_mean_silhouette <dbl>,
 #> #   reference_mean_silhouette <dbl>, status <chr>
 #> 
 #> $per_cell
 #> # A tibble: 6 × 14
-#>   sample  UMAP1   UMAP2 final_label seed_label cluster_call   cd38
-#>   <chr>   <dbl>   <dbl> <fct>       <fct>      <fct>         <dbl>
-#> 1 S1      0.365 0.270   tumor       tumor      tumor        -0.880
-#> 2 S1      0.483 0.0248  tumor       tumor      tumor        -0.848
-#> 3 S1      1.24  0.457   tumor       tumor      tumor        -0.802
-#> 4 S1      0.326 0.00595 reference   reference  tumor         1.10 
-#> 5 S1     -0.398 1.46    reference   reference  tumor         0.246
-#> 6 S1     -1.62  0.486   reference   reference  tumor         0.805
+#>   sample   UMAP1   UMAP2 final_label seed_label cluster_call    cd38
+#>   <chr>    <dbl>   <dbl> <fct>       <fct>      <fct>          <dbl>
+#> 1 S1      0.888  -0.0435 tumor       tumor      tumor        -1.75  
+#> 2 S1      1.36    1.04   tumor       tumor      tumor        -1.85  
+#> 3 S1     -0.325  -0.0807 tumor       tumor      tumor        -0.671 
+#> 4 S1      0.842  -0.712  reference   reference  tumor        -0.0798
+#> 5 S1     -0.0231 -0.334  reference   reference  tumor        -1.04  
+#> 6 S1      2.20    0.0455 reference   reference  tumor         0.390 
 #> # ℹ 7 more variables: clonotype_frequency <dbl>, patient <chr>, cohort <chr>,
 #> #   clonotype <chr>, clonotype_rank <dbl>, cd38_z <dbl>, silhouette_width <dbl>
 #> 
@@ -90,7 +90,7 @@ if (requireNamespace("cluster", quietly = TRUE) &&
 #> # A tibble: 1 × 8
 #>   cohort  patient n_samples n_cells mean_silhouette tumor_mean_silhouette
 #>   <chr>   <chr>       <int>   <int>           <dbl>                 <dbl>
-#> 1 unknown S1              1       6           0.198                 0.545
+#> 1 unknown S1              1       6          -0.107               -0.0828
 #> # ℹ 2 more variables: reference_mean_silhouette <dbl>, status <chr>
 #> 
 #> $plot_paths
@@ -98,14 +98,14 @@ if (requireNamespace("cluster", quietly = TRUE) &&
 #> 
 #> $umap_df
 #> # A tibble: 6 × 13
-#>    UMAP1   UMAP2 sample final_label seed_label cluster_call   cd38
-#>    <dbl>   <dbl> <chr>  <fct>       <fct>      <fct>         <dbl>
-#> 1  0.365 0.270   S1     tumor       tumor      tumor        -0.880
-#> 2  0.483 0.0248  S1     tumor       tumor      tumor        -0.848
-#> 3  1.24  0.457   S1     tumor       tumor      tumor        -0.802
-#> 4  0.326 0.00595 S1     reference   reference  tumor         1.10 
-#> 5 -0.398 1.46    S1     reference   reference  tumor         0.246
-#> 6 -1.62  0.486   S1     reference   reference  tumor         0.805
+#>     UMAP1   UMAP2 sample final_label seed_label cluster_call    cd38
+#>     <dbl>   <dbl> <chr>  <fct>       <fct>      <fct>          <dbl>
+#> 1  0.888  -0.0435 S1     tumor       tumor      tumor        -1.75  
+#> 2  1.36    1.04   S1     tumor       tumor      tumor        -1.85  
+#> 3 -0.325  -0.0807 S1     tumor       tumor      tumor        -0.671 
+#> 4  0.842  -0.712  S1     reference   reference  tumor        -0.0798
+#> 5 -0.0231 -0.334  S1     reference   reference  tumor        -1.04  
+#> 6  2.20    0.0455 S1     reference   reference  tumor         0.390 
 #> # ℹ 6 more variables: clonotype_frequency <dbl>, patient <chr>, cohort <chr>,
 #> #   clonotype <chr>, clonotype_rank <dbl>, cd38_z <dbl>
 #> 

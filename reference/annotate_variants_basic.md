@@ -66,12 +66,18 @@ SingleCellExperiment with added rowData annotation columns.
 ## Details
 
 Adds \`gene_id\`, \`gene_name\`, \`region\`, \`aa_change\`,
-\`aa_short\`, \`is_exonic\`, \`mutation_label\`,
-\`alphamissense_pathogenicity\`, \`alphamissense_class\`,
-\`alphamissense_uniprot_id\`, \`alphamissense_transcript_id\`, and
-\`alphamissense_protein_variant\` to \`rowData(sce)\` when
-\`annotate_alphamissense = TRUE\`, and sets metadata
+\`aa_short\`, \`consequence\` (\`synonymous\`, \`nonsynonymous\`,
+\`nonsense\`, \`frameshift\`), \`is_exonic\` and \`mutation_label\` to
+\`rowData(sce)\`, plus \`alphamissense_pathogenicity\`,
+\`alphamissense_class\`, \`alphamissense_uniprot_id\`,
+\`alphamissense_transcript_id\` and \`alphamissense_protein_variant\`
+when \`annotate_alphamissense = TRUE\`. It also sets metadata
 \`variant_annotation\` and \`variant_annotation_genome\`.
+
+When a variant overlaps several genes, a coding hit is preferred over
+splice-site, UTR, promoter, intronic and intergenic hits. Protein
+changes are reported on the gene's longest coding transcript, and
+\`gene_name\` is the gene of that transcript.
 
 Errors when \`metadata(sce)\$genome_build\` records a build other than
 \`genome_build\`. Annotating hg19 coordinates against hg38 references
@@ -94,5 +100,13 @@ if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) {
     rd <- as.data.frame(SummarizedExperiment::rowData(sce))
     head(rd[!is.na(rd$aa_short), c("gene_name", "aa_short")])
 }
+#> 
+#>                     gene_name aa_short
+#> chr12:25245350:C/T       KRAS     G12D
+#> chr17:7673802:C/T        TP53    R273H
+#> chr11:108345878:T/C       ATM   Y2852H
+#> chr11:12208074:T/C     MICAL2    V175A
+#> chr4:84841184:C/T       WDFY3    T128T
+#> chr12:25245276:C/T       KRAS     E37K
 # }
 ```

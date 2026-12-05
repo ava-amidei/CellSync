@@ -99,9 +99,19 @@ invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSy
 res <- cohort_cnv(qc_dir = ct_dir, out_dir = file.path(base, "03_cnv"),
                   verbose = FALSE)
 #> GC column 'gc_content' missing; computing GC content.
-#> CNV error for /tmp/RtmpBiRUzh/cellsync_1c5a3dc74ad6/02_cell_types/TAP-0000.celltypes.rds: Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+#> Calculating GC content for altExp 'CNV'...
+#> Assigned GC for 200/200 bins (may include NAs where sequence invalid).
+#> Starting CNV calculation (Centered=TRUE) for 1 samples...
+#> 
+#> Processing sample: TAP-0000
+#> GC correction is running
+#> It may significantly increase analysis time; disable with perform_gc_correction = FALSE.
+#> 
+#> Combining results into main SCE object...
+#> 
+#> Final assays in altExp 'CNV': read_counts, doubly_normalized, relative_ploidy, copy_number, log2ratio
 res[, c("sample_id", "status")]
-#> [1] sample_id status   
-#> <0 rows> (or 0-length row.names)
+#>   sample_id status
+#> 1  TAP-0000  saved
 # }
 ```

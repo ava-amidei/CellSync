@@ -75,4 +75,6 @@ if (requireNamespace("BSgenome.Hsapiens.UCSC.hg38", quietly = TRUE)) {
     summary(SummarizedExperiment::rowData(
         SingleCellExperiment::altExp(sce, "CNV"))$gc_content)
 }
+#>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+#>  0.2708  0.3805  0.4434  0.4482  0.5113  0.7019 
 ```

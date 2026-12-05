@@ -122,9 +122,7 @@ res <- cohort_somatic(cnv_dir = cnv_dir,
 #> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
 #> Optional per-variant background-error filter disabled.
 #> Variant classification complete.
-#> Warning: Removed 15 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/cellsync_1c5a37a5a6ed/clones
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/cellsync_1d7e63e2b127/clones
 res[, c("sample_id", "status")]
 #>   sample_id status
 #> 1  TAP-0000  saved

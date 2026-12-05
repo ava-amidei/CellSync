@@ -88,10 +88,10 @@ dir.create(qc_dir, recursive = TRUE)
 invisible(file.copy(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"),
           file.path(qc_dir, "TAP-0000.qc.rds")))
 cohort_visualize_cell_types(qc_dir = qc_dir, out_dir = vis_dir, verbose = FALSE)
-#>   sample_id                                                 input_path
-#> 1  TAP-0000 /tmp/RtmpBiRUzh/cellsync_1c5a9ab7c31/02_qc/TAP-0000.qc.rds
-#>                                                                                   output_path
-#> 1 /tmp/RtmpBiRUzh/cellsync_1c5a9ab7c31/02_cell_types_visualization/TAP-0000.celltypes_vis.rds
+#>   sample_id                                                  input_path
+#> 1  TAP-0000 /tmp/RtmpbDvT4s/cellsync_1d7e1d0cf0f0/02_qc/TAP-0000.qc.rds
+#>                                                                                    output_path
+#> 1 /tmp/RtmpbDvT4s/cellsync_1d7e1d0cf0f0/02_cell_types_visualization/TAP-0000.celltypes_vis.rds
 #>   status error
 #> 1  saved  <NA>
 ## force_samples re-clusters a sample even when it would not be flagged.

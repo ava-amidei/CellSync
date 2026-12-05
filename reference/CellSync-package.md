@@ -15,3 +15,4 @@ Useful links:
 ## Author
 
 **Maintainer**: Ava Amidei <ala175@miami.edu>
+([ORCID](https://orcid.org/0009-0000-2966-6218))

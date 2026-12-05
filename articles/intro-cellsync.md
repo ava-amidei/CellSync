@@ -53,6 +53,31 @@ emphasis and is not a benchmark.
 
 ## Installation
 
+Until CellSync is available from Bioconductor, install it from GitHub:
+
+``` r
+
+if (!requireNamespace("remotes", quietly = TRUE))
+    install.packages("remotes")
+remotes::install_github("ava-amidei/CellSync")
+```
+
+Variant annotation (Step 2) also uses the hg38 genome and gene
+annotation packages, which are suggested rather than required because
+they are large:
+
+``` r
+
+BiocManager::install(c(
+    "TxDb.Hsapiens.UCSC.hg38.knownGene",
+    "BSgenome.Hsapiens.UCSC.hg38",
+    "org.Hs.eg.db",
+    "GenomicFeatures"
+))
+```
+
+Once it is released on Bioconductor, use:
+
 ``` r
 
 if (!requireNamespace("BiocManager", quietly = TRUE))
@@ -65,7 +90,8 @@ BiocManager::install("CellSync")
 This vignette walks through a complete workflow for a single sample
 using **CellSync**. We start from raw Mission Bio H5 data, build a
 `SingleCellExperiment`, annotate variants, classify somatic/LOH events,
-compute CNV profiles, and end with a concrete result.
+compute CNV profiles, infer clones, and end with a concrete result.
+Every step below is run when the vignette is built.
 
 If you later switch to
 [`run_mm_pipeline()`](https://ava-amidei.github.io/CellSync/reference/run_mm_pipeline.md)
@@ -75,11 +101,6 @@ unless you pass `out_dir` or set `options(cellsync.results_dir = ...)`.
 ``` r
 
 library(CellSync)
-#> 
-#> Attaching package: 'CellSync'
-#> The following object is masked from 'package:base':
-#> 
-#>     %||%
 library(dplyr)
 #> 
 #> Attaching package: 'dplyr'
@@ -94,7 +115,13 @@ library(dplyr)
 We will use the included example dataset. It is fully simulated (no
 patient data): 200 cells, 130 of them myeloma cells carrying a clonal
 KRAS G12D, a TP53 R273H subclone, a 1q gain and a chromosome 13 loss.
-The scripts that generate it are in
+Two files are bundled:
+
+- `TAP-0000.h5`, the raw H5 file, on hg19 like real Tapestri output.
+- `TAP-0000.sce.rds`, the same sample after liftover to hg38, protein
+  normalization, cell classification and copy-number calling.
+
+The scripts that generate them are in
 `inst/scripts/simulate_example_h5.py` and
 `inst/scripts/make_example_sce.R`.
 
@@ -125,9 +152,9 @@ In this vignette, we will:
 2.  Add basic variant annotations.
 3.  Classify somatic and LOH variants.
 4.  Compute CNV profiles and arm-level CN.
-5.  (Optionally) infer clones and run co-mutation analysis.
-6.  End with a plot + summary table that confirm the workflow ran
-    correctly
+5.  Infer clones.
+6.  End with a plot and summary table that confirm the workflow ran
+    correctly.
 
 ## Outputs at a glance
 
@@ -205,16 +232,6 @@ sce_clr <- process_protein(sce_prot, normalization_method = "clr",
                            make_plots = FALSE, verbose = FALSE)
 sce_dsb <- process_protein(sce_prot, normalization_method = "dsb",
                            make_plots = FALSE, verbose = FALSE)
-#> [1] "Not running dsb step II (removal of cell to cell technical noise) Setting use.isotype.control and isotype.control.name.vec to FALSE and NULL"
-#> [1] "correcting ambient protein background noise"
-#> [1] "proteins below have low background log norm sd < 0.05 check raw and normalized distributions.  protein stats can be returned with return.stats = TRUE"
-#>  [1] "CD117(c-kit)"      "CD138(Syndecan-1)" "CD19"             
-#>  [4] "CD200(OX2)"        "CD22"              "CD269(BCMA)"      
-#>  [7] "CD28"              "CD3"               "CD307e(FcRL5)"    
-#> [10] "CD33"              "CD38"              "CD45"             
-#> [13] "CD47"              "CD56(NCAM)"        "CD7"              
-#> [16] "CD81(TAPA-1)"      "CD83"              "GPRC5D"           
-#> [19] "HLA-DR"            "mmIgG"
 ```
 
 ``` r
@@ -294,14 +311,11 @@ when you don’t know whether the H5 includes empty barcodes; it
 normalizes within each cell without requiring empties. - DSB is usually
 preferred when you do have empty cells; it explicitly models
 ambient/background signal. - DSB quality depends on the empty/background
-set; very few empties can make DSB unstable. - If cell types are not
-assigned yet, the annotation bar will reflect whatever label is
-available (e.g., `cluster_label`); interpret it as a grouping aid, not a
-biological cell type. - Normalized protein values are often centered
-near 0 (especially CLR), so diverging color scales are appropriate; raw
-counts are non‑negative and will not show a balanced red/blue range. -
-Do not compare absolute color intensities across assays; each assay has
-its own scale and distribution.
+set; very few empties can make DSB unstable. - Normalized protein values
+are often centered near 0 (especially CLR), so diverging color scales
+are appropriate; raw counts are non‑negative and will not show a
+balanced red/blue range. - Do not compare absolute color intensities
+across assays; each assay has its own scale and distribution.
 
 ## Step 2: Genome build, then variant annotation
 
@@ -330,13 +344,21 @@ protein-coding calls. So the package refuses rather than guessing:
 ``` r
 
 sce <- annotate_variants_basic(sce)
-#> Error in `.require_pkgs()`:
-#> ! Missing required packages: TxDb.Hsapiens.UCSC.hg38.knownGene, org.Hs.eg.db, BSgenome.Hsapiens.UCSC.hg38
+#> 
+#> Error:
+#> ! annotate_variants_basic: genome build mismatch.
+#>   Variant coordinates in this object are hg19 (recorded in the source file as 'hg19'), but the requested annotation build is hg38.
+#>   Annotating across builds does not fail loudly - it returns plausible-looking
+#>   but incorrect genes, protein changes, and arm-level calls.
+#>   To fix, lift the coordinates over first:
+#>     sce <- standardize_sce_variants_to_hg38(sce, chain_path = "hg19ToHg38.over.chain")
+#>   If the recorded build is wrong, correct it with:
+#>     S4Vectors::metadata(sce)$genome_build <- "hg38"
 ```
 
-The fix is to lift the coordinates over first. That needs a UCSC chain
-file, which is not bundled with the package, so the call is shown but
-not run here:
+The fix is to lift the coordinates over first with a UCSC chain file.
+The chain file is not bundled with the package, so this call is shown
+but not run:
 
 ``` r
 
@@ -345,14 +367,6 @@ sce <- standardize_sce_variants_to_hg38(
   sce,
   chain_path = "hg19ToHg38.over.chain"
 )
-
-# metadata(sce)$genome_build is now "hg38", and annotation proceeds:
-sce <- annotate_variants_basic(sce)
-
-SummarizedExperiment::rowData(sce) |>
-  as.data.frame() |>
-  dplyr::select(gene_name, aa_short, region) |>
-  head()
 ```
 
 [`standardize_sce_variants_to_hg38()`](https://ava-amidei.github.io/CellSync/reference/standardize_sce_variants_to_hg38.md)
@@ -360,8 +374,44 @@ lifts the CNV amplicon coordinates in `altExp(sce, "CNV")` as well as
 the variant coordinates, so arm-level copy number stays consistent with
 the variants.
 
-The remaining steps do not require gene-level annotation, so this
-vignette continues with the unannotated object.
+So that the rest of the vignette can run without the chain file, we
+continue from the bundled `TAP-0000.sce.rds`. It is this same sample
+after exactly that liftover, plus protein normalization
+([`process_protein()`](https://ava-amidei.github.io/CellSync/reference/process_protein.md)),
+cell classification
+([`classify_cells_simple()`](https://ava-amidei.github.io/CellSync/reference/classify_cells_simple.md))
+and copy-number calling
+([`calculate_SC_CN_PaperMethod_Centered()`](https://ava-amidei.github.io/CellSync/reference/calculate_SC_CN_PaperMethod_Centered.md)):
+
+``` r
+
+sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
+S4Vectors::metadata(sce)$genome_build
+#> [1] "hg38"
+```
+
+Now annotation runs. `annotate_alphamissense = FALSE` skips the
+AlphaMissense pathogenicity scores, which need a large one-time
+download:
+
+``` r
+
+sce <- annotate_variants_basic(sce, annotate_alphamissense = FALSE,
+                               verbose = FALSE)
+
+drivers <- c("chr12:25245350:C/T", "chr17:7673802:C/T")
+SummarizedExperiment::rowData(sce)[drivers, c("gene_name", "region", "aa_short", "consequence")]
+#> DataFrame with 2 rows and 4 columns
+#>                      gene_name      region    aa_short   consequence
+#>                    <character> <character> <character>   <character>
+#> chr12:25245350:C/T        KRAS      coding        G12D nonsynonymous
+#> chr17:7673802:C/T         TP53      coding       R273H nonsynonymous
+```
+
+When a variant overlaps more than one gene, the coding hit wins, and
+protein changes are reported on the longest coding transcript (normally
+the canonical isoform), so the simulated driver variants come out as
+KRAS G12D and TP53 R273H.
 
 ## Step 3: Somatic and LOH classification
 
@@ -375,19 +425,21 @@ updated SCE** with:
 
 This avoids relying on external CSVs later. By default, only exonic
 non-synonymous variants are retained (`protein_coding_only = TRUE`,
-`exclude_synonymous = TRUE`). Somatic calls in amplified regions are
-also filtered by default: if tumor CN at the variant-overlap CNV bin is
-\> 3 and fewer than 5 cells have `VAF >= 20`, the call is demoted from
-somatic to germline. You can tune this behavior with
-`amp_artifact_filter`, `amp_artifact_cn_threshold`,
-`amp_artifact_vaf_threshold`, and `amp_artifact_min_cells`.
+`exclude_synonymous = TRUE`); both filters use the annotation from Step
+2. Somatic calls in amplified regions are also filtered by default: if
+tumor CN at the variant-overlap CNV bin is \> 3 and fewer than 5 cells
+have `VAF >= 20`, the call is demoted from somatic to germline. You can
+tune this behavior with `amp_artifact_filter`,
+`amp_artifact_cn_threshold`, `amp_artifact_vaf_threshold`, and
+`amp_artifact_min_cells`.
 
 Somatic calling compares tumor cells with normal (reference) cells, so
 each cell first needs a label.
 [`classify_cells_simple()`](https://ava-amidei.github.io/CellSync/reference/classify_cells_simple.md)
 seeds tumor cells from the dominant immunoglobulin clonotype, clusters
 cells on their variant allele frequencies, and labels each cluster by
-its seeds:
+its seeds. The bundled object already carries these labels; this is how
+they are made:
 
 ``` r
 
@@ -406,31 +458,24 @@ the classifier recovers that split. Now classify the variants:
 
 som_res <- classify_variants_and_collect(
   sce,
-  sample_col = "Sample"
+  sample_col = "Sample",
+  verbose = FALSE
 )
-#> Classifying variants and collecting metrics...
-#> Warning: protein_coding_only=TRUE but no functional annotation columns found;
-#> skipping protein-coding filter.
-#> Warning: exclude_synonymous=TRUE but no exonic annotation column found;
-#> skipping synonymous filter.
-#> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
-#> Optional per-variant background-error filter disabled.
-#> Warning: Sample TAP-0000: amplification artifact filter enabled but CNV
-#> overlap/copy-number data unavailable; skipping artifact demotion.
-#> Variant classification complete.
 
 sce <- som_res$sce
 ```
 
-Summarize how many somatic calls were made per sample:
+The two simulated driver mutations are the somatic calls:
 
 ``` r
 
-som_res$plot.df |>
-  dplyr::filter(Type == "Somatic") |>
-  dplyr::count(Sample, name = "n_somatic")
-#>     Sample n_somatic
-#> 1 TAP-0000         2
+SummarizedExperiment::rowData(sce) |>
+  as.data.frame() |>
+  dplyr::filter(variant_type == "Somatic") |>
+  dplyr::select(gene_name, aa_short, consequence)
+#>                    gene_name aa_short   consequence
+#> chr12:25245350:C/T      KRAS     G12D nonsynonymous
+#> chr17:7673802:C/T       TP53    R273H nonsynonymous
 ```
 
 ## Step 4: Copy number profiles
@@ -438,9 +483,10 @@ som_res$plot.df |>
 To compute copy number profiles, use
 [`calculate_SC_CN_PaperMethod_Centered()`](https://ava-amidei.github.io/CellSync/reference/calculate_SC_CN_PaperMethod_Centered.md).
 This stores per-bin CN values in `altExp(sce, "CNV")` and (by default)
-arm-level CN in `altExp(sce, "CNV_arm")`. GC correction runs by default
-and may significantly increase analysis time; disable with
-`perform_gc_correction = FALSE`.
+arm-level CN in `altExp(sce, "CNV_arm")`. It needs the
+`cell_classification` labels from Step 3 to pick the reference cells. GC
+correction runs by default and may significantly increase analysis time;
+we turn it off here with `perform_gc_correction = FALSE`.
 
 ``` r
 
@@ -449,30 +495,59 @@ sce <- calculate_SC_CN_PaperMethod_Centered(
   counts_assay = "read_counts",
   sample_col = "Sample",
   ref_col_norm = "cell_classification",
-  ref_val_norm = "reference"
+  ref_val_norm = "reference",
+  perform_gc_correction = FALSE,
+  verbose = FALSE
 )
 ```
 
-Notes: - This step requires a CNV altExp and a `cell_classification`
-column in `colData(sce)`. If you have not inferred cell types yet, skip
-this step or provide an alternative reference definition.
-
-## Step 5 (optional): Clone inference
-
-[`infer_clones()`](https://ava-amidei.github.io/CellSync/reference/infer_clones.md)
-uses the ADO-aware model to group tumor cells into clones. Because it
-depends on CNV and somatic calls, it is typically run after Steps 3–4.
+Median arm-level copy number in tumor and reference cells shows the
+simulated 1q gain and chromosome 13 loss:
 
 ``` r
 
-clone_res <- infer_clones(
-  sce,
-  out_dir = file.path(tempdir(), "clones_demo")
+arm_cn <- SummarizedExperiment::assay(
+  SingleCellExperiment::altExp(sce, "CNV_arm"), "copy_number"
 )
+is_tumor <- sce$cell_classification == "tumor"
+data.frame(
+  arm = c("chr1q", "chr13q", "chr2q"),
+  tumor = apply(arm_cn[c("chr1q", "chr13q", "chr2q"), is_tumor], 1, median),
+  reference = apply(arm_cn[c("chr1q", "chr13q", "chr2q"), !is_tumor], 1, median)
+)
+#>           arm     tumor reference
+#> chr1q   chr1q 2.9103130  1.983153
+#> chr13q chr13q 0.9906018  1.986292
+#> chr2q   chr2q 2.0173146  1.988505
 ```
 
-When enabled, clone inference writes step-level CSV outputs and the
-circle plot summary to the output directory.
+## Step 5: Clone inference
+
+[`infer_clones()`](https://ava-amidei.github.io/CellSync/reference/infer_clones.md)
+uses the ADO-aware model to group tumor cells into clones, using the
+somatic calls from Step 3 and the copy number from Step 4.
+
+``` r
+
+clone_dir <- file.path(tempdir(), "clones_demo")
+clone_res <- infer_clones(sce, out_dir = clone_dir, verbose = FALSE)
+clone_res$clone_info$clone_summary[, c("clone_id_final", "n_cells", "genotype_key")]
+#>   clone_id_final n_cells genotype_key
+#> 1 TAP-0000_C0001      53          1|1
+#> 2 TAP-0000_C0002      68          1|0
+```
+
+Clone inference writes step-level CSV outputs and a circle plot
+(`step6_circle_plot_TAP-0000.png`) to `out_dir`. The plot shows each
+clone’s genotype and its arm-level copy number:
+
+![](intro-cellsync_files/figure-html/clone-plot-1.png)
+
+The plot numbers clones by size, largest first. Plot clone 1 is `C0002`
+(68 cells), which carries KRAS G12D alone. Plot clone 2 is `C0001` (53
+cells), which has acquired TP53 R273H on top of it. Both share the 1q
+gain (red) and the chromosome 13 loss (blue). The other 9 tumor cells
+could not be placed confidently and are left unassigned.
 
 ## The Result
 
@@ -486,15 +561,18 @@ plot_res <- make_variant_enrichment_plot(som_res$plot.df)
 #> Generating variant enrichment plot...
 #> Variant enrichment plot complete.
 plot_res$plot
-#> Warning: Removed 15 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
 ```
 
 ![](intro-cellsync_files/figure-html/somatic-plot-1.png)
 
-This final plot, along with the somatic summary table, demonstrates that
-the raw H5 data were successfully imported, annotated, and classified
-into biologic signals of interest.
+Each point is a variant: the share of tumor cells carrying it against
+the share of reference cells. Germline variants follow the blue band.
+The two somatic calls (red) sit well below it, carried by many tumor
+cells and almost no reference cells. The two blue points at the top left
+are germline SNPs on chromosome 13 that the tumor cells have lost, as
+expected from the chromosome 13 deletion. Together with the somatic
+table and the clone plot, this shows the simulated KRAS and TP53
+mutations, 1q gain and chromosome 13 loss recovered from the raw data.
 
 ## Next steps
 
@@ -507,6 +585,8 @@ From here, you can:
 - explore clone genotypes with
   [`infer_clones()`](https://ava-amidei.github.io/CellSync/reference/infer_clones.md)
   outputs
+- split clones further by copy number with
+  [`add_cn_subclones()`](https://ava-amidei.github.io/CellSync/reference/add_cn_subclones.md)
 
 For larger datasets, consider running the heavier steps (CNV + clones)
 in a pipeline script rather than interactively.
@@ -540,59 +620,128 @@ sessionInfo()
 #> [1] dplyr_1.2.1     CellSync_0.99.0
 #> 
 #> loaded via a namespace (and not attached):
-#>   [1] DBI_1.4.0                   bitops_1.1-0               
-#>   [3] rlang_1.3.0                 magrittr_2.0.5             
-#>   [5] otel_0.3.0                  matrixStats_1.5.0          
-#>   [7] compiler_4.6.2              RSQLite_3.54.1             
-#>   [9] GenomicFeatures_1.64.0      png_0.1-9                  
-#>  [11] systemfonts_1.3.5           vctrs_0.7.3                
-#>  [13] dsb_2.0.1                   stringr_1.6.0              
-#>  [15] pkgconfig_2.0.3             crayon_1.5.3               
-#>  [17] fastmap_1.2.0               XVector_0.52.0             
-#>  [19] labeling_0.4.3              Rsamtools_2.28.0           
-#>  [21] rmarkdown_2.32              UCSC.utils_1.8.0           
-#>  [23] ragg_1.5.2                  purrr_1.2.2                
-#>  [25] bit_4.6.0                   xfun_0.63                  
-#>  [27] cachem_1.1.0                cigarillo_1.2.1            
-#>  [29] GenomeInfoDb_1.48.0         jsonlite_2.0.0             
-#>  [31] blob_1.3.0                  rhdf5filters_1.24.1        
-#>  [33] DelayedArray_0.38.2         Rhdf5lib_2.0.0             
-#>  [35] BiocParallel_1.46.0         parallel_4.6.2             
-#>  [37] cluster_2.1.8.3             R6_2.6.1                   
-#>  [39] VariantAnnotation_1.58.0    bslib_0.12.0               
-#>  [41] stringi_1.8.9               RColorBrewer_1.1-3         
-#>  [43] limma_3.68.5                rtracklayer_1.72.0         
-#>  [45] GenomicRanges_1.64.0        jquerylib_0.1.4            
-#>  [47] Rcpp_1.1.2                  Seqinfo_1.2.0              
-#>  [49] SummarizedExperiment_1.42.0 knitr_1.52                 
-#>  [51] FNN_1.1.4.1                 IRanges_2.46.0             
-#>  [53] Matrix_1.7-6                tidyselect_1.2.1           
-#>  [55] abind_1.4-8                 yaml_2.3.12                
-#>  [57] codetools_0.2-20            curl_8.2.0                 
-#>  [59] lattice_0.23-1              tibble_3.3.1               
-#>  [61] Biobase_2.72.0              withr_3.0.3                
-#>  [63] KEGGREST_1.52.2             S7_1.0.0                   
-#>  [65] evaluate_1.0.5              desc_1.4.3                 
-#>  [67] mclust_6.1.4                Biostrings_2.80.2          
-#>  [69] pillar_1.11.1               MatrixGenerics_1.24.0      
-#>  [71] stats4_4.6.2                generics_0.1.4             
-#>  [73] RCurl_1.98-1.20             S4Vectors_0.50.3           
-#>  [75] ggplot2_4.0.5               scales_1.4.0               
-#>  [77] glue_1.8.1                  tools_4.6.2                
-#>  [79] BiocIO_1.22.0               RSpectra_0.16-2            
-#>  [81] BSgenome_1.80.0             GenomicAlignments_1.48.0   
-#>  [83] fs_2.1.0                    XML_3.99-0.25              
-#>  [85] rhdf5_2.56.1                grid_4.6.2                 
-#>  [87] tidyr_1.3.2                 AnnotationDbi_1.74.0       
-#>  [89] SingleCellExperiment_1.34.0 patchwork_1.3.2            
-#>  [91] restfulr_0.0.17             cli_3.6.6                  
-#>  [93] textshaping_1.1.0           S4Arrays_1.12.1            
-#>  [95] uwot_0.2.5                  gtable_0.3.6               
-#>  [97] sass_0.5.0                  digest_0.6.39              
-#>  [99] BiocGenerics_0.58.1         ggrepel_0.9.8              
-#> [101] SparseArray_1.12.3          rjson_0.2.23               
-#> [103] farver_2.1.2                memoise_2.0.1              
-#> [105] htmltools_0.5.9             pkgdown_2.2.1              
-#> [107] lifecycle_1.0.5             httr_1.4.9                 
-#> [109] statmod_1.5.2               bit64_4.8.6
+#>   [1] DBI_1.4.0                               
+#>   [2] bitops_1.1-0                            
+#>   [3] httr2_1.3.0                             
+#>   [4] rlang_1.3.0                             
+#>   [5] magrittr_2.0.5                          
+#>   [6] otel_0.3.0                              
+#>   [7] AlphaMissenseR_1.8.1                    
+#>   [8] matrixStats_1.5.0                       
+#>   [9] compiler_4.6.2                          
+#>  [10] RSQLite_3.54.1                          
+#>  [11] GenomicFeatures_1.64.0                  
+#>  [12] png_0.1-9                               
+#>  [13] systemfonts_1.3.5                       
+#>  [14] vctrs_0.7.3                             
+#>  [15] dsb_2.0.1                               
+#>  [16] stringr_1.6.0                           
+#>  [17] pkgconfig_2.0.3                         
+#>  [18] crayon_1.5.3                            
+#>  [19] fastmap_1.2.0                           
+#>  [20] dbplyr_2.6.0                            
+#>  [21] XVector_0.52.0                          
+#>  [22] labeling_0.4.3                          
+#>  [23] Rsamtools_2.28.0                        
+#>  [24] rmarkdown_2.32                          
+#>  [25] UCSC.utils_1.8.0                        
+#>  [26] ragg_1.5.2                              
+#>  [27] purrr_1.2.2                             
+#>  [28] bit_4.6.0                               
+#>  [29] xfun_0.63                               
+#>  [30] BSgenome.Hsapiens.UCSC.hg38_1.4.5       
+#>  [31] cachem_1.1.0                            
+#>  [32] cigarillo_1.2.1                         
+#>  [33] GenomeInfoDb_1.48.0                     
+#>  [34] jsonlite_2.0.0                          
+#>  [35] blob_1.3.0                              
+#>  [36] rhdf5filters_1.24.1                     
+#>  [37] DelayedArray_0.38.2                     
+#>  [38] Rhdf5lib_2.0.0                          
+#>  [39] BiocParallel_1.46.0                     
+#>  [40] cluster_2.1.8.3                         
+#>  [41] spdl_0.0.5                              
+#>  [42] parallel_4.6.2                          
+#>  [43] R6_2.6.1                                
+#>  [44] VariantAnnotation_1.58.0                
+#>  [45] bslib_0.12.0                            
+#>  [46] stringi_1.8.9                           
+#>  [47] RColorBrewer_1.1-3                      
+#>  [48] limma_3.68.5                            
+#>  [49] rtracklayer_1.72.0                      
+#>  [50] GenomicRanges_1.64.0                    
+#>  [51] jquerylib_0.1.4                         
+#>  [52] Rcpp_1.1.2                              
+#>  [53] Seqinfo_1.2.0                           
+#>  [54] SummarizedExperiment_1.42.0             
+#>  [55] knitr_1.52                              
+#>  [56] FNN_1.1.4.1                             
+#>  [57] BiocBaseUtils_1.14.2                    
+#>  [58] IRanges_2.46.0                          
+#>  [59] Matrix_1.7-6                            
+#>  [60] tidyselect_1.2.1                        
+#>  [61] abind_1.4-8                             
+#>  [62] yaml_2.3.12                             
+#>  [63] codetools_0.2-20                        
+#>  [64] curl_8.2.0                              
+#>  [65] rjsoncons_1.3.3                         
+#>  [66] lattice_0.23-1                          
+#>  [67] tibble_3.3.1                            
+#>  [68] Biobase_2.72.0                          
+#>  [69] withr_3.0.3                             
+#>  [70] KEGGREST_1.52.2                         
+#>  [71] S7_1.0.0                                
+#>  [72] evaluate_1.0.5                          
+#>  [73] desc_1.4.3                              
+#>  [74] BiocFileCache_3.2.0                     
+#>  [75] mclust_6.1.4                            
+#>  [76] Biostrings_2.80.2                       
+#>  [77] filelock_1.0.3                          
+#>  [78] pillar_1.11.1                           
+#>  [79] MatrixGenerics_1.24.0                   
+#>  [80] whisker_0.4.1                           
+#>  [81] stats4_4.6.2                            
+#>  [82] generics_0.1.4                          
+#>  [83] RCurl_1.98-1.20                         
+#>  [84] S4Vectors_0.50.3                        
+#>  [85] ggplot2_4.0.5                           
+#>  [86] scales_1.4.0                            
+#>  [87] glue_1.8.1                              
+#>  [88] tools_4.6.2                             
+#>  [89] BiocIO_1.22.0                           
+#>  [90] RSpectra_0.16-2                         
+#>  [91] TxDb.Hsapiens.UCSC.hg38.knownGene_3.22.0
+#>  [92] BSgenome_1.80.0                         
+#>  [93] GenomicAlignments_1.48.0                
+#>  [94] fs_2.1.0                                
+#>  [95] XML_3.99-0.25                           
+#>  [96] rhdf5_2.56.1                            
+#>  [97] grid_4.6.2                              
+#>  [98] tidyr_1.3.2                             
+#>  [99] AnnotationDbi_1.74.0                    
+#> [100] SingleCellExperiment_1.34.0             
+#> [101] patchwork_1.3.2                         
+#> [102] RcppSpdlog_0.0.29                       
+#> [103] duckdb_2.0.1                            
+#> [104] restfulr_0.0.17                         
+#> [105] cli_3.6.6                               
+#> [106] textshaping_1.1.0                       
+#> [107] S4Arrays_1.12.1                         
+#> [108] uwot_0.2.5                              
+#> [109] gtable_0.3.6                            
+#> [110] sass_0.5.0                              
+#> [111] digest_0.6.39                           
+#> [112] BiocGenerics_0.58.1                     
+#> [113] ggrepel_0.9.8                           
+#> [114] SparseArray_1.12.3                      
+#> [115] org.Hs.eg.db_3.23.1                     
+#> [116] rjson_0.2.23                            
+#> [117] farver_2.1.2                            
+#> [118] memoise_2.0.1                           
+#> [119] htmltools_0.5.9                         
+#> [120] pkgdown_2.2.1                           
+#> [121] lifecycle_1.0.5                         
+#> [122] httr_1.4.9                              
+#> [123] statmod_1.5.2                           
+#> [124] bit64_4.8.6
 ```

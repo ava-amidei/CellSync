@@ -100,9 +100,6 @@ available and sets metadata \`genome_build\` and
 ``` r
 h5 <- system.file("extdata", "TAP-0000.h5", package = "CellSync")
 sce <- create_sce_from_h5(h5_path = h5, verbose = FALSE)
-#> Computing QC metrics...
-#> Detected VAF scale: 0-100; using VAF threshold 5 (assay units).
-#> QC metrics complete.
 ch <- as.character(SummarizedExperiment::rowData(sce)$CHROM)
 SummarizedExperiment::rowData(sce)$CHROM <- paste0("chr", ch)
 ## A one-block chain covering hg19 chr12:25.0-26.0 Mb (the KRAS region). In
@@ -113,9 +110,11 @@ writeLines(c(
     "1000000", ""), chain)
 lifted <- standardize_sce_variants_to_hg38(sce, chain_path = chain,
                                            verbose = FALSE)
-#> Error in .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment",     "S4Vectors", "GenomicRanges", "IRanges", "rtracklayer", "BSgenome.Hsapiens.UCSC.hg38",     "GenomeInfoDb", "stringr", "tibble", "dplyr")): Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+#> Discarding unchained sequences: chr17, chr11, chr21, chr4, chr20, chr9, chr18, chr13, chr6, chr8, chr7, chrX, chr1, chr15, chr10, chr14, chr16, chr2, chr5, chr3, chr22, chr19
+#> Discarding unchained sequences: chr1, chr5, chr6, chr7, chr9, chr11, chr13, chr14, chr15, chr16, chr17, chr18, chrX, chr2, chr3, chr4, chr8, chr10, chr19, chr20, chr21, chr22
 rd <- as.data.frame(SummarizedExperiment::rowData(lifted))
-#> Error in h(simpleError(msg, call)): error in evaluating the argument 'x' in selecting a method for function 'rowData': object 'lifted' not found
 table(rd$liftover_status)
-#> Error: object 'rd' not found
+#> 
+#>       ok unmapped 
+#>        7      993 
 ```

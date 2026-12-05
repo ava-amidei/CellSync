@@ -66,12 +66,12 @@ invisible(file.copy(system.file("extdata", "TAP-0000.h5", package = "CellSync"),
 res <- cohort_import_h5(h5_dir, out_dir = file.path(base, "01_import"),
                         verbose = FALSE)
 #> 
-#> Processing H5 file: /tmp/RtmpBiRUzh/cellsync_1c5a2d28d2d3/h5_files/TAP-0000.h5
+#> Processing H5 file: /tmp/RtmpbDvT4s/cellsync_1d7e2a560b26/h5_files/TAP-0000.h5
 #>   Removed duplicated barcodes: 0
 #>   SNV dimensions (variants x cells): 1000 x 200
 #>   VDJ data loaded: 60 features.
 #>   Computing empty background from H5...
-#>   Empty background stored in metadata (n=253).
+#>   Empty background stored in metadata (n=18).
 #>   Genome build: hg19 (from H5 'hg19').
 res[, c("sample_id", "status")]
 #>   sample_id status

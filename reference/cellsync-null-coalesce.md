@@ -22,11 +22,7 @@ a %||% b
 
 The value of \`a\` if not NULL, otherwise \`b\`.
 
-## Examples
+## Details
 
-``` r
-NULL %||% 1
-#> [1] 1
-0 %||% 1
-#> [1] 0
-```
+Not exported: R (\>= 4.4.0) provides the same operator in base, so
+exporting it would only mask \`base::

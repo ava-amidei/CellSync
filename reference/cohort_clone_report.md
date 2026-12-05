@@ -62,25 +62,21 @@ cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
 #> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
 #> Optional per-variant background-error filter disabled.
 #> Variant classification complete.
-#> Warning: Removed 15 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a522ed604/clones
-#>   sample_id                                                   input_path
-#> 1  TAP-0000 /tmp/RtmpBiRUzh/results_1c5a522ed604/03_cnv/TAP-0000.cnv.rds
-#>                                                            output_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a522ed604/04_somatic/TAP-0000.somatic.rds
-#>                                                                                       plot_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a522ed604/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7eea86aa4/clones
+#>   sample_id                                                  input_path
+#> 1  TAP-0000 /tmp/RtmpbDvT4s/results_1d7eea86aa4/03_cnv/TAP-0000.cnv.rds
+#>                                                           output_path
+#> 1 /tmp/RtmpbDvT4s/results_1d7eea86aa4/04_somatic/TAP-0000.somatic.rds
+#>                                                                                      plot_path
+#> 1 /tmp/RtmpbDvT4s/results_1d7eea86aa4/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
 #>   status error
 #> 1  saved  <NA>
 cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
               out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
-#>   sample_id
-#> 1  TAP-0000
-#>                                                             input_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a522ed604/04_somatic/TAP-0000.somatic.rds
-#>                                                          output_path status
-#> 1 /tmp/RtmpBiRUzh/results_1c5a522ed604/05_clones/TAP-0000.clones.rds  saved
+#>   sample_id                                                          input_path
+#> 1  TAP-0000 /tmp/RtmpbDvT4s/results_1d7eea86aa4/04_somatic/TAP-0000.somatic.rds
+#>                                                         output_path status
+#> 1 /tmp/RtmpbDvT4s/results_1d7eea86aa4/05_clones/TAP-0000.clones.rds  saved
 #>   error
 #> 1  <NA>
 rep <- cohort_clone_report(clones_dir = file.path(res_dir, "05_clones"),

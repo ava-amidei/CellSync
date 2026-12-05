@@ -64,31 +64,27 @@ cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
 #> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
 #> Optional per-variant background-error filter disabled.
 #> Variant classification complete.
-#> Warning: Removed 15 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a15e7ac22/clones
-#>   sample_id                                                   input_path
-#> 1  TAP-0000 /tmp/RtmpBiRUzh/results_1c5a15e7ac22/03_cnv/TAP-0000.cnv.rds
-#>                                                            output_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a15e7ac22/04_somatic/TAP-0000.somatic.rds
-#>                                                                                       plot_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a15e7ac22/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7e31ce41f/clones
+#>   sample_id                                                  input_path
+#> 1  TAP-0000 /tmp/RtmpbDvT4s/results_1d7e31ce41f/03_cnv/TAP-0000.cnv.rds
+#>                                                           output_path
+#> 1 /tmp/RtmpbDvT4s/results_1d7e31ce41f/04_somatic/TAP-0000.somatic.rds
+#>                                                                                      plot_path
+#> 1 /tmp/RtmpbDvT4s/results_1d7e31ce41f/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
 #>   status error
 #> 1  saved  <NA>
 cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
               out_dir = file.path(res_dir, "05_clones"), verbose = FALSE)
-#>   sample_id
-#> 1  TAP-0000
-#>                                                             input_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a15e7ac22/04_somatic/TAP-0000.somatic.rds
-#>                                                          output_path status
-#> 1 /tmp/RtmpBiRUzh/results_1c5a15e7ac22/05_clones/TAP-0000.clones.rds  saved
+#>   sample_id                                                          input_path
+#> 1  TAP-0000 /tmp/RtmpbDvT4s/results_1d7e31ce41f/04_somatic/TAP-0000.somatic.rds
+#>                                                         output_path status
+#> 1 /tmp/RtmpbDvT4s/results_1d7e31ce41f/05_clones/TAP-0000.clones.rds  saved
 #>   error
 #> 1  <NA>
 rep <- cohort_report_all(results_dir = res_dir, verbose = FALSE)
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a15e7ac22/01_import
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a15e7ac22/02_qc
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a15e7ac22/02_cell_types
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7e31ce41f/01_import
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7e31ce41f/02_qc
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7e31ce41f/02_cell_types
 #> Warning: Protein metrics missing; skipping protein_hexbin.png.
 names(rep)
 #> [1] "qc"               "cnv"              "genotype_protein" "clones"          

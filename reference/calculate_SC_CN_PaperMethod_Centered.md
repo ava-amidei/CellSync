@@ -193,5 +193,26 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
   calculate_SC_CN_PaperMethod_Centered(sce, counts_assay = "read_counts")
 }
 #> GC column 'gc_content' missing; computing GC content.
-#> Error in .require_pkgs(c("SingleCellExperiment", "SummarizedExperiment",     "Matrix", "BSgenome.Hsapiens.UCSC.hg38", "GenomeInfoDb",     "GenomicRanges", "Biostrings", "IRanges")): Missing required packages: BSgenome.Hsapiens.UCSC.hg38
+#> Calculating GC content for altExp 'CNV'...
+#> Assigned GC for 0/2 bins (may include NAs where sequence invalid).
+#> Starting CNV calculation (Centered=TRUE) for 1 samples...
+#> 
+#> Processing sample: S1
+#> GC correction is running
+#> It may significantly increase analysis time; disable with perform_gc_correction = FALSE.
+#> 
+#> Combining results into main SCE object...
+#> 
+#> Final assays in altExp 'CNV': read_counts, doubly_normalized, relative_ploidy, copy_number, log2ratio
+#> class: SingleCellExperiment 
+#> dim: 1 2 
+#> metadata(1): CNV_processing
+#> assays(1): counts
+#> rownames: NULL
+#> rowData names(0):
+#> colnames(2): cell1 cell2
+#> colData names(2): sample cell_classification
+#> reducedDimNames(0):
+#> mainExpName: NULL
+#> altExpNames(2): CNV CNV_arm
 ```

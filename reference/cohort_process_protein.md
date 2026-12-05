@@ -62,17 +62,9 @@ res <- cohort_process_protein(qc_dir = qc_dir,
 #> Running DSB normalization...
 #> [1] "Not running dsb step II (removal of cell to cell technical noise) Setting use.isotype.control and isotype.control.name.vec to FALSE and NULL"
 #> [1] "correcting ambient protein background noise"
-#> [1] "proteins below have low background log norm sd < 0.05 check raw and normalized distributions.  protein stats can be returned with return.stats = TRUE"
-#>  [1] "CD117(c-kit)"      "CD138(Syndecan-1)" "CD19"             
-#>  [4] "CD200(OX2)"        "CD22"              "CD269(BCMA)"      
-#>  [7] "CD28"              "CD3"               "CD307e(FcRL5)"    
-#> [10] "CD33"              "CD38"              "CD45"             
-#> [13] "CD47"              "CD56(NCAM)"        "CD7"              
-#> [16] "CD81(TAPA-1)"      "CD83"              "GPRC5D"           
-#> [19] "HLA-DR"            "mmIgG"            
 #> Protein altExp updated. Assays now: Protein, dsb
 #> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
-#> Saved protein UMAP panel: /tmp/RtmpBiRUzh/cellsync_1c5a14f1b4dd/02_protein/protein_umap_TAP-0000.png
+#> Saved protein UMAP panel: /tmp/RtmpbDvT4s/cellsync_1d7e48534f88/02_protein/protein_umap_TAP-0000.png
 res[, c("sample_id", "status")]
 #>   sample_id status
 #> 1  TAP-0000  saved

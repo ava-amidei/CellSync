@@ -503,8 +503,11 @@ clone_audit Rda records model comparisons and supporting data. Missing
 plot values are gray; neutral CN is white. LOH marker annotations show
 the underlying genotype on a second line, not independent clone-level
 validation of LOH. Plot rows always use ordinary numeric clone labels;
-resolution status is retained in the saved tables and audit object.
-min_clone_frac applies only to the simple method.
+resolution status is retained in the saved tables and audit object. Set
+\`options(cellsync.clone_plot.hide_candidates = TRUE)\` to leave
+candidate subclones out of the circle plot; they stay in every returned
+and saved table, and the plotted clones are then numbered among
+themselves. min_clone_frac applies only to the simple method.
 
 The ADO method treats calls below the DP/GQ thresholds or with an NGT
 missing code (\`3\`) as missing. Empirical ADO calibration requires

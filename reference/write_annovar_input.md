@@ -67,7 +67,7 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE) &&
   write_annovar_input(sce, out_path = tmp)
 }
 #> Warning: rowData$liftover_status missing; proceeding without liftover filtering.
-#> Writing ANNOVAR input: /tmp/RtmpBiRUzh/file1c5a18e4cc2c.txt
+#> Writing ANNOVAR input: /tmp/RtmpbDvT4s/file1d7e23906988.txt
 #> ANNOVAR input written.
-#> [1] "/tmp/RtmpBiRUzh/file1c5a18e4cc2c.txt"
+#> [1] "/tmp/RtmpbDvT4s/file1d7e23906988.txt"
 ```

@@ -113,5 +113,7 @@ if (all(vapply(pkgs, requireNamespace, logical(1), quietly = TRUE))) {
                                     verbose = FALSE)
     res[, c("sample_id", "status")]
 }
+#>   sample_id status
+#> 1  TAP-0000  saved
 # }
 ```

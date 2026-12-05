@@ -152,8 +152,6 @@ if (requireNamespace("SingleCellExperiment", quietly = TRUE)) {
 #> altExpNames(4): CNV Protein VDJ CNV_arm
 #> 
 #> $plot
-#> Warning: Removed 19 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
 
 #> 
 #> $csv

@@ -63,15 +63,13 @@ cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
 #> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
 #> Optional per-variant background-error filter disabled.
 #> Variant classification complete.
-#> Warning: Removed 15 rows containing missing values or values outside the scale range
-#> (`geom_ribbon()`).
-#> Warning: Directory not found: /tmp/RtmpBiRUzh/results_1c5a3fb7ca6c/clones
+#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7e115f4c4b/clones
 #>   sample_id                                                   input_path
-#> 1  TAP-0000 /tmp/RtmpBiRUzh/results_1c5a3fb7ca6c/03_cnv/TAP-0000.cnv.rds
+#> 1  TAP-0000 /tmp/RtmpbDvT4s/results_1d7e115f4c4b/03_cnv/TAP-0000.cnv.rds
 #>                                                            output_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a3fb7ca6c/04_somatic/TAP-0000.somatic.rds
+#> 1 /tmp/RtmpbDvT4s/results_1d7e115f4c4b/04_somatic/TAP-0000.somatic.rds
 #>                                                                                       plot_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a3fb7ca6c/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
+#> 1 /tmp/RtmpbDvT4s/results_1d7e115f4c4b/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
 #>   status error
 #> 1  saved  <NA>
 cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
@@ -79,9 +77,9 @@ cohort_clones(somatic_dir = file.path(res_dir, "04_somatic"),
 #>   sample_id
 #> 1  TAP-0000
 #>                                                             input_path
-#> 1 /tmp/RtmpBiRUzh/results_1c5a3fb7ca6c/04_somatic/TAP-0000.somatic.rds
+#> 1 /tmp/RtmpbDvT4s/results_1d7e115f4c4b/04_somatic/TAP-0000.somatic.rds
 #>                                                          output_path status
-#> 1 /tmp/RtmpBiRUzh/results_1c5a3fb7ca6c/05_clones/TAP-0000.clones.rds  saved
+#> 1 /tmp/RtmpbDvT4s/results_1d7e115f4c4b/05_clones/TAP-0000.clones.rds  saved
 #>   error
 #> 1  <NA>
 tab <- cohort_clone_feature_table(clones_dir = file.path(res_dir, "05_clones"),
@@ -115,15 +113,15 @@ head(tab$combined_table)
 #> 1  2.019127  2.054279  1.782575        NA  2.082600        NA  2.009879
 #> 2  1.973631  1.969021  1.826693        NA  1.963497        NA  1.908816
 #>       CD38 CD117(c-kit) CD138(Syndecan-1)     CD19 CD200(OX2)     CD22
-#> 1 139.9765     30.33283          137.8942 45.70228   92.31830 42.96082
-#> 2 132.4654     29.45619          136.3024 45.54782   90.15577 39.12208
-#>   CD269(BCMA)     CD28      CD3 CD307e(FcRL5)     CD33      CD45     CD47
-#> 1    178.8778 37.90128 40.36159      87.54569 50.08693 10.725554 94.32391
-#> 2    175.4044 36.90767 35.55060      82.82284 44.90057  9.989584 88.67986
+#> 1 17.93112     4.288280          31.75897 4.819223   11.68646 5.096610
+#> 2 16.84378     4.117799          31.35461 4.797338   11.38253 4.451816
+#>   CD269(BCMA)     CD28      CD3 CD307e(FcRL5)     CD33       CD45     CD47
+#> 1    32.59292 5.157401 3.799326      17.76656 6.841277 -0.4474882 13.82439
+#> 2    31.92049 4.984278 3.147502      16.70154 5.897151 -0.5670309 12.90862
 #>   CD56(NCAM)      CD7 CD81(TAPA-1)     CD83 GPRC5D_(5026_Custom)   HLA-DR
-#> 1   117.7271 37.27959     72.19735 33.39767             146.5869 33.35441
-#> 2   112.3931 37.51111     66.18641 31.48624             143.2016 31.34625
+#> 1   13.79678 4.738665     8.494156 4.409293             22.05175 3.705496
+#> 2   13.09457 4.778913     7.647396 4.053227             21.49929 3.395672
 #>      mmIgG   GPRC5D
-#> 1 32.83619 146.5869
-#> 2 34.62606 143.2016
+#> 1 4.168368 22.05175
+#> 2 4.464095 21.49929
 ```

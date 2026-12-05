@@ -112,8 +112,6 @@ MIT License (see `LICENSE`).
   : Call biallelic deletions from zero-coverage amplicons
 - [`call_variants_tumor_only()`](https://ava-amidei.github.io/CellSync/reference/call_variants_tumor_only.md)
   : Annotation-based variant calling without a reference arm
-- [`` `%||%` ``](https://ava-amidei.github.io/CellSync/reference/cellsync-null-coalesce.md)
-  : Null-coalescing helper
 - [`check_annotation_sources()`](https://ava-amidei.github.io/CellSync/reference/check_annotation_sources.md)
   : Report which population-frequency annotations are available
 - [`check_reference_arm()`](https://ava-amidei.github.io/CellSync/reference/check_reference_arm.md)
