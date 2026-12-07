@@ -76,5 +76,5 @@ annovar_command(
   operations = "g"
 )
 #> Constructed ANNOVAR command.
-#> [1] "table_annovar.pl '/tmp/RtmpwGRsEK/file1c823007f67a' '/tmp/RtmpwGRsEK/file1c8242d9151c' -buildver hg38 -out '/tmp/RtmpwGRsEK/file1c822c306f77' -protocol refGene -operation g -remove -nastring . -csvout"
+#> [1] "table_annovar.pl '/tmp/RtmpyziXYl/file1c6b46b606fb' '/tmp/RtmpyziXYl/file1c6bd8beedd' -buildver hg38 -out '/tmp/RtmpyziXYl/file1c6b59a10690' -protocol refGene -operation g -remove -nastring . -csvout"
 ```

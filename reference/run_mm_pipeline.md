@@ -218,7 +218,7 @@ res <- run_mm_pipeline(h5_dir = h5, out_dir = tempfile(),
 #> Warning: Removed 755 rows containing missing values or values outside the scale range
 #> (`geom_point()`).
 #> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
-#> Saved protein UMAP panel: /tmp/RtmpwGRsEK/file1c8236909f95/protein/protein_umap_facets.png
+#> Saved protein UMAP panel: /tmp/RtmpyziXYl/file1c6b56d09a12/protein/protein_umap_facets.png
 #> Warning: No finite marker expression values found for Biology QC plot; skipping marker panel.
 #> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
 #> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.

@@ -87,7 +87,7 @@ res <- make_patient_report(h5_dir = h5, out_dir = tempfile(), run_cnv = FALSE,
 #> Warning: Removed 755 rows containing missing values or values outside the scale range
 #> (`geom_point()`).
 #> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
-#> Saved protein UMAP panel: /tmp/RtmpwGRsEK/file1c8245120d64/protein/protein_umap_facets.png
+#> Saved protein UMAP panel: /tmp/RtmpyziXYl/file1c6b34a00333/protein/protein_umap_facets.png
 #> Warning: No finite marker expression values found for Biology QC plot; skipping marker panel.
 #> Warning: protein_coding_only=TRUE but no functional annotation columns found; skipping protein-coding filter.
 #> Warning: exclude_synonymous=TRUE but no exonic annotation column found; skipping synonymous filter.

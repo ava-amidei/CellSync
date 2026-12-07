@@ -64,7 +64,7 @@ res <- cohort_process_protein(qc_dir = qc_dir,
 #> [1] "correcting ambient protein background noise"
 #> Protein altExp updated. Assays now: Protein, dsb
 #> Computing UMAP (n_neighbors=30, min_dist=0.25) ...
-#> Saved protein UMAP panel: /tmp/RtmpwGRsEK/cellsync_1c8247371221/02_protein/protein_umap_TAP-0000.png
+#> Saved protein UMAP panel: /tmp/RtmpyziXYl/cellsync_1c6b7f62284e/02_protein/protein_umap_TAP-0000.png
 res[, c("sample_id", "status")]
 #>   sample_id status
 #> 1  TAP-0000  saved

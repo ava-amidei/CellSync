@@ -127,7 +127,7 @@ sce <- readRDS(system.file("extdata", "TAP-0000.sce.rds", package = "CellSync"))
 res <- plot_sc_segmented_cnv_profile(sce, out_dir = tempfile(), verbose = FALSE)
 res$paths
 #> $`TAP-0000`
-#> [1] "/tmp/RtmpwGRsEK/file1c82d04d8a1/TAP-0000_SC_Segmented_CNV_Profile_tumor.png"
+#> [1] "/tmp/RtmpyziXYl/file1c6b6b71017/TAP-0000_SC_Segmented_CNV_Profile_tumor.png"
 #> 
 # }
 ```

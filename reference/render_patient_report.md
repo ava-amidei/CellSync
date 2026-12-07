@@ -154,7 +154,7 @@ if (rmarkdown::pandoc_available()) {
 #> 17/18                        
 #> 18/18 [clone_assignment_plot]
 #> output file: patient_report.knit.md
-#> /opt/hostedtoolcache/pandoc/3.8.3/x64/pandoc +RTS -K512m -RTS patient_report.knit.md --to latex --from markdown+autolink_bare_uris+tex_math_single_backslash --output /tmp/RtmpwGRsEK/file1c822b39885d/TAP-0000_report.tex --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/pagebreak.lua --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/latex-div.lua --embed-resources --standalone --syntax-highlighting tango --pdf-engine pdflatex --variable graphics --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/extract-data-uri.lua --include-in-header /tmp/RtmpwGRsEK/rmarkdown-str1c827d326593.html --variable 'geometry:margin=1in' 
+#> /opt/hostedtoolcache/pandoc/3.8.3/x64/pandoc +RTS -K512m -RTS patient_report.knit.md --to latex --from markdown+autolink_bare_uris+tex_math_single_backslash --output /tmp/RtmpyziXYl/file1c6b498c538e/TAP-0000_report.tex --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/pagebreak.lua --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/latex-div.lua --embed-resources --standalone --syntax-highlighting tango --pdf-engine pdflatex --variable graphics --lua-filter /home/runner/work/_temp/Library/rmarkdown/rmarkdown/lua/extract-data-uri.lua --include-in-header /tmp/RtmpyziXYl/rmarkdown-str1c6b288c4415.html --variable 'geometry:margin=1in' 
 #> Warning: error in running command
 #> ! sh: 1: pdflatex: not found
 #> Error: LaTeX failed to compile TAP-0000_report.tex. See https://yihui.org/tinytex/r/#debugging for debugging tips. See TAP-0000_report.log for more info.
