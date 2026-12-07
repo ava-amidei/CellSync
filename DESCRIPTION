@@ -14,7 +14,7 @@ Description: CellSync analyzes single-cell DNA and surface protein data from
     per-sample and cohort reports.
 License: MIT + file LICENSE
 biocViews: Software, SingleCell, DNASeq, SomaticMutation, CopyNumberVariation,
-    VariantAnnotation, Clustering, Visualization
+    VariantAnnotation, Clustering, Visualization, QualityControl
 URL: https://ava-amidei.github.io/CellSync/, https://github.com/ava-amidei/CellSync
 BugReports: https://github.com/ava-amidei/CellSync/issues
 Depends: R (>= 4.6.0)
