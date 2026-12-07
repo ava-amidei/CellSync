@@ -4,13 +4,20 @@ Title: Single-Cell Genomics Analysis Utilities
 Version: 0.99.0
 Authors@R: person("Ava", "Amidei", role = c("aut", "cre"), email = "ala175@miami.edu",
     comment = c(ORCID = "0009-0000-2966-6218"))
-Description: Utility functions and pipelines for single-cell genomics analysis of Mission Bio data.
+Description: CellSync analyzes single-cell DNA and surface protein data from
+    the Mission Bio Tapestri platform. It imports Tapestri H5 files into
+    SingleCellExperiment objects, runs quality control, separates tumor cells
+    from normal reference cells, annotates variants, and classifies them as
+    somatic, germline or loss of heterozygosity. It also estimates copy number
+    per amplicon and chromosome arm, infers clones from shared mutations,
+    processes protein and VDJ counts, assigns cell types, and writes
+    per-sample and cohort reports.
 License: MIT + file LICENSE
 biocViews: Software, SingleCell, DNASeq, SomaticMutation, CopyNumberVariation,
     VariantAnnotation, Clustering, Visualization
 URL: https://ava-amidei.github.io/CellSync/, https://github.com/ava-amidei/CellSync
 BugReports: https://github.com/ava-amidei/CellSync/issues
-Depends: R (>= 4.4.0)
+Depends: R (>= 4.6.0)
 Imports:
     AlphaMissenseR,
     AnnotationDbi,

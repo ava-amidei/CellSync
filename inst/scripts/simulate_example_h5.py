@@ -262,6 +262,13 @@ INT = {"start_pos": np.int64, "end_pos": np.int64}
 S = lambda x: np.array([str(v).encode() for v in x])
 
 
+def layer(g, name, data):
+    # Gzip the cell x feature matrices, as Tapestri does, so the file stays
+    # under Bioconductor's 5 MB limit. Compression does not change the values.
+    return g.create_dataset(name, data=data, compression="gzip",
+                            compression_opts=9, shuffle=True)
+
+
 def write_meta(g, meta):
     for k, v in meta.items():
         if isinstance(v, np.ndarray):
@@ -284,8 +291,8 @@ with h5py.File(OUT, "w") as f:
     # all_barcodes/dna_read_counts
     g = f.create_group("all_barcodes/dna_read_counts")
     ca_amp(g)
-    g.create_dataset("layers/r2_read_counts", data=all_r2)
-    g.create_dataset("layers/read_counts", data=all_rc)
+    layer(g, "layers/r2_read_counts", data=all_r2)
+    layer(g, "layers/read_counts", data=all_rc)
     write_meta(g.create_group("metadata"), dna_meta)
     for k, v in {"assignment": assign, "assignment-completeness": assign,
                  "assignment-corr_umap": assign}.items():
@@ -302,7 +309,7 @@ with h5py.File(OUT, "w") as f:
     g = f.create_group("all_barcodes/protein_read_counts")
     for k in ("antibody_id", "antibody_sequence", "id"):
         g.create_dataset("ca/" + k, data=S(ab[k]))
-    g.create_dataset("layers/read_counts", data=all_prot)
+    layer(g, "layers/read_counts", data=all_prot)
     write_meta(g.create_group("metadata"), prot_meta)
     g.create_dataset("ra/barcode", data=S(all_prot_bc))
     g.create_dataset("ra/sample_name", data=S([SAMPLE] * len(all_prot_bc)))
@@ -314,10 +321,10 @@ with h5py.File(OUT, "w") as f:
     g.create_dataset("ca/purpose", data=S(amp["purpose"]))
     g.create_dataset("ca/r1_counts", data=(read_counts.sum(0) * 15).astype(np.int64))
     g.create_dataset("ca/r2_counts", data=(r2_read_counts.sum(0) * 15).astype(np.int64))
-    g.create_dataset("layers/flat-ploidy", data=flat)
-    g.create_dataset("layers/ploidy", data=ploidy)
-    g.create_dataset("layers/read_counts", data=read_counts)
-    g.create_dataset("layers/smooth-flat-ploidy", data=smooth)
+    layer(g, "layers/flat-ploidy", data=flat)
+    layer(g, "layers/ploidy", data=ploidy)
+    layer(g, "layers/read_counts", data=read_counts)
+    layer(g, "layers/smooth-flat-ploidy", data=smooth)
     write_meta(g.create_group("metadata"), dna_assay_meta)
     g.create_dataset("ra/barcode", data=S(cell_bc))
     g.create_dataset("ra/cnv-label", data=S(cnv_label))
@@ -334,11 +341,11 @@ with h5py.File(OUT, "w") as f:
     g.create_dataset("ca/amplicon", data=S(var_amp))
     g.create_dataset("ca/filtered", data=var_ca_filtered)
     g.create_dataset("ca/id", data=S(var_id))
-    g.create_dataset("layers/AF", data=AF.astype(np.float64))
-    g.create_dataset("layers/DP", data=DP)
-    g.create_dataset("layers/FILTER_MASK", data=FILTER_MASK)
-    g.create_dataset("layers/GQ", data=GQ)
-    g.create_dataset("layers/NGT", data=NGT)
+    layer(g, "layers/AF", data=AF.astype(np.float64))
+    layer(g, "layers/DP", data=DP)
+    layer(g, "layers/FILTER_MASK", data=FILTER_MASK)
+    layer(g, "layers/GQ", data=GQ)
+    layer(g, "layers/NGT", data=NGT)
     write_meta(g.create_group("metadata"), var_meta)
     g.create_dataset("ra/barcode", data=S(cell_bc))
     g.create_dataset("ra/dmx_sample_name", data=S([SAMPLE] * N_CELLS))
@@ -350,7 +357,7 @@ with h5py.File(OUT, "w") as f:
     g = f.create_group("assays/protein_read_counts")
     for k in ("antibody_id", "antibody_sequence", "id"):
         g.create_dataset("ca/" + k, data=S(ab[k]))
-    g.create_dataset("layers/read_counts", data=prot)
+    layer(g, "layers/read_counts", data=prot)
     write_meta(g.create_group("metadata"), prot_meta)
     g.create_dataset("ra/barcode", data=S(cell_bc))
     g.create_dataset("ra/sample_name", data=S([SAMPLE] * N_CELLS))
@@ -360,7 +367,7 @@ with h5py.File(OUT, "w") as f:
     g.create_dataset("ca/chain", data=S(vdj_chain))
     g.create_dataset("ca/gene", data=S(vdj_gene))
     g.create_dataset("ca/id", data=S(vdj_ids))
-    g.create_dataset("layers/read_counts", data=vdj_counts)
+    layer(g, "layers/read_counts", data=vdj_counts)
     write_meta(g.create_group("metadata"), {
         "n_cells": N_CELLS, "reads_per_cell": float(vdj_counts.sum() / N_CELLS),
         "sample_name": np.array([[SAMPLE]]), "total_reads": int(vdj_counts.sum())})
