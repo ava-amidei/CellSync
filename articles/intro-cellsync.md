@@ -690,7 +690,7 @@ sessionInfo()
 #>  [68] Biobase_2.72.0                          
 #>  [69] withr_3.0.3                             
 #>  [70] KEGGREST_1.52.2                         
-#>  [71] S7_1.0.0                                
+#>  [71] S7_1.0.1                                
 #>  [72] evaluate_1.0.5                          
 #>  [73] desc_1.4.3                              
 #>  [74] BiocFileCache_3.2.0                     

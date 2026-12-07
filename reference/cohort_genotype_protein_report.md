@@ -87,13 +87,13 @@ cohort_somatic(cnv_dir = file.path(res_dir, "03_cnv"),
 #> annotation_action='label': keeping 0 annotation-failing variants alongside 1000 passing (nothing removed).
 #> Optional per-variant background-error filter disabled.
 #> Variant classification complete.
-#> Warning: Directory not found: /tmp/RtmpbDvT4s/results_1d7e704ccfa3/clones
+#> Warning: Directory not found: /tmp/RtmpwGRsEK/results_1c821930c771/clones
 #>   sample_id                                                   input_path
-#> 1  TAP-0000 /tmp/RtmpbDvT4s/results_1d7e704ccfa3/03_cnv/TAP-0000.cnv.rds
+#> 1  TAP-0000 /tmp/RtmpwGRsEK/results_1c821930c771/03_cnv/TAP-0000.cnv.rds
 #>                                                            output_path
-#> 1 /tmp/RtmpbDvT4s/results_1d7e704ccfa3/04_somatic/TAP-0000.somatic.rds
+#> 1 /tmp/RtmpwGRsEK/results_1c821930c771/04_somatic/TAP-0000.somatic.rds
 #>                                                                                       plot_path
-#> 1 /tmp/RtmpbDvT4s/results_1d7e704ccfa3/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
+#> 1 /tmp/RtmpwGRsEK/results_1c821930c771/04_somatic/somatic_plots/somatic_enrichment_TAP-0000.png
 #>   status error
 #> 1  saved  <NA>
 rep <- cohort_genotype_protein_report(
